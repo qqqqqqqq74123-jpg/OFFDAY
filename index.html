@@ -23,9 +23,9 @@
   --violet-soft: #f3efff;
   --pink: #111827;
   --pink-soft: #f1f4f9;
-  --radius: 24px;
-  --shadow: 0 4px 20px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.14);
+  --radius: 16px;
+  --shadow: none;
+  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12);
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
@@ -34,7 +34,7 @@
 
 html, body {
   margin: 0; padding: 0;
-  background: #f5f6f8;
+  background: #f7f8fa;
   color: var(--ink);
   font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -62,10 +62,8 @@ h1, h2, h3, p { margin: 0; }
 }
 .sub { font-size: 13px; color: var(--ink-3); margin-top: 3px; font-weight: 500; }
 .pill {
-  padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,0.88);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--line); font-size: 13px; font-weight: 700; color: var(--blue); white-space: nowrap;
-  box-shadow: 0 2px 10px rgba(15,23,42,0.05);
+  padding: 5px 11px; border-radius: 999px; background: #ffffff;
+  border: 1px solid #e5e7eb; font-size: 12.5px; font-weight: 700; color: #374151; white-space: nowrap;
 }
 .bgm-btn {
   display: inline-flex; align-items: center; gap: 6px;
@@ -126,67 +124,56 @@ h1, h2, h3, p { margin: 0; }
   box-shadow: 0 3px 10px rgba(15,23,42,0.09), 0 1px 2px rgba(15,23,42,0.04);
 }
 
-/* Mission Card — clean, airy, high-contrast */
+/* Mission Card — plain, quiet, scannable */
 .hero-card {
-  position: relative;
   background: #ffffff;
   color: var(--ink);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  border-radius: 26px;
-  padding: 20px 20px 18px;
-  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
-  animation: fadeUp 0.24s cubic-bezier(0.22,1,0.36,1);
+  border: 1px solid #e6e8ec;
+  border-radius: 18px;
+  padding: 20px;
 }
 .hero-card .m-top {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
 }
-.hero-card .m-meta-pill {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 5px 10px; border-radius: 999px;
-  background: #f3f4f6; color: #374151;
-  font-size: 12px; font-weight: 700; white-space: nowrap;
+.hero-card .m-meta-txt {
+  font-size: 12.5px; font-weight: 600; color: #6b7280;
 }
-.hero-card .m-tok-pill {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 5px 10px; border-radius: 999px;
-  background: #eef4ff; color: #1d63ff;
-  font-size: 12px; font-weight: 800; white-space: nowrap;
+.hero-card .m-tok-txt {
+  font-size: 12.5px; font-weight: 700; color: #1d63ff; white-space: nowrap;
 }
 .hero-card .m-title {
-  color: #111827; font-size: 22px; font-weight: 800;
-  line-height: 1.36; letter-spacing: -0.025em; margin-top: 14px;
+  color: #111827; font-size: 21px; font-weight: 700;
+  line-height: 1.38; letter-spacing: -0.02em; margin-top: 10px;
 }
 .hero-card .m-desc {
-  color: #64748b; font-size: 14px; line-height: 1.55; margin-top: 6px;
+  color: #6b7280; font-size: 14px; line-height: 1.5; margin-top: 6px;
 }
 .hero-card .m-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  margin-top: 14px; padding: 10px 12px; border-radius: 14px;
-  background: #f6f7f9; border: 1px solid rgba(15, 23, 42, 0.05);
+  margin-top: 16px; padding-top: 14px;
+  border-top: 1px solid #f0f1f4;
 }
 .hero-card .m-bar-left {
-  display: flex; align-items: center; gap: 8px; min-width: 0;
-  font-size: 13.5px; font-weight: 700; color: #1f2937;
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  font-size: 13px; font-weight: 600; color: #4b5563;
 }
 .hero-card .m-bar-sub {
-  font-size: 12px; color: #6b7280; font-weight: 500;
+  font-size: 12.5px; color: #9ca3af; font-weight: 500;
 }
 .hero-card .m-bar button {
-  padding: 6px 13px; border-radius: 999px;
-  background: #111827; color: #ffffff;
-  font-size: 12.5px; font-weight: 700; white-space: nowrap;
+  padding: 6px 12px; border-radius: 8px;
+  background: #f3f4f6; color: #111827;
+  font-size: 12.5px; font-weight: 600; white-space: nowrap;
 }
 .hero-card .btn-main {
-  background: #111827; color: #ffffff;
-  box-shadow: 0 6px 16px rgba(17, 24, 39, 0.16);
+  background: #111827; color: #ffffff; box-shadow: none;
 }
 .hero-card .btn-soft {
-  background: #f3f4f6; color: #374151;
-  border: 1px solid rgba(15, 23, 42, 0.05);
+  background: #f3f4f6; color: #374151; border: none;
 }
 .hero-card .label { color: #374151; }
 .hero-card .textarea {
-  background: #f6f7f9 !important; color: #111827; border-color: rgba(15, 23, 42, 0.08);
+  background: #f7f8fa !important; color: #111827; border-color: #e5e7eb;
 }
 .hero-card .textarea::placeholder { color: #9ca3af; }
 
@@ -226,7 +213,7 @@ h1, h2, h3, p { margin: 0; }
   width: 100%; min-height: 50px; padding: 0 18px; border-radius: 16px;
   font-size: 15.5px; font-weight: 700; text-decoration: none;
 }
-.btn-main { background: var(--blue); color: #fff; box-shadow: 0 6px 16px rgba(46, 124, 246, 0.24); }
+.btn-main { background: #111827; color: #fff; box-shadow: none; }
 .btn-soft { background: var(--soft); color: var(--ink); }
 .btn-pink { background: var(--pink-soft); color: var(--pink); }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -432,10 +419,8 @@ h1, h2, h3, p { margin: 0; }
 .nav {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: 0;
   width: 100%; max-width: 680px;
-  background: rgba(255,255,255,0.84); backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  border-top: 1px solid rgba(15,23,42,0.06);
-  box-shadow: 0 -8px 28px rgba(15,23,42,0.05);
+  background: #ffffff;
+  border-top: 1px solid #e6e8ec;
   display: grid; grid-template-columns: repeat(5, 1fr);
   padding: 7px 8px calc(var(--safe-b) + 7px); gap: 4px; z-index: 40;
 }
@@ -522,22 +507,11 @@ h1, h2, h3, p { margin: 0; }
 
 <div class="wrap">
   <header class="top">
-    <div style="display:flex;align-items:center;gap:10px;">
-      <div style="width:36px;height:36px;border-radius:12px;background:#111827;display:grid;place-items:center;box-shadow:0 4px 12px rgba(17,24,39,0.16);flex-shrink:0;">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="#fff" stroke="none"/></svg>
-      </div>
-      <div>
-        <div class="title">OFFDAY</div>
-        <div class="sub" id="subText">오늘 하루에 작은 변화 하나</div>
-      </div>
+    <div>
+      <div class="title" style="font-size:24px;letter-spacing:0.03em;">OFFDAY</div>
+      <div class="sub hidden" id="subText"></div>
     </div>
-    <div style="display:flex;align-items:center;gap:7px;">
-      <button type="button" class="bgm-btn" id="bgmBtn" aria-label="배경 음악">
-        <span class="eq-bars"><i></i><i></i><i></i></span>
-        <span id="bgmLbl">음악</span>
-      </button>
-      <div class="pill hidden" id="streakPill">0일 연속</div>
-    </div>
+    <div class="pill hidden" id="streakPill">0일</div>
   </header>
   <main id="root"></main>
 </div>
@@ -1519,8 +1493,9 @@ h1, h2, h3, p { margin: 0; }
     const has = !!st.profile;
     document.getElementById("nav").classList.toggle("hidden", !has);
     document.getElementById("streakPill").classList.toggle("hidden", !has);
-    document.getElementById("streakPill").textContent = `${st.streak}일 연속`;
-    document.getElementById("subText").textContent = has ? `${st.profile.name}님 · ${getLevel(st.xp).cur.name}` : "오늘 하루에 작은 변화 하나";
+    document.getElementById("streakPill").textContent = `${st.streak}일`;
+    const subEl = document.getElementById("subText");
+    if (subEl) { subEl.classList.toggle("hidden", !has); subEl.textContent = has ? `${st.profile.name} · ${getLevel(st.xp).cur.name}` : ""; }
     document.querySelectorAll(".nb").forEach(b => b.classList.toggle("on", b.dataset.t === st.tab));
     const root = document.getElementById("root");
     if (!has) return renderStart(root);
@@ -1612,19 +1587,15 @@ h1, h2, h3, p { margin: 0; }
       </div>
 
       <div class="tabs-2">
-        <button class="tab-b ${st.mode==="pick"?"on":""}" id="mPick">추천 미션</button>
-        <button class="tab-b ${st.mode==="custom"?"on":""}" id="mCust">직접 쓰기</button>
+        <button class="tab-b ${st.mode==="pick"?"on":""}" id="mPick">추천</button>
+        <button class="tab-b ${st.mode==="custom"?"on":""}" id="mCust">직접 입력</button>
       </div>
 
       ${st.mode === "pick" ? `
         <div class="hero-card">
           <div class="m-top">
-            <div class="chip-row">
-              <span class="chip ${m.tier}">${t.name}</span>
-              ${m.source === "surprise" ? `<span class="chip secret">행운 뽑기</span>` : ""}
-              <span class="m-meta-pill">${catName(m.cat)} · ${esc(m.time || "20분")}</span>
-            </div>
-            <span class="m-tok-pill">토큰 +${t.tokens}</span>
+            <span class="m-meta-txt">${catName(m.cat)} · ${t.name} · ${esc(m.time || "20분")}${m.source === "surprise" ? " · 행운" : ""}</span>
+            <span class="m-tok-txt">+${t.tokens}</span>
           </div>
 
           <h1 class="m-title">${esc(m.title)}</h1>
@@ -1635,32 +1606,31 @@ h1, h2, h3, p { margin: 0; }
               <span id="tmText">${st.timerLeft ? fmtTime(st.timerLeft) : `타이머 ${m.mins || 15}분`}</span>
               <span class="m-bar-sub">· ${t.cert}</span>
             </div>
-            <button id="tmBtn">${st.timerOn ? "멈추기" : (st.timerLeft ? "계속" : "시작")}</button>
+            <button id="tmBtn">${st.timerOn ? "멈춤" : (st.timerLeft ? "계속" : "시작")}</button>
           </div>
 
           ${isWriteMission(m) ? `
             <div style="margin-top:14px;">
-              <label class="label" for="inlineWrite" style="margin:0 0 6px;">여기서 바로 적기</label>
-              <textarea id="inlineWrite" class="textarea" style="min-height:88px;" placeholder="떠오르는 내용을 편하게 적어 보세요. 인증 화면에도 그대로 이어져요.">${esc(st.note || "")}</textarea>
+              <label class="label" for="inlineWrite" style="margin:0 0 6px;">메모</label>
+              <textarea id="inlineWrite" class="textarea" style="min-height:84px;" placeholder="내용을 적어 주세요.">${esc(st.note || "")}</textarea>
             </div>
           ` : ""}
 
           <div class="btn-row">
-            <button class="btn btn-main" id="goVer">인증하러 가기</button>
-            <button class="btn btn-soft" id="newM">다른 미션</button>
+            <button class="btn btn-main" id="goVer">인증하기</button>
+            <button class="btn btn-soft" id="newM">바꾸기</button>
           </div>
         </div>
 
-        <div class="card" style="padding:14px;margin-top:12px;">
-          <div style="font-size:12.5px;font-weight:700;color:var(--ink-3);margin:0 2px 9px;">미션 메뉴</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
-            <button class="btn btn-main" style="min-height:46px;font-size:14px;background:var(--ink);box-shadow:none;" id="luckyBtn">행운의 미션 뽑기</button>
-            <button class="btn btn-soft" style="min-height:46px;font-size:14px;" id="editOb">관심사 바꾸기</button>
+        <div class="card" style="padding:12px;margin-top:10px;border:1px solid #e6e8ec;border-radius:16px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;" id="luckyBtn">행운 뽑기</button>
+            <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;" id="rouletteBtn">룰렛</button>
+            <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;" id="editOb">관심사 설정</button>
+            ${(!st.profile || !st.profile.age || Number(st.profile.age) <= 19) ? `
+              <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;color:#1d63ff;background:#eef4ff;" id="studyQuizBtn">공부 퀴즈</button>
+            ` : `<div></div>`}
           </div>
-          <button class="btn btn-soft" style="margin-top:9px;min-height:44px;font-size:14px;font-weight:700;" id="rouletteBtn">🎲 랜덤 미션 룰렛 돌리기</button>
-          ${(!st.profile || !st.profile.age || Number(st.profile.age) <= 19) ? `
-            <button class="btn btn-soft" style="margin-top:9px;min-height:44px;font-size:14px;color:var(--blue);background:var(--blue-soft);" id="studyQuizBtn">${isStudyMission(m) ? "방금 공부한 내용 퀴즈 풀기 (+3 토큰)" : "공부 퀴즈 풀고 토큰 +3개 받기"}</button>
-          ` : ""}
         </div>
       ` : `
         <div class="card">
@@ -3305,33 +3275,25 @@ h1, h2, h3, p { margin: 0; }
     });
   }
 
-  // === Real MP3 Ambient BGM Engine (works smoothly on iPhone, Android, Web) ===
+  // === Always-on Ambient BGM (auto-starts on load or first screen tap; no toggle button) ===
   const BGM_MOODS = [
-    { id: "piano", name: "포근한 피아노", desc: "따뜻한 로파이 피아노와 포근한 선율", src: "bgm-piano.mp3" },
-    { id: "rain",  name: "빗소리 & 오르골", desc: "잔잔한 빗소리와 맑은 종소리", src: "bgm-rain.mp3" }
+    { id: "piano", src: "bgm-piano.mp3" },
+    { id: "rain",  src: "bgm-rain.mp3" }
   ];
   const bgm = {
     audio: null,
     playing: false,
     mood: (localStorage.getItem("dq_bgm_mood") === "rain") ? "rain" : "piano",
-    vol: Math.max(0.05, Math.min(1, Number(localStorage.getItem("dq_bgm_vol") || "0.55")))
+    vol: Math.max(0.05, Math.min(1, Number(localStorage.getItem("dq_bgm_vol") || "0.45")))
   };
-  function updateBgmBtn() {
-    const btn = document.getElementById("bgmBtn");
-    const lbl = document.getElementById("bgmLbl");
-    if (!btn || !lbl) return;
-    btn.classList.toggle("on", bgm.playing);
-    lbl.textContent = bgm.playing ? "재생 중" : "음악";
-  }
   function getAudioEl() {
     if (!bgm.audio) {
       const a = document.createElement("audio");
       a.loop = true;
-      a.preload = "none";
+      a.preload = "auto";
       a.setAttribute("playsinline", "");
-      a.addEventListener("play", () => { bgm.playing = true; updateBgmBtn(); });
-      a.addEventListener("pause", () => { bgm.playing = false; updateBgmBtn(); });
-      a.addEventListener("error", () => { bgm.playing = false; updateBgmBtn(); toast("음원을 불러오지 못했어요. 잠시 후 다시 눌러 주세요."); });
+      a.addEventListener("play", () => { bgm.playing = true; });
+      a.addEventListener("pause", () => { bgm.playing = false; });
       bgm.audio = a;
     }
     return bgm.audio;
@@ -3345,82 +3307,21 @@ h1, h2, h3, p { margin: 0; }
     }
     a.volume = bgm.vol;
     const p = a.play();
-    bgm.playing = true;
-    updateBgmBtn();
     if (p && typeof p.catch === "function") {
-      p.catch(() => {
-        bgm.playing = false;
-        updateBgmBtn();
-        toast("음량 모드를 확인하고 한 번 더 눌러 주세요!");
-      });
+      p.catch(() => {});
     }
   }
-  function stopBgm() {
-    bgm.playing = false;
-    if (bgm.audio) {
-      try { bgm.audio.pause(); } catch (_) {}
-    }
-    updateBgmBtn();
-  }
-  function openBgmModal() {
-    const draw = () => {
-      openModal(`
-        <div class="modal-top"><strong style="font-size:18px;">편안한 배경 음악</strong><button class="x-btn" id="xm">×</button></div>
-        <p style="font-size:13.5px;color:var(--ink-2);margin:6px 0 14px;line-height:1.5;">미션에 집중하거나 쉬어 갈 때 듣기 편한 음원을 골라 보세요.</p>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
-          ${BGM_MOODS.map(md => `
-            <button type="button" data-bm="${md.id}" style="display:flex;justify-content:space-between;align-items:center;padding:14px 15px;border-radius:16px;background:${bgm.mood===md.id?"var(--blue-soft)":"var(--soft)"};border:1.5px solid ${bgm.mood===md.id?"var(--blue)":"transparent"};text-align:left;">
-              <div>
-                <b style="display:block;font-size:14.5px;color:${bgm.mood===md.id?"var(--blue)":"var(--ink)"};">${md.name}</b>
-                <span style="font-size:12px;color:var(--ink-3);">${md.desc}</span>
-              </div>
-              <span style="font-size:12.5px;font-weight:800;color:${bgm.mood===md.id?"var(--blue)":"var(--ink-3)"};">${bgm.mood===md.id?"선택됨":"선택"}</span>
-            </button>
-          `).join("")}
-        </div>
-        <div style="margin-bottom:16px;">
-          <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--ink-2);margin-bottom:6px;">
-            <span>음량</span><span id="bgmVolTxt">${Math.round(bgm.vol*100)}%</span>
-          </div>
-          <input type="range" id="bgmVol" min="5" max="100" value="${Math.round(bgm.vol*100)}" style="width:100%;accent-color:var(--blue);" />
-        </div>
-        <button type="button" class="btn ${bgm.playing?"btn-soft":"btn-main"}" id="bgmToggle">${bgm.playing ? "음악 끄기" : "음악 켜기"}</button>
-      `);
-      document.getElementById("xm").addEventListener("click", closeModal);
-      document.querySelectorAll("[data-bm]").forEach(b => b.addEventListener("click", () => {
-        bgm.mood = b.dataset.bm;
-        localStorage.setItem("dq_bgm_mood", bgm.mood);
-        startBgm();
-        draw();
-      }));
-      document.getElementById("bgmVol").addEventListener("input", (e) => {
-        bgm.vol = Math.max(0.05, Number(e.target.value) / 100);
-        localStorage.setItem("dq_bgm_vol", String(bgm.vol));
-        document.getElementById("bgmVolTxt").textContent = `${Math.round(bgm.vol*100)}%`;
-        if (bgm.audio) bgm.audio.volume = bgm.vol;
-      });
-      document.getElementById("bgmToggle").addEventListener("click", () => {
-        if (bgm.playing) { stopBgm(); toast("배경 음악을 껐어요."); }
-        else { startBgm(); const cur = BGM_MOODS.find(x => x.id === bgm.mood); toast(`${cur ? cur.name : "배경 음악"} 재생 시작!`); }
-        draw();
-      });
-    };
-    draw();
-  }
-  const bgmBtnEl = document.getElementById("bgmBtn");
-  if (bgmBtnEl) bgmBtnEl.addEventListener("click", () => {
-    if (!bgm.playing) {
-      startBgm();
-      const cur = BGM_MOODS.find(x => x.id === bgm.mood);
-      toast(`${cur ? cur.name : "배경 음악"} 재생 중 · 다시 누르면 설정`);
-    } else {
-      openBgmModal();
-    }
-  });
+  const _unlockAudio = () => {
+    if (!bgm.playing) startBgm();
+  };
+  document.addEventListener("pointerdown", _unlockAudio, { passive: true });
+  document.addEventListener("touchstart", _unlockAudio, { passive: true });
+  document.addEventListener("click", _unlockAudio, { passive: true });
 
   document.querySelectorAll(".nb").forEach(b => b.addEventListener("click", () => setTab(b.dataset.t)));
   render();
   refreshFeed();
+  startBgm();
 })();
 </script>
 </body>
