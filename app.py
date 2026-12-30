@@ -1,0 +1,537 @@
+import os
+import re
+import sqlite3
+import time
+from flask import Flask, jsonify, request, send_from_directory
+
+app = Flask(__name__)
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.environ.get("DATA_DIR", ".")
+DB_PATH = os.path.join(DATA_DIR, "haru_quest.db")
+
+
+@app.get("/")
+def serve_index():
+    return send_from_directory(BASE_DIR, "index.html")
+
+BLOCKED_WORDS = (
+    "씨발", "시발", "병신", "ㅂㅅ", "ㅅㅂ", "존나", "ㅈㄴ", "개새", "새끼", "꺼져", "죽어",
+    "자살", "자해", "섹스", "야동", "성인", "조건만남", "번개", "술친구", "담배", "마약",
+    "카톡", "카카오톡", "오픈채팅", "옵챗", "디엠", "DM", "dm", "인스타", "라인", "텔레그램",
+    "연락처", "전화번호", "번호줘", "번호 좀", "주소", "계좌", "송금", "돈 빌려", "알몸", "사진 팔"
+)
+PHONE_RE = re.compile(r"01[016789][-\s]?\d{3,4}[-\s]?\d{4}")
+LINK_RE = re.compile(r"(https?://|www\.|\.com\b|\.kr\b|\.net\b|t\.me/|open\.kakao)", re.I)
+AT_RE = re.compile(r"@[A-Za-z0-9._]{3,}")
+
+
+def check_safety(text: str):
+    if not text:
+        return None
+    low = text.lower()
+    if PHONE_RE.search(text) or LINK_RE.search(text) or AT_RE.search(text):
+        return "모두가 안전하게 쓸 수 있도록 연락처, 아이디, 외부 링크는 올릴 수 없어요."
+    for w in BLOCKED_WORDS:
+        if w.lower() in low:
+            return "모두가 편안하게 쓸 수 있도록 개인 연락·부적절한 표현은 올릴 수 없어요."
+    return None
+
+
+def get_conn():
+    os.makedirs(DATA_DIR, exist_ok=True)
+    conn = sqlite3.connect(DB_PATH, timeout=5)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    with get_conn() as conn:
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS posts (
+                id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                author TEXT NOT NULL,
+                cat TEXT NOT NULL,
+                tier TEXT NOT NULL,
+                mission_title TEXT NOT NULL,
+                score INTEGER NOT NULL,
+                caption TEXT NOT NULL,
+                label_time TEXT NOT NULL,
+                clap INTEGER DEFAULT 0,
+                fire INTEGER DEFAULT 0,
+                spark INTEGER DEFAULT 0,
+                created_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS post_reactions (
+                post_id TEXT NOT NULL,
+                user_id TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                PRIMARY KEY (post_id, user_id, kind)
+            );
+            CREATE TABLE IF NOT EXISTS comments (
+                id TEXT PRIMARY KEY,
+                post_id TEXT NOT NULL,
+                who TEXT NOT NULL,
+                text TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS leaders (
+                user_id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                xp INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS groups (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                tagline TEXT NOT NULL,
+                cat TEXT NOT NULL,
+                owner_id TEXT NOT NULL,
+                owner_name TEXT NOT NULL,
+                xp INTEGER DEFAULT 0,
+                created_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS group_members (
+                group_id TEXT NOT NULL,
+                user_id TEXT NOT NULL,
+                name TEXT NOT NULL,
+                joined_at INTEGER NOT NULL,
+                PRIMARY KEY (group_id, user_id)
+            );
+            CREATE TABLE IF NOT EXISTS group_messages (
+                id TEXT PRIMARY KEY,
+                group_id TEXT NOT NULL,
+                user_id TEXT NOT NULL,
+                author TEXT NOT NULL,
+                body TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS group_missions (
+                id TEXT PRIMARY KEY,
+                group_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                goal INTEGER NOT NULL,
+                progress INTEGER DEFAULT 0,
+                created_by TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS reports (
+                id TEXT PRIMARY KEY,
+                target_type TEXT NOT NULL,
+                target_id TEXT NOT NULL,
+                reporter_id TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                UNIQUE(target_type, target_id, reporter_id)
+            );
+            """
+        )
+        conn.execute("DELETE FROM posts WHERE id LIKE 'seed_%' OR user_id LIKE 'seed_%'")
+        conn.execute("DELETE FROM comments WHERE id LIKE 'c_seed_%' OR post_id LIKE 'seed_%'")
+        conn.execute("DELETE FROM leaders WHERE user_id LIKE 'seed_%'")
+        conn.commit()
+
+
+def hidden_ids(conn, target_type):
+    rows = conn.execute(
+        "SELECT target_id FROM reports WHERE target_type=? GROUP BY target_id HAVING COUNT(*) >= 3",
+        (target_type,),
+    ).fetchall()
+    return {r["target_id"] for r in rows}
+
+
+def build_snapshot(current_user=None):
+    init_db()
+    with get_conn() as conn:
+        hide_posts = hidden_ids(conn, "post")
+        hide_msgs = hidden_ids(conn, "gmsg")
+
+        post_rows = conn.execute(
+            "SELECT * FROM posts ORDER BY created_at DESC LIMIT 40"
+        ).fetchall()
+        cmt_rows = conn.execute(
+            "SELECT * FROM comments ORDER BY created_at ASC"
+        ).fetchall()
+        leader_rows = conn.execute(
+            "SELECT user_id, name, xp FROM leaders ORDER BY xp DESC LIMIT 20"
+        ).fetchall()
+        group_rows = conn.execute(
+            "SELECT * FROM groups ORDER BY xp DESC, created_at DESC LIMIT 30"
+        ).fetchall()
+        member_rows = conn.execute("SELECT * FROM group_members").fetchall()
+        msg_rows = conn.execute(
+            "SELECT * FROM group_messages ORDER BY created_at ASC LIMIT 200"
+        ).fetchall()
+        gm_rows = conn.execute(
+            "SELECT * FROM group_missions ORDER BY created_at DESC"
+        ).fetchall()
+
+        cmt_map = {}
+        for c in cmt_rows:
+            cmt_map.setdefault(c["post_id"], []).append(
+                {"id": c["id"], "who": c["who"], "text": c["text"]}
+            )
+
+        my_react_map = {}
+        if current_user:
+            r_rows = conn.execute(
+                "SELECT post_id, kind FROM post_reactions WHERE user_id = ?",
+                (current_user,),
+            ).fetchall()
+            for r in r_rows:
+                my_react_map.setdefault(r["post_id"], []).append(r["kind"])
+
+        posts = []
+        for p in post_rows:
+            if p["id"] in hide_posts:
+                continue
+            posts.append(
+                {
+                    "id": p["id"],
+                    "author": p["author"],
+                    "isMine": bool(current_user and p["user_id"] == current_user),
+                    "cat": p["cat"],
+                    "tier": p["tier"],
+                    "missionTitle": p["mission_title"],
+                    "score": p["score"],
+                    "caption": p["caption"],
+                    "time": p["label_time"],
+                    "likes": {"clap": p["clap"], "fire": p["fire"], "spark": p["spark"]},
+                    "myLikes": my_react_map.get(p["id"], []),
+                    "comments": cmt_map.get(p["id"], []),
+                }
+            )
+
+        mem_count = {}
+        my_groups = set()
+        for m in member_rows:
+            mem_count[m["group_id"]] = mem_count.get(m["group_id"], 0) + 1
+            if current_user and m["user_id"] == current_user:
+                my_groups.add(m["group_id"])
+
+        msg_map = {}
+        for msg in msg_rows:
+            if msg["id"] in hide_msgs:
+                continue
+            msg_map.setdefault(msg["group_id"], []).append(
+                {
+                    "id": msg["id"],
+                    "author": msg["author"],
+                    "body": msg["body"],
+                    "isMine": bool(current_user and msg["user_id"] == current_user),
+                }
+            )
+
+        gm_map = {}
+        for gm in gm_rows:
+            gm_map.setdefault(gm["group_id"], []).append(
+                {
+                    "id": gm["id"],
+                    "title": gm["title"],
+                    "goal": gm["goal"],
+                    "progress": gm["progress"],
+                    "createdBy": gm["created_by"],
+                }
+            )
+
+        groups = []
+        for idx, g in enumerate(group_rows):
+            groups.append(
+                {
+                    "id": g["id"],
+                    "rank": idx + 1,
+                    "name": g["name"],
+                    "tagline": g["tagline"],
+                    "cat": g["cat"],
+                    "ownerName": g["owner_name"],
+                    "xp": g["xp"],
+                    "members": mem_count.get(g["id"], 0),
+                    "joined": g["id"] in my_groups,
+                    "messages": msg_map.get(g["id"], [])[-25:],
+                    "missions": gm_map.get(g["id"], [])[:5],
+                }
+            )
+
+        leaders = [
+            {"userId": l["user_id"], "name": l["name"], "xp": l["xp"]}
+            for l in leader_rows
+        ]
+    return {"posts": posts, "leaders": leaders, "groups": groups}
+
+
+@app.get("/api/load")
+def load():
+    return jsonify(build_snapshot(None))
+
+
+@app.get("/api/feed")
+def feed():
+    uid = request.headers.get("X-User", "").strip() or None
+    return jsonify(build_snapshot(uid))
+
+
+@app.post("/api/posts")
+def create_post():
+    init_db()
+    uid = request.headers.get("X-User", "").strip() or "local_user"
+    body = request.get_json(silent=True) or {}
+    author = str(body.get("author", "")).strip()[:20] or "참여자"
+    cat = str(body.get("cat", "outdoor")).strip()[:20]
+    tier = str(body.get("tier", "normal")).strip()
+    if tier not in ("easy", "normal", "hard", "legend"):
+        tier = "normal"
+    title = str(body.get("missionTitle", "")).strip()[:80]
+    caption = str(body.get("caption", "")).strip()[:300]
+    score = max(0, min(100, int(body.get("score", 85))))
+    if not title:
+        return jsonify({"ok": False, "error": "미션 제목을 입력해 주세요."}), 400
+    err = check_safety(author) or check_safety(title) or check_safety(caption)
+    if err:
+        return jsonify({"ok": False, "error": err}), 400
+    pid = f"p_{int(time.time() * 1000)}_{uid[-4:]}"
+    with get_conn() as conn:
+        conn.execute(
+            """INSERT INTO posts
+               (id, user_id, author, cat, tier, mission_title, score, caption, label_time, clap, fire, spark, created_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (pid, uid, author, cat, tier, title, score, caption, "방금 전", 0, 0, 0, int(time.time())),
+        )
+        conn.commit()
+    return jsonify({"ok": True, "id": pid, **build_snapshot(uid)})
+
+
+@app.post("/api/posts/<post_id>/react")
+def react_post(post_id):
+    init_db()
+    uid = request.headers.get("X-User", "").strip() or "local_user"
+    body = request.get_json(silent=True) or {}
+    kind = str(body.get("kind", "")).strip()
+    if kind not in ("clap", "fire", "spark"):
+        return jsonify({"ok": False, "error": "invalid_kind"}), 400
+    with get_conn() as conn:
+        exists = conn.execute(
+            "SELECT 1 FROM post_reactions WHERE post_id=? AND user_id=? AND kind=?",
+            (post_id, uid, kind),
+        ).fetchone()
+        if exists:
+            conn.execute(
+                "DELETE FROM post_reactions WHERE post_id=? AND user_id=? AND kind=?",
+                (post_id, uid, kind),
+            )
+            conn.execute(
+                f"UPDATE posts SET {kind} = MAX(0, {kind} - 1) WHERE id=?",
+                (post_id,),
+            )
+        else:
+            conn.execute(
+                "INSERT INTO post_reactions (post_id, user_id, kind) VALUES (?,?,?)",
+                (post_id, uid, kind),
+            )
+            conn.execute(
+                f"UPDATE posts SET {kind} = {kind} + 1 WHERE id=?",
+                (post_id,),
+            )
+        conn.commit()
+    return jsonify({"ok": True, **build_snapshot(uid)})
+
+
+@app.post("/api/posts/<post_id>/comment")
+def comment_post(post_id):
+    init_db()
+    uid = request.headers.get("X-User", "").strip() or "local_user"
+    body = request.get_json(silent=True) or {}
+    who = str(body.get("who", "")).strip()[:20] or "참여자"
+    text = str(body.get("text", "")).strip()[:160]
+    if not text:
+        return jsonify({"ok": False, "error": "내용을 입력해 주세요."}), 400
+    err = check_safety(who) or check_safety(text)
+    if err:
+        return jsonify({"ok": False, "error": err}), 400
+    cid = f"c_{int(time.time() * 1000)}_{uid[-4:]}"
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT INTO comments (id, post_id, who, text, created_at) VALUES (?,?,?,?,?)",
+            (cid, post_id, who, text, int(time.time())),
+        )
+        conn.commit()
+    return jsonify({"ok": True, **build_snapshot(uid)})
+
+
+@app.post("/api/leader")
+def update_leader():
+    init_db()
+    uid = request.headers.get("X-User", "").strip() or "local_user"
+    body = request.get_json(silent=True) or {}
+    name = str(body.get("name", "")).strip()[:20] or "참여자"
+    xp = max(0, int(body.get("xp", 0)))
+    err = check_safety(name)
+    if err:
+        return jsonify({"ok": False, "error": err}), 400
+    with get_conn() as conn:
+        conn.execute(
+            """INSERT INTO leaders (user_id, name, xp) VALUES (?,?,?)
+               ON CONFLICT(user_id) DO UPDATE SET name=excluded.name, xp=MAX(leaders.xp, excluded.xp)""",
+            (uid, name, xp),
+        )
+        conn.commit()
+    return jsonify({"ok": True, **build_snapshot(uid)})
+
+
+@app.post("/api/groups")
+def create_group():
+    init_db()
+    uid = request.headers.get("X-User", "").strip() or "local_user"
+    body = request.get_json(silent=True) or {}
+    name = str(body.get("name", "")).strip()[:24]
+    tagline = str(body.get("tagline", "")).strip()[:60]
+    cat = str(body.get("cat", "outdoor")).strip()[:20]
+    owner_name = str(body.get("ownerName", "")).strip()[:20] or "참여자"
+    if len(name) < 2:
+        return jsonify({"ok": False, "error": "그룹 이름을 2자 이상 입력해 주세요."}), 400
+    err = check_safety(name) or check_safety(tagline) or check_safety(owner_name)
+    if err:
+        return jsonify({"ok": False, "error": err}), 400
+    gid = f"g_{int(time.time() * 1000)}_{uid[-4:]}"
+    now = int(time.time())
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT INTO groups (id, name, tagline, cat, owner_id, owner_name, xp, created_at) VALUES (?,?,?,?,?,?,?,?)",
+            (gid, name, tagline or "함께 하루를 챙기는 모임", cat, uid, owner_name, 0, now),
+        )
+        conn.execute(
+            "INSERT OR IGNORE INTO group_members (group_id, user_id, name, joined_at) VALUES (?,?,?,?)",
+            (gid, uid, owner_name, now),
+        )
+        conn.commit()
+    return jsonify({"ok": True, "id": gid, **build_snapshot(uid)})
+
+
+@app.post("/api/groups/<group_id>/join")
+def toggle_join(group_id):
+    init_db()
+    uid = request.headers.get("X-User", "").strip() or "local_user"
+    body = request.get_json(silent=True) or {}
+    name = str(body.get("name", "")).strip()[:20] or "참여자"
+    with get_conn() as conn:
+        exists = conn.execute(
+            "SELECT 1 FROM group_members WHERE group_id=? AND user_id=?",
+            (group_id, uid),
+        ).fetchone()
+        if exists:
+            conn.execute(
+                "DELETE FROM group_members WHERE group_id=? AND user_id=?",
+                (group_id, uid),
+            )
+        else:
+            conn.execute(
+                "INSERT INTO group_members (group_id, user_id, name, joined_at) VALUES (?,?,?,?)",
+                (group_id, uid, name, int(time.time())),
+            )
+        conn.commit()
+    return jsonify({"ok": True, **build_snapshot(uid)})
+
+
+@app.post("/api/groups/<group_id>/messages")
+def group_message(group_id):
+    init_db()
+    uid = request.headers.get("X-User", "").strip() or "local_user"
+    body = request.get_json(silent=True) or {}
+    author = str(body.get("author", "")).strip()[:20] or "참여자"
+    text = str(body.get("body", "")).strip()[:160]
+    if not text:
+        return jsonify({"ok": False, "error": "메시지를 입력해 주세요."}), 400
+    err = check_safety(author) or check_safety(text)
+    if err:
+        return jsonify({"ok": False, "error": err}), 400
+    mid = f"gm_{int(time.time() * 1000)}_{uid[-4:]}"
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT INTO group_messages (id, group_id, user_id, author, body, created_at) VALUES (?,?,?,?,?,?)",
+            (mid, group_id, uid, author, text, int(time.time())),
+        )
+        conn.execute("UPDATE groups SET xp = xp + 5 WHERE id=?", (group_id,))
+        conn.commit()
+    return jsonify({"ok": True, **build_snapshot(uid)})
+
+
+@app.post("/api/groups/<group_id>/missions")
+def add_group_mission(group_id):
+    init_db()
+    uid = request.headers.get("X-User", "").strip() or "local_user"
+    body = request.get_json(silent=True) or {}
+    title = str(body.get("title", "")).strip()[:60]
+    goal = max(2, min(100, int(body.get("goal", 10))))
+    who = str(body.get("createdBy", "")).strip()[:20] or "참여자"
+    if len(title) < 2:
+        return jsonify({"ok": False, "error": "미션 제목을 2자 이상 입력해 주세요."}), 400
+    err = check_safety(title) or check_safety(who)
+    if err:
+        return jsonify({"ok": False, "error": err}), 400
+    mid = f"gms_{int(time.time() * 1000)}_{uid[-4:]}"
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT INTO group_missions (id, group_id, title, goal, progress, created_by, created_at) VALUES (?,?,?,?,?,?,?)",
+            (mid, group_id, title, goal, 0, who, int(time.time())),
+        )
+        conn.commit()
+    return jsonify({"ok": True, **build_snapshot(uid)})
+
+
+@app.post("/api/groups/<group_id>/missions/<mission_id>/check")
+def check_group_mission(group_id, mission_id):
+    init_db()
+    uid = request.headers.get("X-User", "").strip() or "local_user"
+    with get_conn() as conn:
+        conn.execute(
+            "UPDATE group_missions SET progress = MIN(goal, progress + 1) WHERE id=? AND group_id=?",
+            (mission_id, group_id),
+        )
+        conn.execute("UPDATE groups SET xp = xp + 50 WHERE id=?", (group_id,))
+        conn.commit()
+    return jsonify({"ok": True, **build_snapshot(uid)})
+
+
+@app.post("/api/rename")
+def rename_user():
+    init_db()
+    uid = request.headers.get("X-User", "").strip() or "local_user"
+    body = request.get_json(silent=True) or {}
+    old_name = str(body.get("oldName", "")).strip()[:20]
+    new_name = str(body.get("newName", "")).strip()[:20]
+    if not new_name:
+        return jsonify({"ok": False, "error": "새 닉네임을 입력해 주세요."}), 400
+    err = check_safety(new_name)
+    if err:
+        return jsonify({"ok": False, "error": err}), 400
+    with get_conn() as conn:
+        conn.execute("UPDATE posts SET author=? WHERE user_id=?", (new_name, uid))
+        conn.execute("UPDATE leaders SET name=? WHERE user_id=?", (new_name, uid))
+        conn.execute("UPDATE groups SET owner_name=? WHERE owner_id=?", (new_name, uid))
+        conn.execute("UPDATE group_members SET name=? WHERE user_id=?", (new_name, uid))
+        conn.execute("UPDATE group_messages SET author=? WHERE user_id=?", (new_name, uid))
+        if old_name:
+            conn.execute("UPDATE comments SET who=? WHERE who=?", (new_name, old_name))
+            conn.execute("UPDATE group_missions SET created_by=? WHERE created_by=?", (new_name, old_name))
+        conn.commit()
+    return jsonify({"ok": True, **build_snapshot(uid)})
+
+
+@app.post("/api/report")
+def report_item():
+    init_db()
+    uid = request.headers.get("X-User", "").strip() or "local_user"
+    body = request.get_json(silent=True) or {}
+    ttype = str(body.get("targetType", "")).strip()
+    tid = str(body.get("targetId", "")).strip()
+    reason = str(body.get("reason", "부적절한 내용")).strip()[:60]
+    if ttype not in ("post", "gmsg") or not tid:
+        return jsonify({"ok": False, "error": "잘못된 요청이에요."}), 400
+    rid = f"rp_{int(time.time() * 1000)}_{uid[-4:]}"
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO reports (id, target_type, target_id, reporter_id, reason, created_at) VALUES (?,?,?,?,?,?)",
+            (rid, ttype, tid, uid, reason, int(time.time())),
+        )
+        conn.commit()
+    return jsonify({"ok": True, **build_snapshot(uid)})

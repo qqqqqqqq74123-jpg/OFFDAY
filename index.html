@@ -1,0 +1,2001 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>OFFDAY</title>
+<style>
+:root {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --soft: #f2f4f7;
+  --ink: #111827;
+  --ink-2: #4b5563;
+  --ink-3: #8b95a1;
+  --line: rgba(17, 24, 39, 0.06);
+  --blue: #1d63ff;
+  --blue-soft: #eef3ff;
+  --mint: #0d9488;
+  --mint-soft: #e6f7f5;
+  --amber: #d97706;
+  --amber-soft: #fef6e7;
+  --violet: #6d28d9;
+  --violet-soft: #f3efff;
+  --pink: #111827;
+  --pink-soft: #f2f4f7;
+  --radius: 22px;
+  --shadow: 0 2px 10px rgba(17, 24, 39, 0.04);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  min-height: 100%;
+}
+
+button, input, textarea, select { font-family: inherit; color: inherit; }
+button { border: none; background: none; cursor: pointer; transition: transform 0.12s ease; }
+button:active { transform: scale(0.96); }
+h1, h2, h3, p { margin: 0; }
+
+.wrap {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: calc(var(--safe-t) + 16px) 18px calc(88px + var(--safe-b));
+}
+
+.top {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+}
+.title {
+  font-family: "Barlow Condensed", "Pretendard", sans-serif;
+  font-size: 27px; font-weight: 800; letter-spacing: 0.04em; color: var(--ink); line-height: 1;
+}
+.sub { font-size: 13px; color: var(--ink-3); margin-top: 2px; }
+.pill {
+  padding: 7px 13px; border-radius: 999px; background: var(--surface);
+  border: 1px solid var(--line); font-size: 13px; font-weight: 700; color: var(--blue); white-space: nowrap;
+}
+
+.card {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow);
+}
+.card + .card { margin-top: 13px; }
+
+/* 7-day stamp bar */
+.stamp-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 14px 16px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 18px; margin-bottom: 13px; box-shadow: var(--shadow);
+}
+.stamp-dots { display: flex; gap: 7px; flex: 1; justify-content: space-between; max-width: 280px; }
+.s-dot {
+  width: 32px; height: 32px; border-radius: 50%; background: var(--soft);
+  color: var(--ink-3); display: grid; place-items: center; font-size: 11px; font-weight: 800;
+}
+.s-dot.done {
+  background: var(--blue); color: #fff;
+  box-shadow: 0 3px 8px rgba(29, 99, 255, 0.24);
+}
+
+/* Segmented */
+.tabs-2 {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  background: var(--soft); padding: 5px; border-radius: 16px; margin-bottom: 14px;
+}
+.tab-b {
+  min-height: 44px; border-radius: 12px; font-size: 15px; font-weight: 700; color: var(--ink-2);
+}
+.tab-b.on { background: var(--surface); color: var(--blue); box-shadow: 0 2px 8px rgba(27,36,50,0.06); }
+
+/* Chips */
+.chip-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.chip { padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.chip.easy { background: var(--mint-soft); color: var(--mint); }
+.chip.normal { background: var(--blue-soft); color: var(--blue); }
+.chip.hard { background: var(--amber-soft); color: var(--amber); }
+.chip.legend { background: var(--violet-soft); color: var(--violet); }
+.chip.secret { background: var(--pink-soft); color: var(--pink); }
+.chip.gray { background: var(--soft); color: var(--ink-2); }
+
+.m-title { font-size: 22px; font-weight: 800; line-height: 1.38; margin-top: 12px; letter-spacing: -0.02em; }
+.m-desc { font-size: 15px; line-height: 1.6; color: var(--ink-2); margin-top: 8px; }
+
+.reward-line {
+  display: flex; align-items: center; gap: 12px; margin-top: 16px;
+  padding: 12px 14px; border-radius: 16px; background: var(--soft);
+}
+.reward-line strong { display: block; font-size: 14px; }
+.reward-line span { display: block; font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+
+/* Timer strip */
+.timer-strip {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 12px; padding: 10px 14px; border-radius: 14px;
+  background: var(--blue-soft); color: var(--blue); font-size: 14px; font-weight: 700;
+}
+.timer-strip button {
+  padding: 6px 12px; border-radius: 999px; background: #fff; color: var(--blue); font-size: 13px; font-weight: 700;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 50px; padding: 0 18px; border-radius: 16px;
+  font-size: 15.5px; font-weight: 700; text-decoration: none;
+}
+.btn-main { background: var(--blue); color: #fff; box-shadow: 0 6px 16px rgba(46, 124, 246, 0.24); }
+.btn-soft { background: var(--soft); color: var(--ink); }
+.btn-pink { background: var(--pink-soft); color: var(--pink); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-row { display: grid; grid-template-columns: 1fr auto; gap: 9px; margin-top: 16px; }
+.btn-row .btn-soft { width: auto; padding: 0 16px; }
+
+.quick-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px;
+}
+
+/* Form */
+.label { display: block; font-size: 13.5px; font-weight: 700; color: var(--ink-2); margin: 14px 0 7px; }
+.input, .textarea, .select {
+  width: 100%; padding: 13px 14px; border-radius: 15px; border: 1.5px solid var(--line);
+  background: var(--soft); font-size: 15px; outline: none;
+}
+.input:focus, .textarea:focus, .select:focus { border-color: var(--blue); background: #fff; }
+.textarea { min-height: 82px; resize: vertical; line-height: 1.5; }
+
+.pick-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+.pick {
+  min-height: 42px; padding: 0 14px; border-radius: 999px; background: var(--soft);
+  border: 1.5px solid transparent; font-size: 14px; font-weight: 600; color: var(--ink-2);
+}
+.pick.on { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); font-weight: 700; }
+
+/* Upload */
+.upload-box {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 6px; text-align: center; padding: 28px 14px;
+  border: 2px dashed #c2d6f4; border-radius: 18px; background: var(--blue-soft);
+  margin-top: 14px; cursor: pointer;
+}
+.upload-box input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.preview {
+  margin-top: 12px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #000;
+}
+.preview video, .preview img { display: block; width: 100%; max-height: 240px; object-fit: cover; }
+.preview-info {
+  padding: 8px 12px; background: var(--soft); font-size: 12px; color: var(--ink-2);
+  display: flex; justify-content: space-between;
+}
+
+.hint-box {
+  margin-top: 13px; padding: 12px 14px; border-radius: 14px; background: var(--soft);
+  font-size: 13px; line-height: 1.5; color: var(--ink-2);
+}
+
+/* Template Picker */
+.tpl-row {
+  display: flex; gap: 7px; overflow-x: auto; padding: 4px 0 8px; scrollbar-width: none;
+}
+.tpl-row::-webkit-scrollbar { display: none; }
+.tpl-b {
+  flex-shrink: 0; padding: 8px 14px; border-radius: 999px; background: var(--soft);
+  font-size: 13px; font-weight: 700; color: var(--ink-2); border: 1.5px solid transparent;
+}
+.tpl-b.on { background: var(--blue-soft); color: var(--blue); border-color: var(--blue); }
+
+/* Scores & Level bar */
+.score-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+.score-box { padding: 13px 8px; border-radius: 16px; background: var(--soft); text-align: center; }
+.score-box b { display: block; font-size: 19px; color: var(--blue); }
+.score-box span { font-size: 12px; color: var(--ink-3); }
+
+.lv-bar-bg {
+  width: 100%; height: 10px; border-radius: 999px; background: var(--soft); overflow: hidden; margin-top: 10px;
+}
+.lv-bar-fill {
+  height: 100%; border-radius: 999px; background: var(--blue);
+  transition: width 0.35s ease;
+}
+
+.cert-img { width: 100%; border-radius: 16px; border: 1px solid var(--line); display: block; margin-top: 6px; }
+
+.safe-note {
+  padding: 11px 14px; border-radius: 14px; background: var(--mint-soft); color: #0f766e;
+  font-size: 12.5px; font-weight: 600; line-height: 1.45; margin-bottom: 12px;
+}
+.sub-tabs-3 {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+  background: var(--soft); padding: 4px; border-radius: 14px; margin-bottom: 12px;
+}
+.sub-t {
+  min-height: 38px; border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--ink-2);
+}
+.sub-t.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(17,24,39,0.08); }
+.g-card {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
+}
+.g-card + .g-card { margin-top: 12px; }
+.g-msg { font-size: 13.5px; line-height: 1.45; padding: 6px 0; border-bottom: 1px solid var(--soft); display: flex; justify-content: space-between; gap: 8px; }
+.g-msg b { margin-right: 6px; color: var(--ink); }
+.rep-btn { font-size: 11.5px; color: var(--ink-3); font-weight: 600; padding: 2px 6px; border-radius: 8px; flex-shrink: 0; }
+.rep-btn:hover { background: var(--soft); color: var(--ink-2); }
+.rk-row {
+  display: flex; align-items: center; gap: 12px; padding: 12px 0;
+  border-bottom: 1px solid var(--soft);
+}
+.rk-row:last-child { border-bottom: none; }
+.rk-no {
+  width: 28px; height: 28px; border-radius: 10px; background: var(--soft);
+  display: grid; place-items: center; font-size: 13px; font-weight: 800; color: var(--ink-2); flex-shrink: 0;
+}
+.rk-no.top { background: var(--ink); color: #fff; }
+
+.comm-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px; padding: 0 2px;
+}
+.comm-count { font-size: 13.5px; font-weight: 700; color: var(--ink-2); }
+.sort-pills { display: flex; gap: 4px; background: var(--soft); padding: 3px; border-radius: 999px; }
+.sort-p {
+  padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: var(--ink-3);
+}
+.sort-p.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(17,24,39,0.08); }
+.cat-strip {
+  display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 12px; scrollbar-width: none;
+}
+.cat-strip::-webkit-scrollbar { display: none; }
+.cat-chip {
+  flex-shrink: 0; padding: 7px 13px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--line);
+  font-size: 13px; font-weight: 600; color: var(--ink-2);
+}
+.cat-chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+.shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 12px; }
+.shop-item {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  padding: 13px; border-radius: 16px; background: var(--soft); text-align: left;
+  border: 1px solid transparent;
+}
+.shop-item:disabled { opacity: 0.45; cursor: not-allowed; }
+.shop-item b { font-size: 14px; color: var(--ink); }
+.shop-item span { font-size: 12px; color: var(--ink-2); }
+.shop-cost {
+  margin-top: 6px; padding: 3px 9px; border-radius: 999px;
+  background: var(--surface); color: var(--blue); font-size: 11.5px; font-weight: 800;
+}
+
+/* Community */
+.empty-comm { text-align: center; padding: 36px 20px; }
+.empty-comm strong { display: block; font-size: 17px; margin-bottom: 6px; }
+.empty-comm p { font-size: 14px; color: var(--ink-3); line-height: 1.55; }
+
+.post {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
+}
+.post + .post { margin-top: 12px; }
+.post-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.who { display: flex; align-items: center; gap: 10px; }
+.ava {
+  width: 38px; height: 38px; border-radius: 50%; background: var(--blue-soft); color: var(--blue);
+  display: grid; place-items: center; font-weight: 800; font-size: 15px;
+}
+.post-mission {
+  margin-top: 12px; padding: 11px 13px; border-radius: 14px; background: var(--soft);
+  font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 10px;
+}
+.post-text { font-size: 14.5px; line-height: 1.55; color: var(--ink-2); margin-top: 10px; }
+.react-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.react {
+  min-height: 36px; padding: 0 12px; border-radius: 999px;
+  background: var(--soft); font-size: 13px; font-weight: 700; color: var(--ink-2);
+}
+.react.on { background: var(--blue-soft); color: var(--blue); }
+
+.cmt-area { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: var(--soft); }
+.cmt-line { font-size: 13.5px; line-height: 1.5; padding: 3px 0; }
+.cmt-line b { margin-right: 6px; }
+.cmt-form { display: flex; gap: 7px; margin-top: 8px; }
+.cmt-form input {
+  flex: 1; min-width: 0; height: 38px; padding: 0 12px; border-radius: 10px;
+  border: 1px solid var(--line); background: #fff; font-size: 14px;
+}
+.cmt-form button {
+  height: 38px; padding: 0 13px; border-radius: 10px;
+  background: var(--blue); color: #fff; font-size: 13px; font-weight: 700;
+}
+
+/* Badges grid */
+.b-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 12px; }
+@media (max-width: 390px) { .b-grid { grid-template-columns: repeat(2, 1fr); } }
+.b-item {
+  padding: 14px 8px; border-radius: 16px; background: var(--soft);
+  text-align: center; display: flex; flex-direction: column; align-items: center;
+}
+.b-item.off { opacity: 0.48; }
+.b-item.secret-locked { background: var(--pink-soft); border: 1.5px dashed #f3b5cd; opacity: 1; }
+.b-item b { font-size: 13px; margin-top: 7px; }
+.b-item span { font-size: 11.5px; color: var(--ink-3); margin-top: 3px; line-height: 1.35; }
+
+.hist {
+  display: flex; align-items: center; gap: 11px; padding: 12px;
+  border-radius: 16px; background: var(--soft); width: 100%; text-align: left;
+}
+.hist + .hist { margin-top: 8px; }
+
+/* Bottom nav */
+.nav {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 0;
+  width: 100%; max-width: 680px;
+  background: rgba(255,255,255,0.96); backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  padding: 6px 6px calc(var(--safe-b) + 6px); gap: 2px; z-index: 40;
+}
+.nb {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-width: 0; min-height: 48px; padding: 4px 2px; border-radius: 12px;
+  color: var(--ink-3); font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.nb.on { color: var(--blue); background: var(--blue-soft); }
+
+/* Modal */
+.modal-bg {
+  position: fixed; inset: 0; background: rgba(27,36,50,0.45);
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 16px 12px calc(var(--safe-b) + 12px); z-index: 80;
+}
+@media (min-width: 600px) { .modal-bg { align-items: center; } }
+.modal {
+  width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto;
+  background: #fff; border-radius: 24px; padding: 20px;
+}
+.modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.x-btn { width: 34px; height: 34px; border-radius: 50%; background: var(--soft); font-size: 18px; color: var(--ink-2); }
+
+.toast {
+  position: fixed; left: 50%; top: calc(var(--safe-t) + 18px);
+  transform: translateX(-50%) translateY(-12px);
+  background: var(--ink); color: #fff; padding: 11px 18px; border-radius: 999px;
+  font-size: 13.5px; font-weight: 700; opacity: 0; pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease; z-index: 100;
+}
+.toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.spinner {
+  width: 42px; height: 42px; border-radius: 50%;
+  border: 4px solid var(--line); border-top-color: var(--blue);
+  margin: 14px auto; animation: sp 0.8s linear infinite;
+}
+@keyframes sp { to { transform: rotate(360deg); } }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="title">OFFDAY</div>
+      <div class="sub" id="subText">오늘 하루에 작은 변화 하나</div>
+    </div>
+    <div class="pill hidden" id="streakPill">0일 연속</div>
+  </header>
+  <main id="root"></main>
+</div>
+
+<nav class="nav hidden" id="nav">
+  <button class="nb on" data-t="today">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    <span>오늘</span>
+  </button>
+  <button class="nb" data-t="verify">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="14" height="12" rx="3"/><path d="m17 10 4-2.5v9L17 14"/></svg>
+    <span>인증</span>
+  </button>
+  <button class="nb" data-t="comm">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="8" r="3.5"/><path d="M21 20v-2a3.5 3.5 0 0 0-2.5-3.3"/></svg>
+    <span>피드</span>
+  </button>
+  <button class="nb" data-t="vault">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="4.8"/><path d="M8.8 12.8 7 21l5-2.6L17 21l-1.8-8.2"/></svg>
+    <span>보관</span>
+  </button>
+  <button class="nb" data-t="account">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
+    <span>계정</span>
+  </button>
+</nav>
+
+<div class="modal-bg hidden" id="modalBg"><div class="modal" id="modalBox"></div></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const CATS = [
+    { id: "outdoor", name: "산책·운동" },
+    { id: "creative", name: "취미·창작" },
+    { id: "music", name: "음악·콘텐츠" },
+    { id: "photo", name: "사진·기록" },
+    { id: "cafe", name: "요리·카페" },
+    { id: "study", name: "독서·배움" },
+    { id: "social", name: "사람·안부" },
+    { id: "room", name: "공간·정리" }
+  ];
+
+  const TIERS = {
+    easy:   { id: "easy",   name: "가볍게", color: "#0ea48f", cert: "하루 시작 수료증", tokens: 1 },
+    normal: { id: "normal", name: "보통",   color: "#1d63ff", cert: "일상 전환 수료증", tokens: 2 },
+    hard:   { id: "hard",   name: "도전",   color: "#d98a0b", cert: "집중 완주 수료증", tokens: 3 },
+    legend: { id: "legend", name: "어려움", color: "#7c5cfa", cert: "깊은 몰입 수료증", tokens: 5 }
+  };
+
+  const CERT_TEMPLATES = [
+    { id: "photo",    name: "포토 액자" },
+    { id: "polaroid", name: "폴라로이드" },
+    { id: "classic",  name: "심플 화이트" },
+    { id: "sky",      name: "하늘 그라데이션" },
+    { id: "gold",     name: "골드 에디션" },
+    { id: "midnight", name: "나이트 에디션" }
+  ];
+
+  const TIMES = [
+    { id: "light", name: "10분 내외" },
+    { id: "medium", name: "30분 내외" },
+    { id: "full", name: "1시간 이상" }
+  ];
+
+  const MISSIONS = [
+    { id: "o1", cat: "outdoor", tier: "easy",   time: "10분", mins: 10, title: "이어폰 빼고 10분 산책하기", desc: "익숙한 길도 소리랑 공기를 느끼면서 천천히 걸어 보세요." },
+    { id: "o2", cat: "outdoor", tier: "normal", time: "25분", mins: 25, title: "한 정거장 먼저 내려서 걸어가기", desc: "늘 지나치던 길 대신 안 가 본 골목으로 가 보세요." },
+    { id: "o3", cat: "outdoor", tier: "hard",   time: "45분", mins: 45, title: "5,000보 걷고 스트레칭 마무리", desc: "가볍게 땀이 날 정도로 걷고 5분 몸을 풀어 주세요." },
+    { id: "c1", cat: "creative", tier: "easy",  time: "10분", mins: 10, title: "10분 동안 자유 낙서하기", desc: "잘 그리려 하지 말고 눈앞에 보이는 걸 편하게 그려 보세요." },
+    { id: "c2", cat: "creative", tier: "normal",time: "30분", mins: 30, title: "미뤄 둔 개인 작업 30분만 하기", desc: "그림, 글쓰기, 다이어리 뭐든 조금만 진도를 빼 보세요." },
+    { id: "c3", cat: "creative", tier: "legend",time: "60분", mins: 60, title: "작은 작품 하나 끝까지 완성하기", desc: "캐릭터 시트, 짧은 글, 영상 등 하나를 마무리해 보세요." },
+    { id: "m1", cat: "music", tier: "easy",     time: "10분", mins: 10, title: "처음 듣는 노래 한 곡 끝까지 듣기", desc: "익숙한 플레이리스트 말고 새 노래를 찾아 들어 보세요." },
+    { id: "m2", cat: "music", tier: "normal",   time: "25분", mins: 25, title: "좋아하는 곡 한 소절 따라 부르기", desc: "노래나 악기, 대본 낭독을 짧게 연습해서 남겨 보세요." },
+    { id: "m3", cat: "music", tier: "hard",     time: "40분", mins: 40, title: "20초 오프닝 멘트 녹음하기", desc: "방송이나 음성 일기처럼 짧은 인트로를 만들어 보세요." },
+    { id: "p1", cat: "photo", tier: "easy",     time: "10분", mins: 10, title: "예쁜 빛이 드는 사진 3장 찍기", desc: "창문 빛이나 스탠드 아래에서 평소와 다르게 담아 보세요." },
+    { id: "p2", cat: "photo", tier: "normal",   time: "25분", mins: 25, title: "오늘 하루를 15초 영상으로 남기기", desc: "짧은 장면 4~5개만 이어 붙여 기록해 보세요." },
+    { id: "f1", cat: "cafe", tier: "easy",      time: "10분", mins: 10, title: "집에 있는 재료로 음료 한 잔 만들기", desc: "차, 우유, 커피, 과일청을 섞어 나만의 한 잔을 만들어 보세요." },
+    { id: "f2", cat: "cafe", tier: "hard",      time: "40분", mins: 40, title: "직접 차린 한 끼 예쁘게 담기", desc: "간단한 요리라도 접시에 정성스럽게 담아 찍어 보세요." },
+    { id: "s1", cat: "study", tier: "easy",     time: "15분", mins: 15, title: "책이나 글 15분 읽고 3줄 메모", desc: "기억에 남는 문장이나 생각만 짧게 적어 보세요." },
+    { id: "s2", cat: "study", tier: "legend",   time: "60분", mins: 60, title: "잘 아는 주제를 1분으로 설명하기", desc: "친구에게 알려 주듯 쉽게 설명하는 영상을 남겨 보세요." },
+    { id: "h1", cat: "social", tier: "easy",    time: "5분",  mins: 5,  title: "고마운 사람에게 짧은 안부 보내기", desc: "떠오르는 가족이나 친구에게 한마디 전해 보세요." },
+    { id: "h2", cat: "social", tier: "normal",  time: "20분", mins: 20, title: "가족·친구와 15분 게임이나 대화", desc: "잠깐 폰을 내려놓고 같이 웃는 시간을 가져 보세요." },
+    { id: "r1", cat: "room", tier: "easy",      time: "10분", mins: 10, title: "책상 위 한 칸만 10분 정리하기", desc: "전부 다 말고 눈앞에 보이는 작은 구역만 정리해 보세요." },
+    { id: "r2", cat: "room", tier: "hard",      time: "45분", mins: 45, title: "마음에 드는 작은 코너 꾸미기", desc: "조명, 책, 소품을 모아 기분 좋아지는 자리를 만들어 보세요." }
+  ];
+
+  const SURPRISE_MISSIONS = [
+    { id: "x1", cat: "photo", tier: "normal", time: "5분", mins: 5, title: "오늘 가장 예쁜 색깔 하나 찍기", desc: "행운 뽑기 미션! 주변에서 기분 좋아지는 색을 하나 찾아 찍어 보세요." },
+    { id: "x2", cat: "outdoor", tier: "easy", time: "10분", mins: 10, title: "하늘 보고 깊게 숨 10번 쉬기", desc: "행운 뽑기 미션! 창문이나 밖에서 하늘을 보며 잠깐 쉬어 가세요." },
+    { id: "x3", cat: "cafe", tier: "easy", time: "10분", mins: 10, title: "시원하거나 따뜻한 물 한 잔 챙기기", desc: "행운 뽑기 미션! 예쁜 컵에 물을 담아 천천히 마셔 보세요." },
+    { id: "x4", cat: "creative", tier: "normal", time: "15분", mins: 15, title: "미래의 나에게 딱 3문장 쓰기", desc: "행운 뽑기 미션! 한 달 뒤 나에게 응원 3줄을 남겨 보세요." }
+  ];
+
+  /* 18 badges including 5 SECRET badges */
+  const BADGES = [
+    { id: "b_first",   name: "시작",      tier: "easy",   desc: "첫 완료",         shape: "leaf" },
+    { id: "b_easy",    name: "가벼움",    tier: "easy",   desc: "가볍게 완료",     shape: "circle" },
+    { id: "b_normal",  name: "꾸준함",    tier: "normal", desc: "보통 완료",       shape: "bolt" },
+    { id: "b_hard",    name: "도전",      tier: "hard",   desc: "도전 완료",       shape: "crown" },
+    { id: "b_legend",  name: "몰입",      tier: "legend", desc: "어려움 완료",     shape: "star" },
+    { id: "b_custom",  name: "직접 기록", tier: "normal", desc: "내 미션 완료",    shape: "pen" },
+    { id: "b_photo",   name: "사진",      tier: "easy",   desc: "사진 인증",       shape: "camera" },
+    { id: "b_video",   name: "영상",      tier: "normal", desc: "영상 인증",       shape: "play" },
+    { id: "b_three",   name: "3회",       tier: "normal", desc: "누적 3회",        shape: "flame" },
+    { id: "b_ten",     name: "10회",      tier: "hard",   desc: "누적 10회",       shape: "trophy" },
+    { id: "b_share",   name: "공유",      tier: "easy",   desc: "피드 공유",       shape: "heart" },
+    { id: "b_cheer",   name: "응원",      tier: "easy",   desc: "공감·댓글 3회",   shape: "spark" },
+    { id: "b_variety", name: "다양함",    tier: "normal", desc: "3개 분야 완료",   shape: "compass" },
+    /* 5 SECRET BADGES */
+    { id: "s_lucky",   name: "행운",      tier: "legend", desc: "행운 뽑기 완료",  shape: "clover", secret: true },
+    { id: "s_night",   name: "밤",        tier: "legend", desc: "21시 이후 완료",  shape: "moon",   secret: true },
+    { id: "s_morning", name: "아침",      tier: "hard",   desc: "09시 이전 완료",  shape: "sun",    secret: true },
+    { id: "s_note",    name: "메모",      tier: "normal", desc: "소감 30자 이상",  shape: "book",   secret: true },
+    { id: "s_streak7", name: "일주일",    tier: "legend", desc: "7일 연속 완료",   shape: "gem",    secret: true }
+  ];
+
+  const LEVELS = [
+    { name: "시작", min: 0 },
+    { name: "루틴", min: 200 },
+    { name: "기록가", min: 600 },
+    { name: "수집가", min: 1300 },
+    { name: "메이커", min: 2400 },
+    { name: "오프데이", min: 4000 }
+  ];
+
+  const K = {
+    profile: "dq_profile",
+    mission: "dq_today_mission",
+    completions: "dq_completions",
+    badges: "dq_badges",
+    customBadges: "dq_custom_badges",
+    tokens: "dq_tokens",
+    shields: "dq_shields",
+    rerolls: "dq_rerolls",
+    skinUnlocked: "dq_skin_unlocked",
+    cheer: "dq_cheer_count",
+    xp: "dq_xp",
+    streak: "dq_streak"
+  };
+
+  function rj(k, fb) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch (_) { return fb; } }
+  function wj(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
+  function esc(s) { return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function todayStr() { const d = new Date(); return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}`; }
+  function catName(id) { return (CATS.find(c => c.id === id) || CATS[0]).name; }
+  function toast(msg) {
+    const el = document.getElementById("toast"); el.textContent = msg; el.classList.add("on");
+    clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("on"), 2400);
+  }
+  function getLevel(xp) {
+    let cur = LEVELS[0], next = LEVELS[1];
+    for (let i = 0; i < LEVELS.length; i++) {
+      if (xp >= LEVELS[i].min) { cur = LEVELS[i]; next = LEVELS[i + 1] || null; }
+    }
+    const pct = next ? Math.min(100, Math.round(((xp - cur.min) / (next.min - cur.min)) * 100)) : 100;
+    return { cur, next, pct };
+  }
+
+  const init = (window.initialData && Array.isArray(window.initialData.posts)) ? window.initialData : { posts: [], leaders: [], groups: [] };
+  let st = {
+    profile: rj(K.profile, null),
+    mission: rj(K.mission, null),
+    completions: rj(K.completions, []),
+    badges: rj(K.badges, []),
+    customBadges: rj(K.customBadges, []),
+    tokens: Number(localStorage.getItem(K.tokens) || 0),
+    shields: Number(localStorage.getItem(K.shields) || 0),
+    rerolls: Number(localStorage.getItem(K.rerolls) || 0),
+    skinUnlocked: localStorage.getItem(K.skinUnlocked) === "1",
+    commSort: "latest",
+    commCat: "all",
+    commSub: "feed",
+    rankTab: "people",
+    groups: init.groups || [],
+    openGroupId: null,
+    grpFilter: "all",
+    grpCat: "all",
+    grpQuery: "",
+    cheer: Number(localStorage.getItem(K.cheer) || 0),
+    xp: Number(localStorage.getItem(K.xp) || 0),
+    streak: Number(localStorage.getItem(K.streak) || 0),
+    posts: init.posts || [],
+    leaders: init.leaders || [],
+    tab: sessionStorage.getItem("dq_tab") || "today",
+    mode: "pick",
+    obName: "",
+    obCats: ["outdoor", "creative"],
+    obTime: "medium",
+    upUrl: null,
+    upDataUrl: null,
+    upMeta: null,
+    note: "",
+    loading: false,
+    result: null,
+    certTpl: "photo",
+    certUrl: null,
+    timerLeft: 0,
+    timerOn: false
+  };
+
+  let timerInt = null;
+  function stopTimer() { clearInterval(timerInt); timerInt = null; st.timerOn = false; }
+  function startTimer(mins) {
+    stopTimer();
+    if (!st.timerLeft) st.timerLeft = mins * 60;
+    st.timerOn = true;
+    timerInt = setInterval(() => {
+      st.timerLeft -= 1;
+      if (st.timerLeft <= 0) {
+        stopTimer(); st.timerLeft = 0;
+        toast("타이머 끝! 이제 인증해 볼까요?");
+      }
+      const el = document.getElementById("tmText");
+      if (el) el.textContent = fmtTime(st.timerLeft);
+      else if (!st.timerOn) render();
+    }, 1000);
+    render();
+  }
+  function fmtTime(sec) {
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+  }
+
+  function iconSVG(tier, shape, size = 44, lockedSecret = false) {
+    if (lockedSecret) {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none">
+        <circle cx="32" cy="32" r="27" fill="#ffe3ee" stroke="#f09ab8" stroke-width="2.5" stroke-dasharray="5 4"/>
+        <text x="32" y="40" text-anchor="middle" fill="#e64980" font-size="26" font-weight="800">?</text>
+      </svg>`;
+    }
+    const c = (TIERS[tier] || TIERS.normal).color;
+    let p = "";
+    if (shape === "leaf") p = `<path d="M32 19c-7 1-11 6-11 13 0 3.5 1.8 6.5 4.5 8 1-5.5 5.2-10.5 11.5-13-3.5 4.2-5 8-5 12 6-1.8 11-7.8 10-15.5-2.5-2.5-6-4.5-10-4.5Z" fill="#fff"/>`;
+    else if (shape === "bolt") p = `<path d="M34 17L23 33h8l-1 14 11-16h-8l1-14Z" fill="#fff"/>`;
+    else if (shape === "crown") p = `<path d="M20 41l2.5-14 5.5 6L32 21l4 12 5.5-6L44 41H20Z" fill="#fff"/>`;
+    else if (shape === "star") p = `<path d="M32 17l4.2 8.8 9.6 1.4-7 6.8 1.6 9.5L32 39l-8.4 4.5 1.6-9.5-7-6.8 9.6-1.4L32 17Z" fill="#fff"/>`;
+    else if (shape === "pen") p = `<path d="M39 21l4 4-14 14-5.5 1.5L25 35l14-14Z" fill="#fff"/>`;
+    else if (shape === "flame") p = `<path d="M32 17c1.5 5.5 7.5 8.5 7.5 14.5a7.5 7.5 0 1 1-15 0c0-2.8 1.3-5 2.6-6.5.2 1.8 1.3 3.2 2.6 3.2 0-4-.5-7.6 2.3-11.2Z" fill="#fff"/>`;
+    else if (shape === "heart") p = `<path d="M32 42s-10.5-6.5-10.5-13.5c0-3.8 3-6.6 6.4-6.6 1.8 0 3.3 1 4.1 2.4.8-1.4 2.3-2.4 4.1-2.4 3.4 0 6.4 2.8 6.4 6.6C42.5 35.5 32 42 32 42Z" fill="#fff"/>`;
+    else if (shape === "spark") p = `<path d="M32 18l3.5 10.5L46 32l-10.5 3.5L32 46l-3.5-10.5L18 32l10.5-3.5L32 18Z" fill="#fff"/>`;
+    else if (shape === "camera") p = `<rect x="19" y="25" width="26" height="17" rx="4" fill="#fff"/><circle cx="32" cy="33.5" r="4.5" fill="${c}"/><rect x="26" y="21" width="12" height="5" rx="2" fill="#fff"/>`;
+    else if (shape === "play") p = `<polygon points="27,21 44,32 27,43" fill="#fff"/>`;
+    else if (shape === "trophy") p = `<path d="M23 21h18v7a9 9 0 0 1-18 0v-7Zm5 16h8v5H28v-5Zm-3 5h14v3H25v-3Z" fill="#fff"/>`;
+    else if (shape === "compass") p = `<circle cx="32" cy="32" r="12" stroke="#fff" stroke-width="3"/><polygon points="36,24 30,31 28,40 34,33" fill="#fff"/>`;
+    else if (shape === "clover") p = `<circle cx="27" cy="27" r="6" fill="#fff"/><circle cx="37" cy="27" r="6" fill="#fff"/><circle cx="27" cy="36" r="6" fill="#fff"/><circle cx="37" cy="36" r="6" fill="#fff"/>`;
+    else if (shape === "moon") p = `<path d="M37 21a12 12 0 1 0 7 21.5 10 10 0 1 1-7-21.5Z" fill="#fff"/>`;
+    else if (shape === "sun") p = `<circle cx="32" cy="32" r="8" fill="#fff"/><path d="M32 17v4m0 22v4M17 32h4m22 0h4m-25-11 3 3m14 14 3 3m0-20-3 3M25 39l-3 3" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`;
+    else if (shape === "book") p = `<rect x="21" y="19" width="22" height="26" rx="3" fill="#fff"/><path d="M26 26h12M26 32h12M26 38h8" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`;
+    else if (shape === "gem") p = `<polygon points="32,17 45,27 32,47 19,27" fill="#fff"/>`;
+    else p = `<circle cx="32" cy="32" r="9" fill="#fff"/>`;
+    const bg = tier === "legend"
+      ? `<polygon points="32,4 54,13 60,36 47,57 17,57 4,36 10,13" fill="${c}"/>`
+      : tier === "hard"
+      ? `<polygon points="32,5 55,18 55,46 32,59 9,46 9,18" fill="${c}"/>`
+      : `<circle cx="32" cy="32" r="27" fill="${c}"/>`;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none">${bg}${p}</svg>`;
+  }
+
+  function pickMission(profile, excludeId) {
+    const cats = (profile && profile.cats && profile.cats.length) ? profile.cats : ["outdoor", "creative"];
+    let pool = MISSIONS.filter(m => cats.includes(m.cat) && m.id !== excludeId);
+    if (!pool.length) pool = MISSIONS.filter(m => m.id !== excludeId);
+    if (profile && profile.time === "light") {
+      const f = pool.filter(m => m.tier === "easy"); if (f.length) pool = f;
+    } else if (profile && profile.time === "full") {
+      const f = pool.filter(m => m.tier === "hard" || m.tier === "legend"); if (f.length) pool = f;
+    }
+    return { ...pool[Math.floor(Math.random() * pool.length)], source: "pick" };
+  }
+
+  function drawCover(ctx, img, x, y, w, h) {
+    const ir = img.width / img.height, tr = w / h;
+    let sx=0, sy=0, sw=img.width, sh=img.height;
+    if (ir > tr) { sw = img.height * tr; sx = (img.width - sw) / 2; }
+    else { sh = img.width / tr; sy = (img.height - sh) / 2; }
+    ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  }
+
+  function makeCertAsync(rec, tpl, photoUrl) {
+    return new Promise((resolve) => {
+      const renderCanvas = (imgObj) => {
+        const c = document.createElement("canvas");
+        c.width = 960; c.height = 680;
+        const x = c.getContext("2d");
+        const t = TIERS[rec.tier] || TIERS.normal;
+        const useTpl = (tpl === "photo" || tpl === "polaroid") && !imgObj ? "sky" : tpl;
+
+        if (useTpl === "photo" && imgObj) {
+          drawCover(x, imgObj, 0, 0, 960, 680);
+          const g = x.createLinearGradient(0, 0, 0, 680);
+          g.addColorStop(0, "rgba(15,23,42,0.12)");
+          g.addColorStop(0.55, "rgba(15,23,42,0.42)");
+          g.addColorStop(1, "rgba(15,23,42,0.88)");
+          x.fillStyle = g; x.fillRect(0, 0, 960, 680);
+          x.strokeStyle = "rgba(255,255,255,0.65)"; x.lineWidth = 3;
+          x.strokeRect(28, 28, 904, 624);
+          x.fillStyle = t.color; x.beginPath(); x.roundRect(58, 56, 178, 42, 21); x.fill();
+          x.fillStyle = "#fff"; x.textAlign = "center"; x.font = "700 18px 'Pretendard', sans-serif";
+          x.fillText(`${t.name} · ${rec.score}점`, 147, 83);
+          x.textAlign = "left";
+          x.fillStyle = "#ffffff"; x.font = "800 44px 'Pretendard', sans-serif";
+          x.fillText(t.cert, 58, 505);
+          x.fillStyle = "rgba(255,255,255,0.92)"; x.font = "700 26px 'Pretendard', sans-serif";
+          x.fillText(rec.title.slice(0, 26), 58, 558);
+          x.fillStyle = "rgba(255,255,255,0.78)"; x.font = "600 19px 'Pretendard', sans-serif";
+          x.fillText(`${rec.name}  ·  ${rec.date}  ·  OFFDAY`, 58, 608);
+        } else if (useTpl === "polaroid" && imgObj) {
+          x.fillStyle = "#f0f4fa"; x.fillRect(0, 0, 960, 680);
+          x.fillStyle = "#ffffff";
+          x.shadowColor = "rgba(27,36,50,0.14)"; x.shadowBlur = 24; x.shadowOffsetY = 10;
+          x.beginPath(); x.roundRect(140, 42, 680, 596, 18); x.fill();
+          x.shadowColor = "transparent";
+          x.save(); x.beginPath(); x.roundRect(172, 74, 616, 410, 12); x.clip();
+          drawCover(x, imgObj, 172, 74, 616, 410);
+          x.restore();
+          x.textAlign = "left"; x.fillStyle = "#111827"; x.font = "800 28px 'Pretendard', sans-serif";
+          x.fillText(rec.title.slice(0, 24), 182, 540);
+          x.fillStyle = "#526074"; x.font = "600 19px 'Pretendard', sans-serif";
+          x.fillText(`${t.cert} · ${rec.name} · ${rec.score}점`, 182, 580);
+          x.textAlign = "right"; x.fillStyle = t.color; x.font = "700 18px 'Pretendard', sans-serif";
+          x.fillText(rec.date, 780, 580);
+        } else if (useTpl === "midnight") {
+          const g = x.createLinearGradient(0, 0, 960, 680);
+          g.addColorStop(0, "#10172a"); g.addColorStop(1, "#1f2a44");
+          x.fillStyle = g; x.fillRect(0, 0, 960, 680);
+          x.strokeStyle = "#d9b46c"; x.lineWidth = 3; x.strokeRect(36, 36, 888, 608);
+          x.textAlign = "center";
+          x.fillStyle = "#e8c882"; x.font = "700 19px 'Pretendard', sans-serif";
+          x.fillText(`HARU QUEST · ${t.name} 단계`, 480, 148);
+          x.fillStyle = "#ffffff"; x.font = "800 48px 'Pretendard', sans-serif";
+          x.fillText(t.cert, 480, 224);
+          x.fillStyle = "rgba(255,255,255,0.82)"; x.font = "600 22px 'Pretendard', sans-serif";
+          x.fillText(`${rec.name}님이 오늘의 미션을 끝까지 해냈어요`, 480, 290);
+          x.fillStyle = "rgba(255,255,255,0.08)"; x.beginPath(); x.roundRect(120, 340, 720, 118, 22); x.fill();
+          x.fillStyle = "#fff"; x.font = "700 27px 'Pretendard', sans-serif";
+          x.fillText(rec.title.slice(0, 26), 480, 410);
+          x.fillStyle = "#e8c882"; x.font = "600 20px 'Pretendard', sans-serif";
+          x.fillText(`${rec.date}   ·   ${rec.score}점`, 480, 535);
+        } else if (useTpl === "gold") {
+          const g = x.createLinearGradient(0, 0, 960, 680);
+          g.addColorStop(0, "#fffdf5"); g.addColorStop(1, "#fff2cf");
+          x.fillStyle = g; x.fillRect(0, 0, 960, 680);
+          x.strokeStyle = "#c98b16"; x.lineWidth = 5; x.strokeRect(32, 32, 896, 616);
+          x.strokeStyle = "#e6b85c"; x.lineWidth = 2; x.strokeRect(46, 46, 868, 588);
+          x.textAlign = "center";
+          x.fillStyle = "#b0750a"; x.font = "700 20px 'Pretendard', sans-serif";
+          x.fillText(`골드 에디션 · ${t.name}`, 480, 148);
+          x.fillStyle = "#3a2909"; x.font = "800 48px 'Pretendard', sans-serif";
+          x.fillText(t.cert, 480, 224);
+          x.fillStyle = "#6e531e"; x.font = "600 22px 'Pretendard', sans-serif";
+          x.fillText(`${rec.name}님의 빛나는 하루를 기념합니다`, 480, 290);
+          x.fillStyle = "#ffffff"; x.beginPath(); x.roundRect(120, 340, 720, 118, 22); x.fill();
+          x.fillStyle = "#3a2909"; x.font = "700 27px 'Pretendard', sans-serif";
+          x.fillText(rec.title.slice(0, 26), 480, 410);
+          x.fillStyle = "#8a6823"; x.font = "600 20px 'Pretendard', sans-serif";
+          x.fillText(`${rec.date}   ·   ${rec.score}점`, 480, 535);
+        } else if (useTpl === "sky") {
+          const g = x.createLinearGradient(0, 0, 960, 680);
+          g.addColorStop(0, "#eef5ff"); g.addColorStop(1, "#e5faf5");
+          x.fillStyle = g; x.fillRect(0, 0, 960, 680);
+          x.fillStyle = "#ffffff"; x.beginPath(); x.roundRect(54, 54, 852, 572, 32); x.fill();
+          x.textAlign = "center";
+          x.fillStyle = t.color; x.font = "700 20px 'Pretendard', sans-serif";
+          x.fillText(`OFFDAY · ${t.name} 단계`, 480, 152);
+          x.fillStyle = "#111827"; x.font = "800 46px 'Pretendard', sans-serif";
+          x.fillText(t.cert, 480, 224);
+          x.fillStyle = "#526074"; x.font = "600 22px 'Pretendard', sans-serif";
+          x.fillText(`${rec.name}님이 오늘의 미션을 해냈어요`, 480, 288);
+          x.fillStyle = "#f1f5fc"; x.beginPath(); x.roundRect(120, 338, 720, 118, 22); x.fill();
+          x.fillStyle = "#1b2432"; x.font = "700 27px 'Pretendard', sans-serif";
+          x.fillText(rec.title.slice(0, 26), 480, 408);
+          x.fillStyle = "#8391a6"; x.font = "600 20px 'Pretendard', sans-serif";
+          x.fillText(`${rec.date}   ·   ${rec.score}점`, 480, 535);
+        } else {
+          x.fillStyle = "#ffffff"; x.fillRect(0, 0, 960, 680);
+          x.fillStyle = t.color; x.fillRect(0, 0, 960, 20);
+          x.strokeStyle = t.color; x.lineWidth = 4; x.strokeRect(32, 48, 896, 592);
+          x.textAlign = "center";
+          x.fillStyle = t.color; x.font = "700 20px 'Pretendard', sans-serif";
+          x.fillText(`OFFDAY · ${t.name} 단계`, 480, 148);
+          x.fillStyle = "#111827"; x.font = "800 46px 'Pretendard', sans-serif";
+          x.fillText(t.cert, 480, 224);
+          x.fillStyle = "#526074"; x.font = "600 22px 'Pretendard', sans-serif";
+          x.fillText(`${rec.name}님이 오늘의 미션을 끝까지 해냈어요`, 480, 288);
+          x.fillStyle = "#f1f5fc"; x.beginPath(); x.roundRect(120, 338, 720, 118, 22); x.fill();
+          x.fillStyle = "#1b2432"; x.font = "700 27px 'Pretendard', sans-serif";
+          x.fillText(rec.title.slice(0, 26), 480, 408);
+          x.fillStyle = "#8391a6"; x.font = "600 20px 'Pretendard', sans-serif";
+          x.fillText(`${rec.date}   ·   ${rec.score}점`, 480, 535);
+        }
+        resolve(c.toDataURL("image/png"));
+      };
+
+      if (photoUrl) {
+        const img = new Image();
+        img.onload = () => renderCanvas(img);
+        img.onerror = () => renderCanvas(null);
+        img.src = photoUrl;
+      } else {
+        renderCanvas(null);
+      }
+    });
+  }
+
+  function makeCustomBadgeImg(cb, photoUrl) {
+    return new Promise((resolve) => {
+      const draw = (imgObj) => {
+        const c = document.createElement("canvas");
+        c.width = 480; c.height = 480;
+        const x = c.getContext("2d");
+        const g = x.createLinearGradient(0, 0, 480, 480);
+        g.addColorStop(0, cb.c1); g.addColorStop(1, cb.c2);
+        x.fillStyle = "#f7faff"; x.fillRect(0, 0, 480, 480);
+        x.save();
+        x.beginPath(); x.arc(240, 224, 152, 0, Math.PI * 2); x.fillStyle = g; x.fill();
+        x.lineWidth = 10; x.strokeStyle = "#ffffff"; x.stroke();
+        x.restore();
+        if (imgObj) {
+          x.save();
+          x.beginPath(); x.arc(240, 224, 126, 0, Math.PI * 2); x.clip();
+          drawCover(x, imgObj, 114, 98, 252, 252);
+          x.restore();
+          x.beginPath(); x.arc(240, 224, 126, 0, Math.PI * 2);
+          x.lineWidth = 6; x.strokeStyle = "rgba(255,255,255,0.9)"; x.stroke();
+        } else {
+          x.textAlign = "center"; x.fillStyle = "#fff";
+          x.font = "800 80px 'Pretendard', sans-serif";
+          x.fillText(cb.shortTitle.slice(0, 2), 240, 252);
+        }
+        x.fillStyle = "#1b2432"; x.beginPath(); x.roundRect(108, 356, 264, 54, 27); x.fill();
+        x.textAlign = "center"; x.fillStyle = "#ffffff";
+        x.font = "700 22px 'Pretendard', sans-serif";
+        x.fillText(cb.name.slice(0, 11), 240, 391);
+        x.fillStyle = "#8391a6"; x.font = "700 16px 'Pretendard', sans-serif";
+        x.fillText(`${cb.owner} 전용 · ${cb.serial}`, 240, 444);
+        resolve(c.toDataURL("image/png"));
+      };
+      if (photoUrl) {
+        const img = new Image(); img.onload = () => draw(img); img.onerror = () => draw(null); img.src = photoUrl;
+      } else draw(null);
+    });
+  }
+
+  async function craftCustomBadge(photoDataUrl) {
+    if (st.tokens < 4) { toast("토큰이 4개 필요해요!"); return null; }
+    const last = st.completions[0] || { title: "나만의 기록", cat: "creative", tier: "normal", date: todayStr() };
+    const palettes = [
+      ["#1d63ff", "#0d9488"],
+      ["#111827", "#1d63ff"],
+      ["#0d9488", "#2563eb"],
+      ["#4f46e5", "#1d63ff"],
+      ["#1e293b", "#475569"]
+    ];
+    const p = palettes[st.customBadges.length % palettes.length];
+    const catWords = { outdoor: "바람", creative: "영감", music: "멜로디", photo: "장면", cafe: "온기", study: "기록", social: "마음", room: "공간" };
+    const w = catWords[last.cat] || "순간";
+    const serial = "#" + String(st.customBadges.length + 1).padStart(4, "0");
+    const shortTitle = last.title.replace(/\s+/g, "").slice(0, 2) || "기록";
+    const cb = {
+      id: "cb_" + Date.now(),
+      name: `${w}의 ${st.profile.name}`,
+      missionTitle: last.title,
+      owner: st.profile.name,
+      date: todayStr(),
+      serial,
+      shortTitle,
+      c1: p[0],
+      c2: p[1],
+      hasPhoto: !!photoDataUrl
+    };
+    cb.img = await makeCustomBadgeImg(cb, photoDataUrl || null);
+    st.tokens -= 4;
+    st.customBadges = [cb, ...st.customBadges];
+    localStorage.setItem(K.tokens, String(st.tokens));
+    wj(K.customBadges, st.customBadges);
+    toast(`나만의 특별 뱃지 ${serial} 완성!`);
+    return cb;
+  }
+
+  function addBadges(rec, isVideo) {
+    const s = new Set(st.badges);
+    const newly = [];
+    const add = (id) => { if (!s.has(id)) { s.add(id); newly.push(id); } };
+    add("b_first");
+    if (rec.tier === "easy") add("b_easy");
+    if (rec.tier === "normal") add("b_normal");
+    if (rec.tier === "hard") add("b_hard");
+    if (rec.tier === "legend") add("b_legend");
+    if (rec.source === "custom") add("b_custom");
+    if (isVideo) add("b_video"); else add("b_photo");
+    if (st.completions.length >= 3) add("b_three");
+    if (st.completions.length >= 10) add("b_ten");
+    const catsDone = new Set(st.completions.map(x => x.cat));
+    if (catsDone.size >= 3) add("b_variety");
+    /* Secrets */
+    if (rec.source === "surprise") add("s_lucky");
+    const hr = new Date().getHours();
+    if (hr >= 21 || hr < 5) add("s_night");
+    if (hr >= 5 && hr < 9) add("s_morning");
+    if ((rec.note || "").length >= 30) add("s_note");
+    if (st.streak >= 7) add("s_streak7");
+
+    st.badges = Array.from(s);
+    wj(K.badges, st.badges);
+    return newly;
+  }
+
+  async function refreshFeed() {
+    try {
+      const r = await fetch("api/feed", { cache: "no-store" });
+      if (!r.ok) return;
+      const d = await r.json();
+      if (Array.isArray(d.posts)) { st.posts = d.posts; st.leaders = d.leaders || []; if (st.tab === "comm") render(); }
+    } catch (_) {}
+  }
+  async function pushLeader() {
+    if (!st.profile) return;
+    try {
+      await fetch("api/leader", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: st.profile.name, xp: st.xp })
+      });
+    } catch (_) {}
+  }
+
+  function setTab(t) {
+    st.tab = t; try { sessionStorage.setItem("dq_tab", t); } catch (_) {}
+    if (t === "comm") refreshFeed();
+    render(); window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function openModal(html) {
+    document.getElementById("modalBox").innerHTML = html;
+    document.getElementById("modalBg").classList.remove("hidden");
+  }
+  function closeModal() { document.getElementById("modalBg").classList.add("hidden"); }
+  document.getElementById("modalBg").addEventListener("click", (e) => { if (e.target.id === "modalBg") closeModal(); });
+
+  function render() {
+    const has = !!st.profile;
+    document.getElementById("nav").classList.toggle("hidden", !has);
+    document.getElementById("streakPill").classList.toggle("hidden", !has);
+    document.getElementById("streakPill").textContent = `${st.streak}일 연속`;
+    document.getElementById("subText").textContent = has ? `${st.profile.name}님 · ${getLevel(st.xp).cur.name}` : "오늘 하루에 작은 변화 하나";
+    document.querySelectorAll(".nb").forEach(b => b.classList.toggle("on", b.dataset.t === st.tab));
+    const root = document.getElementById("root");
+    if (!has) return renderStart(root);
+    if (st.tab === "today") return renderToday(root);
+    if (st.tab === "verify") return renderVerify(root);
+    if (st.tab === "comm") return renderComm(root);
+    if (st.tab === "account") return renderAccount(root);
+    return renderVault(root);
+  }
+
+  function renderStart(root) {
+    root.innerHTML = `
+      <div class="card">
+        <div style="text-align:center;margin-bottom:10px;">
+          ${iconSVG("normal", "star", 56)}
+          <h1 style="font-size:23px;font-weight:800;margin-top:12px;">하루가 너무 비슷하신가요?</h1>
+          <p style="font-size:14.5px;color:var(--ink-2);margin-top:6px;line-height:1.5;">취향만 고르면 매일 작은 미션을 드려요.<br/>일상에 가벼운 변화 하나를 더해 보세요.</p>
+        </div>
+        <label class="label" for="obName">닉네임</label>
+        <input id="obName" class="input" maxlength="12" placeholder="예: 하늘, 민서" value="${esc(st.obName)}" />
+        <label class="label">관심 있는 거 (여러 개 가능)</label>
+        <div class="pick-wrap">
+          ${CATS.map(c => `<button class="pick ${st.obCats.includes(c.id)?"on":""}" data-cat="${c.id}">${c.name}</button>`).join("")}
+        </div>
+        <label class="label">하루에 쓸 수 있는 시간</label>
+        <div class="pick-wrap">
+          ${TIMES.map(t => `<button class="pick ${st.obTime===t.id?"on":""}" data-tm="${t.id}">${t.name}</button>`).join("")}
+        </div>
+        <button class="btn btn-main" style="margin-top:20px;" id="startBtn">오늘 미션 받기</button>
+      </div>
+    `;
+    document.getElementById("obName").addEventListener("input", e => { st.obName = e.target.value; });
+    root.querySelectorAll("[data-cat]").forEach(b => b.addEventListener("click", () => {
+      const id = b.dataset.cat;
+      if (st.obCats.includes(id)) {
+        if (st.obCats.length > 1) st.obCats = st.obCats.filter(x => x !== id);
+        else toast("하나 이상 골라 주세요");
+      } else st.obCats = [...st.obCats, id];
+      render();
+    }));
+    root.querySelectorAll("[data-tm]").forEach(b => b.addEventListener("click", () => { st.obTime = b.dataset.tm; render(); }));
+    document.getElementById("startBtn").addEventListener("click", () => {
+      st.profile = { name: st.obName.trim() || "참여자", cats: st.obCats, time: st.obTime };
+      st.mission = pickMission(st.profile);
+      wj(K.profile, st.profile); wj(K.mission, st.mission);
+      pushLeader(); setTab("today");
+    });
+  }
+
+  function renderToday(root) {
+    if (!st.mission) { st.mission = pickMission(st.profile); wj(K.mission, st.mission); }
+    const m = st.mission, t = TIERS[m.tier] || TIERS.normal;
+    const shape = m.tier==="legend"?"star":m.tier==="hard"?"crown":m.tier==="normal"?"bolt":"leaf";
+    const doneDays = st.streak % 7;
+
+    root.innerHTML = `
+      <div class="stamp-card">
+        <div style="font-size:13px;font-weight:800;color:var(--ink-2);white-space:nowrap;">7일 도장</div>
+        <div class="stamp-dots">
+          ${[1,2,3,4,5,6,7].map(i => `<div class="s-dot ${i <= doneDays || (st.streak >= 7 && doneDays === 0) ? "done" : ""}">${i}</div>`).join("")}
+        </div>
+      </div>
+
+      <div class="tabs-2">
+        <button class="tab-b ${st.mode==="pick"?"on":""}" id="mPick">추천 미션</button>
+        <button class="tab-b ${st.mode==="custom"?"on":""}" id="mCust">직접 쓰기</button>
+      </div>
+
+      ${st.mode === "pick" ? `
+        <div class="card">
+          <div class="chip-row">
+            <span class="chip ${m.tier}">${t.name}</span>
+            ${m.source === "surprise" ? `<span class="chip secret">행운 뽑기</span>` : ""}
+            <span class="chip gray">${catName(m.cat)} · ${esc(m.time || "20분")}</span>
+          </div>
+          <h1 class="m-title">${esc(m.title)}</h1>
+          <p class="m-desc">${esc(m.desc)}</p>
+
+          <div class="timer-strip">
+            <span id="tmText">${st.timerLeft ? fmtTime(st.timerLeft) : `집중 타이머 · ${m.mins || 15}분`}</span>
+            <button id="tmBtn">${st.timerOn ? "멈추기" : (st.timerLeft ? "계속" : "시작")}</button>
+          </div>
+
+          <div class="reward-line">
+            ${iconSVG(m.tier, shape, 42)}
+            <div>
+              <strong>${t.cert} · 토큰 +${t.tokens}개</strong>
+              <span>토큰 4개를 모으면 나만의 특별 뱃지를 만들 수 있어요</span>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-main" id="goVer">인증하러 가기</button>
+            <button class="btn btn-soft" id="newM">바꾸기</button>
+          </div>
+        </div>
+
+        <div class="quick-row">
+          <button class="btn btn-pink" style="min-height:46px;font-size:14px;" id="luckyBtn">행운의 미션 뽑기</button>
+          <button class="btn btn-soft" style="min-height:46px;font-size:14px;" id="editOb">관심사 바꾸기</button>
+        </div>
+      ` : `
+        <div class="card">
+          <h2 style="font-size:19px;font-weight:800;">내 미션 직접 쓰기</h2>
+          <label class="label" for="ct">미션 내용</label>
+          <input id="ct" class="input" maxlength="40" placeholder="예: 20분 책 읽기, 방 청소하기" />
+          <label class="label">어려운 정도 (어려울수록 멋진 뱃지!)</label>
+          <div class="pick-wrap">
+            ${Object.values(TIERS).map(tr => `<button type="button" class="pick ${tr.id==="normal"?"on":""}" data-d="${tr.id}">${tr.name}</button>`).join("")}
+          </div>
+          <label class="label" for="cc">분야</label>
+          <select id="cc" class="select">${CATS.map(c => `<option value="${c.id}">${c.name}</option>`).join("")}</select>
+          <button class="btn btn-main" style="margin-top:18px;" id="saveCust">이 미션으로 하기</button>
+        </div>
+      `}
+    `;
+
+    document.getElementById("mPick").addEventListener("click", () => { st.mode = "pick"; render(); });
+    document.getElementById("mCust").addEventListener("click", () => { st.mode = "custom"; render(); });
+
+    if (st.mode === "pick") {
+      document.getElementById("goVer").addEventListener("click", () => setTab("verify"));
+      document.getElementById("newM").addEventListener("click", () => {
+        stopTimer(); st.timerLeft = 0;
+        st.mission = pickMission(st.profile, m.id); wj(K.mission, st.mission); render();
+      });
+      document.getElementById("tmBtn").addEventListener("click", () => {
+        if (st.timerOn) { stopTimer(); render(); }
+        else startTimer(m.mins || 15);
+      });
+      document.getElementById("luckyBtn").addEventListener("click", () => {
+        stopTimer(); st.timerLeft = 0;
+        const pick = SURPRISE_MISSIONS[Math.floor(Math.random() * SURPRISE_MISSIONS.length)];
+        st.mission = { ...pick, source: "surprise" };
+        wj(K.mission, st.mission);
+        toast("행운의 미션이 나왔어요! 완료하면 시크릿 뱃지!");
+        render();
+      });
+      document.getElementById("editOb").addEventListener("click", () => {
+        st.obName = st.profile.name; st.obCats = st.profile.cats; st.obTime = st.profile.time;
+        st.profile = null; render();
+      });
+    } else {
+      let tier = "normal";
+      root.querySelectorAll("[data-d]").forEach(b => b.addEventListener("click", () => {
+        tier = b.dataset.d;
+        root.querySelectorAll("[data-d]").forEach(x => x.classList.remove("on")); b.classList.add("on");
+      }));
+      document.getElementById("saveCust").addEventListener("click", () => {
+        const title = document.getElementById("ct").value.trim();
+        if (!title) { toast("미션 내용을 적어 주세요"); return; }
+        st.mission = { id: "c_"+Date.now(), cat: document.getElementById("cc").value, tier, time: "자유", mins: 20, title, desc: "직접 정한 오늘의 미션이에요.", source: "custom" };
+        wj(K.mission, st.mission); st.mode = "pick"; render();
+      });
+    }
+  }
+
+  function renderVerify(root) {
+    const m = st.mission || pickMission(st.profile), t = TIERS[m.tier] || TIERS.normal;
+    if (st.loading) {
+      root.innerHTML = `<div class="card" style="text-align:center;padding:36px 20px;"><div class="spinner"></div><h2 style="font-size:19px;">수료증 만들고 있어요...</h2></div>`;
+      return;
+    }
+    if (st.result) {
+      const r = st.result;
+      const tpls = st.upDataUrl ? CERT_TEMPLATES : CERT_TEMPLATES.filter(x => x.id !== "photo" && x.id !== "polaroid");
+      root.innerHTML = `
+        <div class="card">
+          <div style="text-align:center;">
+            <span class="chip ${r.tier}">${TIERS[r.tier].name} 완료</span>
+            <h2 style="font-size:23px;font-weight:800;margin-top:9px;">수료증이 나왔어요!</h2>
+          </div>
+          <div class="score-3">
+            <div class="score-box"><b>${r.score}점</b><span>종합</span></div>
+            <div class="score-box"><b>+${r.tokens || 1}</b><span>토큰</span></div>
+            <div class="score-box"><b>${st.tokens}/4</b><span>제작 게이지</span></div>
+          </div>
+          ${st.tokens >= 4 ? `<button class="btn btn-pink" style="margin-bottom:10px;min-height:46px;font-size:14.5px;" id="craftNow">토큰 4개로 나만의 뱃지 만들기</button>` : ""}
+
+          <div class="label" style="margin:6px 0 4px;">수료증 디자인 고르기</div>
+          <div class="tpl-row">
+            ${tpls.map(tp => `<button class="tpl-b ${st.certTpl===tp.id?"on":""}" data-tp="${tp.id}">${tp.name}</button>`).join("")}
+          </div>
+
+          <img class="cert-img" id="certPreview" src="${st.certUrl}" alt="수료증" />
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;">
+            <a class="btn btn-soft" download="haru-quest.png" href="${st.certUrl}" id="dlCert">사진 저장</a>
+            <button class="btn btn-main" id="shareBtn">커뮤에 올리기</button>
+          </div>
+          <button class="btn btn-soft" style="margin-top:9px;" id="doneNext">다음 미션 보기</button>
+        </div>
+      `;
+      root.querySelectorAll("[data-tp]").forEach(b => b.addEventListener("click", async () => {
+        st.certTpl = b.dataset.tp;
+        st.certUrl = await makeCertAsync(r, st.certTpl, st.upDataUrl);
+        render();
+      }));
+      const cn = document.getElementById("craftNow");
+      if (cn) cn.addEventListener("click", () => openConfirmCraftModal(st.upDataUrl || null));
+      document.getElementById("shareBtn").addEventListener("click", () => openShare(r));
+      document.getElementById("doneNext").addEventListener("click", () => {
+        st.result = null; st.upUrl = null; st.upDataUrl = null; st.upMeta = null; st.note = "";
+        st.mission = pickMission(st.profile, m.id); wj(K.mission, st.mission);
+        setTab("today");
+      });
+      return;
+    }
+
+    root.innerHTML = `
+      <div class="card">
+        <span class="chip ${m.tier}">${t.name}</span>
+        <h2 class="m-title" style="font-size:20px;margin-top:10px;">${esc(m.title)}</h2>
+
+        <label class="upload-box">
+          <input type="file" id="fIn" accept="image/*,video/*" />
+          <strong style="font-size:16px;color:var(--blue);">${st.upUrl ? "다른 파일로 바꾸기" : "사진이나 영상 올리기"}</strong>
+          <span style="font-size:13px;color:var(--ink-2);">사진을 올리면 그 사진으로 포토 수료증을 만들어 드려요</span>
+        </label>
+
+        ${st.upUrl ? `
+          <div class="preview">
+            ${st.upMeta.isVideo ? `<video src="${st.upUrl}" controls playsinline></video>` : `<img src="${st.upUrl}" alt="미리보기" />`}
+            <div class="preview-info"><span>${esc(st.upMeta.name)}</span><span>${esc(st.upMeta.size)}</span></div>
+          </div>
+        ` : ""}
+
+        <label class="label" for="noteIn">한 줄 소감 (길게 쓰면 시크릿 뱃지!)</label>
+        <textarea id="noteIn" class="textarea" placeholder="해 보니까 어땠나요?">${esc(st.note)}</textarea>
+
+        <button class="btn btn-main" style="margin-top:14px;" id="goCheck" ${st.upUrl?"":"disabled"}>수료증 받기</button>
+        <div class="hint-box">올린 사진·영상과 한 줄 소감을 바탕으로 완료 수료증과 뱃지를 발급해 드려요.</div>
+      </div>
+    `;
+
+    document.getElementById("fIn").addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      if (st.upUrl) URL.revokeObjectURL(st.upUrl);
+      st.upUrl = URL.createObjectURL(f);
+      const isVideo = f.type.startsWith("video/");
+      st.upMeta = { name: f.name, isVideo, size: (f.size/(1024*1024)).toFixed(1) + "MB" };
+      if (!isVideo) {
+        const rd = new FileReader();
+        rd.onload = () => { st.upDataUrl = rd.result; st.certTpl = "photo"; render(); };
+        rd.readAsDataURL(f);
+      } else {
+        st.upDataUrl = null; st.certTpl = "sky"; render();
+      }
+    });
+    document.getElementById("noteIn").addEventListener("input", e => { st.note = e.target.value; });
+    document.getElementById("goCheck").addEventListener("click", async () => {
+      st.loading = true; render();
+      const isVideo = !!(st.upMeta && st.upMeta.isVideo);
+      const tInfo = TIERS[m.tier] || TIERS.normal;
+      const earnedTokens = tInfo.tokens || 1;
+      const xp = { easy: 60, normal: 120, hard: 220, legend: 400 }[m.tier] || 100;
+      const score = Math.min(99, 87 + (isVideo ? 5 : 4) + (st.note.trim().length >= 10 ? 5 : 2));
+      const rec = {
+        id: "r_"+Date.now(), name: st.profile.name, title: m.title, cat: m.cat, tier: m.tier,
+        source: m.source, score, xp, tokens: earnedTokens, date: todayStr(), note: st.note.trim(),
+        tpl: st.upDataUrl ? "photo" : "sky"
+      };
+      st.completions = [rec, ...st.completions];
+      st.xp += xp; st.streak += 1; st.tokens += earnedTokens;
+      wj(K.completions, st.completions);
+      localStorage.setItem(K.xp, String(st.xp));
+      localStorage.setItem(K.streak, String(st.streak));
+      localStorage.setItem(K.tokens, String(st.tokens));
+      const newly = addBadges(rec, isVideo);
+      st.certTpl = rec.tpl;
+      st.certUrl = await makeCertAsync(rec, st.certTpl, st.upDataUrl);
+      st.result = rec; st.loading = false;
+      pushLeader();
+      if (st.tokens >= 4) toast(`토큰 +${earnedTokens}개! 나만의 뱃지 제작 가능!`);
+      else if (newly.some(id => id.startsWith("s_"))) toast("시크릿 뱃지를 발견했어요!");
+      else if (newly.length) toast(`새 뱃지 ${newly.length}개 · 토큰 +${earnedTokens}개!`);
+      render();
+    });
+  }
+
+  function openShare(rec) {
+    openModal(`
+      <div class="modal-top"><strong style="font-size:18px;">커뮤니티에 올리기</strong><button class="x-btn" id="xm">×</button></div>
+      <div class="post-mission">${iconSVG(rec.tier, "star", 32)}<span>${esc(rec.title)}</span></div>
+      <label class="label" for="cap">한마디</label>
+      <textarea id="cap" class="textarea" placeholder="다들 오늘 화이팅!">${esc(rec.note || "오늘 미션 끝냈어요!")}</textarea>
+      <button class="btn btn-main" style="margin-top:14px;" id="postGo">올리기</button>
+    `);
+    document.getElementById("xm").addEventListener("click", closeModal);
+    document.getElementById("postGo").addEventListener("click", async () => {
+      const caption = document.getElementById("cap").value.trim() || "오늘 미션 끝냈어요!";
+      const body = { author: st.profile.name, cat: rec.cat, tier: rec.tier, missionTitle: rec.title, score: rec.score, caption };
+      try {
+        const res = await fetch("api/posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        const d = await res.json();
+        if (!res.ok) { toast(d.error || "올리지 못했어요."); return; }
+        applySnap(d);
+      } catch (_) { toast("잠시 후 다시 시도해 주세요."); return; }
+      if (!st.badges.includes("b_share")) { st.badges = [...st.badges, "b_share"]; wj(K.badges, st.badges); }
+      closeModal(); st.commSub = "feed"; setTab("comm"); toast("커뮤니티에 올렸어요!");
+    });
+  }
+
+  function applySnap(d) {
+    if (Array.isArray(d.posts)) st.posts = d.posts;
+    if (Array.isArray(d.leaders)) st.leaders = d.leaders;
+    if (Array.isArray(d.groups)) st.groups = d.groups;
+  }
+
+  function openReportModal(targetType, targetId) {
+    openModal(`
+      <div class="modal-top"><strong style="font-size:18px;">신고하기</strong><button class="x-btn" id="xm">×</button></div>
+      <p style="font-size:14px;color:var(--ink-2);margin:10px 0 14px;line-height:1.5;">불편하거나 안전하지 않은 내용을 알려 주세요. 신고가 3회 모이면 자동으로 숨겨져요.</p>
+      <div class="pick-wrap" id="repReasons" style="margin-bottom:16px;">
+        <button class="pick on" data-rr="연락처·외부 링크">연락처·외부 링크</button>
+        <button class="pick" data-rr="불쾌한 말·욕설">불쾌한 말·욕설</button>
+        <button class="pick" data-rr="광고·도배">광고·도배</button>
+        <button class="pick" data-rr="기타 불편">기타 불편</button>
+      </div>
+      <button class="btn btn-main" id="doRep">신고 보내기</button>
+    `);
+    let reason = "연락처·외부 링크";
+    document.getElementById("xm").addEventListener("click", closeModal);
+    document.querySelectorAll("[data-rr]").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll("[data-rr]").forEach(x => x.classList.remove("on"));
+      b.classList.add("on"); reason = b.dataset.rr;
+    }));
+    document.getElementById("doRep").addEventListener("click", async () => {
+      try {
+        const res = await fetch("api/report", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ targetType, targetId, reason })
+        });
+        const d = await res.json();
+        if (res.ok) { applySnap(d); toast("신고가 접수됐어요. 고마워요!"); }
+      } catch (_) {}
+      closeModal(); render();
+    });
+  }
+
+  function openCreateGroupModal() {
+    openModal(`
+      <div class="modal-top"><strong style="font-size:18px;">새 그룹 만들기</strong><button class="x-btn" id="xm">×</button></div>
+      <label class="label" for="gn">그룹 이름</label>
+      <input id="gn" class="input" maxlength="24" placeholder="예: 아침 산책 모임" />
+      <label class="label" for="gt">한 줄 소개</label>
+      <input id="gt" class="input" maxlength="60" placeholder="함께 가볍게 하루를 챙기는 모임" />
+      <label class="label" for="gc">분야</label>
+      <select id="gc" class="select">${CATS.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select>
+      <button class="btn btn-main" style="margin-top:16px;" id="goCreateG">만들기</button>
+    `);
+    document.getElementById("xm").addEventListener("click", closeModal);
+    document.getElementById("goCreateG").addEventListener("click", async () => {
+      const name = document.getElementById("gn").value.trim();
+      const tagline = document.getElementById("gt").value.trim();
+      const cat = document.getElementById("gc").value;
+      try {
+        const res = await fetch("api/groups", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, tagline, cat, ownerName: st.profile.name })
+        });
+        const d = await res.json();
+        if (!res.ok) { toast(d.error || "만들지 못했어요."); return; }
+        applySnap(d); st.openGroupId = d.id; closeModal(); render(); toast("새 그룹이 열렸어요!");
+      } catch (_) { toast("잠시 후 다시 시도해 주세요."); }
+    });
+  }
+
+  function openAddGroupMissionModal(gid) {
+    openModal(`
+      <div class="modal-top"><strong style="font-size:18px;">단체 미션 추가</strong><button class="x-btn" id="xm">×</button></div>
+      <label class="label" for="gmt">미션 내용</label>
+      <input id="gmt" class="input" maxlength="60" placeholder="예: 이번 주 다 같이 물 5잔 마시기" />
+      <label class="label" for="gmg">목표 횟수</label>
+      <input id="gmg" class="input" type="number" min="2" max="100" value="10" />
+      <button class="btn btn-main" style="margin-top:16px;" id="goAddGM">등록하기</button>
+    `);
+    document.getElementById("xm").addEventListener("click", closeModal);
+    document.getElementById("goAddGM").addEventListener("click", async () => {
+      const title = document.getElementById("gmt").value.trim();
+      const goal = Number(document.getElementById("gmg").value || 10);
+      try {
+        const res = await fetch(`api/groups/${encodeURIComponent(gid)}/missions`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title, goal, createdBy: st.profile.name })
+        });
+        const d = await res.json();
+        if (!res.ok) { toast(d.error || "등록하지 못했어요."); return; }
+        applySnap(d); closeModal(); render(); toast("단체 미션을 등록했어요!");
+      } catch (_) {}
+    });
+  }
+
+  function renderComm(root) {
+    const subTabs = `
+      <div class="sub-tabs-3">
+        <button class="sub-t ${st.commSub==="feed"?"on":""}" data-sub="feed">피드</button>
+        <button class="sub-t ${st.commSub==="groups"?"on":""}" data-sub="groups">그룹</button>
+        <button class="sub-t ${st.commSub==="rank"?"on":""}" data-sub="rank">랭킹</button>
+      </div>
+      <div class="safe-note">모두가 편안하게 쓰는 공간이에요. 개인 연락처·외부 링크·불쾌한 말은 자동 차단되며, 신고가 3회 모이면 숨겨져요.</div>
+    `;
+    const bindSub = () => {
+      root.querySelectorAll("[data-sub]").forEach(b => b.addEventListener("click", () => { st.commSub = b.dataset.sub; render(); }));
+    };
+
+    if (st.commSub === "groups") {
+      const allGroups = st.groups || [];
+      const q = (st.grpQuery || "").trim().toLowerCase();
+      const groups = allGroups.filter(g => {
+        if (st.grpFilter === "mine" && !g.joined) return false;
+        if (st.grpCat !== "all" && g.cat !== st.grpCat) return false;
+        if (q && !(g.name.toLowerCase().includes(q) || (g.tagline || "").toLowerCase().includes(q))) return false;
+        return true;
+      });
+      const gcats = [{ id: "all", name: "전체" }, ...CATS];
+      root.innerHTML = `${subTabs}
+        <div class="tabs-2" style="margin-bottom:10px;">
+          <button class="tab-b ${st.grpFilter==="all"?"on":""}" data-gf="all">전체 탐색</button>
+          <button class="tab-b ${st.grpFilter==="mine"?"on":""}" data-gf="mine">내 그룹</button>
+        </div>
+        <input id="grpSearch" class="input" type="search" placeholder="그룹 이름 검색" value="${esc(st.grpQuery||"")}" style="margin-bottom:9px;background:var(--surface);" />
+        <div class="cat-strip">
+          ${gcats.map(c => `<button class="cat-chip ${st.grpCat===c.id?"on":""}" data-gc="${c.id}">${esc(c.name)}</button>`).join("")}
+        </div>
+        <button class="btn btn-main" id="newGrpBtn" style="margin-bottom:13px;min-height:46px;font-size:14.5px;">새 그룹 만들기</button>
+        ${groups.length ? groups.map(g => {
+          const isOpen = st.openGroupId === g.id;
+          return `
+            <div class="g-card">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                <div style="min-width:0;">
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <span class="chip gray">${g.rank}위</span>
+                    <span class="chip normal">${esc(catName(g.cat))}</span>
+                  </div>
+                  <h3 style="font-size:17px;font-weight:800;margin-top:7px;">${esc(g.name)}</h3>
+                  <p style="font-size:13px;color:var(--ink-2);margin-top:3px;">${esc(g.tagline)}</p>
+                  <div style="font-size:12px;color:var(--ink-3);margin-top:6px;">멤버 ${g.members}명 · 그룹 ${g.xp} 포인트</div>
+                </div>
+                <button class="btn ${g.joined?"btn-soft":"btn-main"}" style="width:auto;min-height:38px;padding:0 14px;font-size:13px;border-radius:12px;" data-join="${esc(g.id)}">${g.joined?"참여 중":"참여"}</button>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:12px;">
+                <button class="btn btn-soft" style="min-height:38px;font-size:13px;border-radius:12px;" data-gopen="${esc(g.id)}">${isOpen?"접기":"대화 · 단체 미션 열기"}</button>
+              </div>
+              ${isOpen ? `
+                <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line);">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <b style="font-size:14px;">단체 미션</b>
+                    <button class="rep-btn" style="color:var(--blue);font-weight:700;" data-addgm="${esc(g.id)}">+ 추가</button>
+                  </div>
+                  ${(g.missions||[]).length ? (g.missions||[]).map(gm => {
+                    const pct = Math.min(100, Math.round((gm.progress / gm.goal) * 100));
+                    return `
+                      <div style="background:var(--soft);padding:11px 12px;border-radius:13px;margin-bottom:8px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                          <span style="font-size:13.5px;font-weight:700;">${esc(gm.title)}</span>
+                          <button class="btn btn-main" style="width:auto;min-height:30px;padding:0 10px;font-size:12px;border-radius:9px;" data-chkgm="${esc(g.id)}|${esc(gm.id)}">+1 참여</button>
+                        </div>
+                        <div class="lv-bar-bg" style="height:7px;margin-top:7px;"><div class="lv-bar-fill" style="width:${pct}%"></div></div>
+                        <div style="font-size:11.5px;color:var(--ink-3);margin-top:4px;">${gm.progress} / ${gm.goal}회 달성</div>
+                      </div>
+                    `;
+                  }).join("") : `<p style="font-size:12.5px;color:var(--ink-3);margin-bottom:10px;">아직 단체 미션이 없어요. 첫 미션을 올려 보세요.</p>`}
+                  <b style="display:block;font-size:14px;margin:12px 0 6px;">그룹 대화</b>
+                  <div style="max-height:190px;overflow-y:auto;margin-bottom:8px;">
+                    ${(g.messages||[]).length ? (g.messages||[]).map(m => `
+                      <div class="g-msg">
+                        <div><b>${esc(m.author)}</b><span>${esc(m.body)}</span></div>
+                        ${m.isMine ? "" : `<button class="rep-btn" data-rep="gmsg|${esc(m.id)}">신고</button>`}
+                      </div>
+                    `).join("") : `<p style="font-size:12.5px;color:var(--ink-3);padding:6px 0;">따뜻한 첫 인사를 남겨 보세요.</p>`}
+                  </div>
+                  <form class="cmt-form" data-gmsg="${esc(g.id)}">
+                    <input type="text" maxlength="140" placeholder="응원 메시지 보내기" />
+                    <button type="submit">전송</button>
+                  </form>
+                </div>
+              ` : ""}
+            </div>
+          `;
+        }).join("") : `
+          <div class="card empty-comm">
+            <strong>아직 열린 그룹이 없어요</strong>
+            <p>비슷한 목표를 가진 분들과<br/>첫 그룹을 만들어 보세요.</p>
+          </div>
+        `}
+      `;
+      bindSub();
+      root.querySelectorAll("[data-gf]").forEach(b => b.addEventListener("click", () => { st.grpFilter = b.dataset.gf; render(); }));
+      root.querySelectorAll("[data-gc]").forEach(b => b.addEventListener("click", () => { st.grpCat = b.dataset.gc; render(); }));
+      const gs = document.getElementById("grpSearch");
+      if (gs) gs.addEventListener("input", () => {
+        const pos = gs.selectionStart || gs.value.length;
+        st.grpQuery = gs.value; render();
+        const next = document.getElementById("grpSearch");
+        if (next) { next.focus(); try { next.setSelectionRange(pos, pos); } catch (_) {} }
+      });
+      document.getElementById("newGrpBtn").addEventListener("click", openCreateGroupModal);
+      root.querySelectorAll("[data-join]").forEach(b => b.addEventListener("click", async () => {
+        try {
+          const res = await fetch(`api/groups/${encodeURIComponent(b.dataset.join)}/join`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: st.profile.name })
+          });
+          if (res.ok) { applySnap(await res.json()); render(); }
+        } catch (_) {}
+      }));
+      root.querySelectorAll("[data-gopen]").forEach(b => b.addEventListener("click", () => {
+        st.openGroupId = st.openGroupId === b.dataset.gopen ? null : b.dataset.gopen; render();
+      }));
+      root.querySelectorAll("[data-addgm]").forEach(b => b.addEventListener("click", () => openAddGroupMissionModal(b.dataset.addgm)));
+      root.querySelectorAll("[data-chkgm]").forEach(b => b.addEventListener("click", async () => {
+        const [gid, mid] = b.dataset.chkgm.split("|");
+        try {
+          const res = await fetch(`api/groups/${encodeURIComponent(gid)}/missions/${encodeURIComponent(mid)}/check`, { method: "POST" });
+          if (res.ok) { applySnap(await res.json()); toast("단체 미션 +1 · 그룹 +50pt"); render(); }
+        } catch (_) {}
+      }));
+      root.querySelectorAll("[data-gmsg]").forEach(f => f.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const inp = f.querySelector("input"), text = inp.value.trim(); if (!text) return;
+        try {
+          const res = await fetch(`api/groups/${encodeURIComponent(f.dataset.gmsg)}/messages`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ author: st.profile.name, body: text })
+          });
+          const d = await res.json();
+          if (!res.ok) { toast(d.error || "보내지 못했어요."); return; }
+          applySnap(d); render();
+        } catch (_) {}
+      }));
+      root.querySelectorAll("[data-rep]").forEach(b => b.addEventListener("click", () => {
+        const [tt, tid] = b.dataset.rep.split("|"); openReportModal(tt, tid);
+      }));
+      return;
+    }
+
+    if (st.commSub === "rank") {
+      const leaders = st.leaders || [];
+      const groups = [...(st.groups || [])].sort((a, b) => b.xp - a.xp);
+      root.innerHTML = `${subTabs}
+        <div class="tabs-2" style="margin-bottom:12px;">
+          <button class="tab-b ${st.rankTab==="people"?"on":""}" data-rt="people">개인 랭킹</button>
+          <button class="tab-b ${st.rankTab==="groups"?"on":""}" data-rt="groups">그룹 랭킹</button>
+        </div>
+        <div class="card">
+          ${st.rankTab === "people" ? (leaders.length ? leaders.map((l, i) => `
+            <div class="rk-row">
+              <div class="rk-no ${i<3?"top":""}">${i+1}</div>
+              <div style="flex:1;min-width:0;"><b style="font-size:15px;">${esc(l.name)}</b></div>
+              <span style="font-size:13.5px;font-weight:700;color:var(--blue);">${l.xp} pt</span>
+            </div>
+          `).join("") : `<div class="empty-comm"><strong>아직 랭킹 기록이 없어요</strong><p>미션을 완료하면 자동으로 올라가요.</p></div>`)
+          : (groups.length ? groups.map((g, i) => `
+            <div class="rk-row">
+              <div class="rk-no ${i<3?"top":""}">${i+1}</div>
+              <div style="flex:1;min-width:0;">
+                <b style="font-size:15px;">${esc(g.name)}</b>
+                <div style="font-size:12px;color:var(--ink-3);">멤버 ${g.members}명</div>
+              </div>
+              <span style="font-size:13.5px;font-weight:700;color:var(--blue);">${g.xp} pt</span>
+            </div>
+          `).join("") : `<div class="empty-comm"><strong>아직 그룹 랭킹이 없어요</strong><p>그룹을 만들고 단체 미션을 함께해 보세요.</p></div>`)}
+        </div>
+      `;
+      bindSub();
+      root.querySelectorAll("[data-rt]").forEach(b => b.addEventListener("click", () => { st.rankTab = b.dataset.rt; render(); }));
+      return;
+    }
+
+    const raw = st.posts || [];
+    const filtered = raw.filter(p => st.commCat === "all" || p.cat === st.commCat);
+    const totalLikes = (p) => (p.likes?.clap || 0) + (p.likes?.fire || 0) + (p.likes?.spark || 0);
+    const posts = [...filtered].sort((a, b) => st.commSort === "popular" ? totalLikes(b) - totalLikes(a) : 0);
+    const cats = [{ id: "all", name: "전체" }, ...CATS];
+    root.innerHTML = `${subTabs}
+      <div class="comm-bar">
+        <span class="comm-count">함께하는 기록 · ${posts.length}건</span>
+        <div class="sort-pills">
+          <button class="sort-p ${st.commSort==="latest"?"on":""}" data-sort="latest">최신순</button>
+          <button class="sort-p ${st.commSort==="popular"?"on":""}" data-sort="popular">공감순</button>
+        </div>
+      </div>
+      <div class="cat-strip">
+        ${cats.map(c => `<button class="cat-chip ${st.commCat===c.id?"on":""}" data-cc="${c.id}">${esc(c.name)}</button>`).join("")}
+      </div>
+      ${posts.length ? posts.map(p => {
+        const t = TIERS[p.tier] || TIERS.normal, my = p.myLikes || [];
+        return `
+          <article class="post">
+            <div class="post-top">
+              <div class="who">
+                <div class="ava" style="background:var(--blue-soft);color:var(--blue);font-weight:800;">${esc(p.author.slice(0,1))}</div>
+                <div>
+                  <b style="font-size:15px;letter-spacing:-0.01em;">${esc(p.author)}</b>
+                  <div style="font-size:12px;color:var(--ink-3);">${esc(p.time)} · ${catName(p.cat)}</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="chip ${p.tier}">${t.name}</span>
+                ${p.isMine ? "" : `<button class="rep-btn" data-rep="post|${esc(p.id)}">신고</button>`}
+              </div>
+            </div>
+            <div class="post-mission" style="margin-top:12px;">${iconSVG(p.tier, "star", 28)}<span>${esc(p.missionTitle)}</span></div>
+            <p class="post-text" style="font-size:15px;line-height:1.58;">${esc(p.caption)}</p>
+            <div class="react-row">
+              <button class="react ${my.includes("clap")?"on":""}" data-l="${esc(p.id)}" data-k="clap">박수 ${p.likes.clap||0}</button>
+              <button class="react ${my.includes("fire")?"on":""}" data-l="${esc(p.id)}" data-k="fire">응원 ${p.likes.fire||0}</button>
+              <button class="react ${my.includes("spark")?"on":""}" data-l="${esc(p.id)}" data-k="spark">공감 ${p.likes.spark||0}</button>
+            </div>
+            <div class="cmt-area">
+              ${(p.comments||[]).length ? `<div style="font-size:11.5px;font-weight:700;color:var(--ink-3);margin-bottom:6px;">댓글 ${(p.comments||[]).length}</div>` : ""}
+              ${(p.comments||[]).map(c => `<div class="cmt-line"><b>${esc(c.who)}</b><span>${esc(c.text)}</span></div>`).join("")}
+              <form class="cmt-form" data-f="${esc(p.id)}">
+                <input type="text" maxlength="100" placeholder="따뜻한 한마디 남기기" />
+                <button type="submit">등록</button>
+              </form>
+            </div>
+          </article>
+        `;
+      }).join("") : `
+        <div class="card empty-comm">
+          <strong>${st.commCat === "all" ? "첫 번째 기록을 기다리고 있어요" : "이 분야의 기록이 아직 없어요"}</strong>
+          <p>${st.commCat === "all" ? "오늘의 미션을 끝내고 인증하면\n가장 먼저 이곳에 소개돼요." : "다른 분야를 보거나 직접 첫 기록을 남겨 보세요."}</p>
+          <button class="btn btn-main" style="margin-top:18px;" id="goTodayC">오늘 미션 인증하기</button>
+        </div>
+      `}
+    `;
+    bindSub();
+    root.querySelectorAll("[data-sort]").forEach(b => b.addEventListener("click", () => { st.commSort = b.dataset.sort; render(); }));
+    root.querySelectorAll("[data-cc]").forEach(b => b.addEventListener("click", () => { st.commCat = b.dataset.cc; render(); }));
+    root.querySelectorAll("[data-rep]").forEach(b => b.addEventListener("click", () => {
+      const [tt, tid] = b.dataset.rep.split("|"); openReportModal(tt, tid);
+    }));
+    const gt = document.getElementById("goTodayC");
+    if (gt) gt.addEventListener("click", () => setTab("verify"));
+    root.querySelectorAll("[data-l]").forEach(b => b.addEventListener("click", async () => {
+      try {
+        const res = await fetch(`api/posts/${encodeURIComponent(b.dataset.l)}/react`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: b.dataset.k })
+        });
+        if (res.ok) { const d = await res.json(); applySnap(d); bumpCheer(); render(); }
+      } catch (_) {}
+    }));
+    root.querySelectorAll("[data-f]").forEach(f => f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const inp = f.querySelector("input"), text = inp.value.trim(); if (!text) return;
+      try {
+        const res = await fetch(`api/posts/${encodeURIComponent(f.dataset.f)}/comment`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ who: st.profile.name, text })
+        });
+        const d = await res.json();
+        if (!res.ok) { toast(d.error || "등록하지 못했어요."); return; }
+        applySnap(d); bumpCheer(); render();
+      } catch (_) {}
+    }));
+  }
+
+  function bumpCheer() {
+    st.cheer += 1; localStorage.setItem(K.cheer, String(st.cheer));
+    if (st.cheer >= 3 && !st.badges.includes("b_cheer")) {
+      st.badges = [...st.badges, "b_cheer"]; wj(K.badges, st.badges);
+      toast("새 뱃지 획득: 응원의 힘");
+    }
+  }
+
+  function openTokenSpendModal(title, cost, desc, onConfirm) {
+    if (st.tokens < cost) { toast(`토큰이 ${cost}개 필요해요!`); return; }
+    openModal(`
+      <div class="modal-top"><strong style="font-size:18px;">${esc(title)}</strong><button class="x-btn" id="xm">×</button></div>
+      <p style="font-size:15px;color:var(--ink);line-height:1.55;margin:12px 0 20px;">${esc(desc)}</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn btn-soft" id="cancelSpend" style="min-height:46px;">취소</button>
+        <button class="btn btn-main" id="doSpend" style="min-height:46px;">사용하기</button>
+      </div>
+    `);
+    document.getElementById("xm").addEventListener("click", closeModal);
+    document.getElementById("cancelSpend").addEventListener("click", closeModal);
+    document.getElementById("doSpend").addEventListener("click", () => {
+      closeModal();
+      st.tokens -= cost;
+      localStorage.setItem(K.tokens, String(st.tokens));
+      onConfirm();
+      render();
+    });
+  }
+
+  function openConfirmCraftModal(photoDataUrl) {
+    if (st.tokens < 4) { toast("토큰이 4개 필요해요!"); return; }
+    openModal(`
+      <div class="modal-top"><strong style="font-size:18px;">특별 뱃지 만들기</strong><button class="x-btn" id="xm">×</button></div>
+      <p style="font-size:15.5px;color:var(--ink);line-height:1.55;margin:12px 0 20px;">토큰 4개를 이용해서 특별 뱃지를 만들겠습니까?</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn btn-soft" id="cancelCraft" style="min-height:46px;">취소</button>
+        <button class="btn btn-main" id="doCraft" style="min-height:46px;">만들기</button>
+      </div>
+    `);
+    document.getElementById("xm").addEventListener("click", closeModal);
+    document.getElementById("cancelCraft").addEventListener("click", closeModal);
+    document.getElementById("doCraft").addEventListener("click", async () => {
+      closeModal();
+      const cb = await craftCustomBadge(photoDataUrl || null);
+      if (cb) { openCustomBadgeModal(cb); render(); }
+    });
+  }
+
+  function openCustomBadgeModal(cb) {
+    openModal(`
+      <div class="modal-top"><strong style="font-size:18px;">나만의 특별 뱃지 ${esc(cb.serial)}</strong><button class="x-btn" id="xm">×</button></div>
+      <img class="cert-img" src="${cb.img}" alt="나만의 특별 뱃지" style="max-width:260px;margin:8px auto;" />
+      <p style="text-align:center;font-size:13.5px;color:var(--ink-2);margin-top:8px;">미션: ${esc(cb.missionTitle)}</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">
+        <a class="btn btn-soft" style="min-height:46px;font-size:14px;" download="my-badge-${esc(cb.serial.slice(1))}.png" href="${cb.img}">이미지 저장</a>
+        <button class="btn btn-main" style="min-height:46px;font-size:14px;" id="shareCB">커뮤니티에 올리기</button>
+      </div>
+    `);
+    document.getElementById("xm").addEventListener("click", closeModal);
+    document.getElementById("shareCB").addEventListener("click", () => {
+      openShare({
+        title: `특별 뱃지 획득: ${cb.name} ${cb.serial}`,
+        cat: "creative",
+        tier: "legend",
+        score: 100,
+        note: `미션(${cb.missionTitle})을 완료하고 나만의 특별 뱃지를 만들었어요.`
+      });
+    });
+  }
+
+  function renderVault(root) {
+    const owned = new Set(st.badges);
+    const lv = getLevel(st.xp);
+    const secretCount = BADGES.filter(b => b.secret && owned.has(b.id)).length;
+    const tokPct = Math.min(100, Math.round((Math.min(4, st.tokens) / 4) * 100));
+    root.innerHTML = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;">
+          <b style="font-size:18px;">보유 토큰 · ${st.tokens}개</b>
+          <span style="font-size:13px;color:var(--blue);font-weight:700;">보호권 ${st.shields} · 리롤 ${st.rerolls}</span>
+        </div>
+        <div class="lv-bar-bg"><div class="lv-bar-fill" style="width:${tokPct}%;background:linear-gradient(90deg,#111827,#1d63ff);"></div></div>
+        <div class="shop-grid">
+          <button class="shop-item" id="craftBtn" ${st.tokens>=4?"":"disabled"}>
+            <b>특별 뱃지 제작</b>
+            <span>나만의 고유 뱃지</span>
+            <span class="shop-cost">토큰 4개</span>
+          </button>
+          <button class="shop-item" id="buySkin" ${(!st.skinUnlocked && st.tokens>=3)?"":"disabled"}>
+            <b>${st.skinUnlocked?"스킨 해금됨":"수료증 스킨팩"}</b>
+            <span>한정 에디션 디자인</span>
+            <span class="shop-cost">${st.skinUnlocked?"보유 중":"토큰 3개"}</span>
+          </button>
+          <button class="shop-item" id="buyShield" ${st.tokens>=2?"":"disabled"}>
+            <b>연속 보호권</b>
+            <span>하루 쉬어도 기록 유지</span>
+            <span class="shop-cost">토큰 2개</span>
+          </button>
+          <button class="shop-item" id="buyReroll" ${st.tokens>=1?"":"disabled"}>
+            <b>미션 리롤권</b>
+            <span>새 미션 즉시 뽑기</span>
+            <span class="shop-cost">토큰 1개</span>
+          </button>
+          <button class="shop-item" id="buyRename" ${st.tokens>=10?"":"disabled"} style="grid-column:span 2;">
+            <b>닉네임 변경</b>
+            <span>현재: ${esc(st.profile.name)}</span>
+            <span class="shop-cost">토큰 10개</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h2 style="font-size:18px;font-weight:800;">특별 뱃지 보관함</h2>
+          <span class="chip gray">${st.customBadges.length}개</span>
+        </div>
+        ${st.customBadges.length ? `
+          <div class="b-grid" style="grid-template-columns:repeat(2,1fr);margin-top:12px;">
+            ${st.customBadges.map(cb => `
+              <button class="b-item" data-cb="${esc(cb.id)}" style="background:var(--soft);">
+                <img src="${cb.img}" alt="${esc(cb.name)}" style="width:92px;height:92px;border-radius:18px;object-fit:cover;" />
+                <b>${esc(cb.name)}</b>
+                <span>${esc(cb.serial)} · ${esc(cb.date)}</span>
+              </button>
+            `).join("")}
+          </div>
+        ` : `
+          <p style="font-size:13.5px;color:var(--ink-3);margin-top:10px;line-height:1.5;">아직 만든 특별 뱃지가 없어요.<br/>토큰 4개를 모아 나만의 뱃지를 만들고, 저장해서 커뮤니티에 자랑해 보세요.</p>
+        `}
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;">
+          <b style="font-size:18px;">${lv.cur.name}</b>
+          <span style="font-size:13px;color:var(--blue);font-weight:700;">${st.xp} 포인트</span>
+        </div>
+        <div class="lv-bar-bg"><div class="lv-bar-fill" style="width:${lv.pct}%"></div></div>
+        <div style="font-size:12px;color:var(--ink-3);margin-top:6px;">
+          ${lv.next ? `다음 단계(${lv.next.name})까지 ${lv.next.min - st.xp} 포인트` : "최고 단계 달성!"}
+        </div>
+        <div class="score-3" style="margin:14px 0 0;">
+          <div class="score-box"><b>${st.completions.length}</b><span>완료 미션</span></div>
+          <div class="score-box"><b>${st.badges.length}/${BADGES.length}</b><span>기록 뱃지</span></div>
+          <div class="score-box"><b>${secretCount}/5</b><span>시크릿</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size:18px;font-weight:800;margin-bottom:10px;">내 수료증</h2>
+        ${st.completions.length ? st.completions.map(r => `
+          <button class="hist" data-v="${esc(r.id)}">
+            ${iconSVG(r.tier, "star", 36)}
+            <div style="flex:1;min-width:0;">
+              <b style="display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(r.title)}</b>
+              <span style="font-size:12px;color:var(--ink-3);">${TIERS[r.tier].name} · ${r.score}점 · ${r.date}</span>
+            </div>
+            <span style="font-size:13px;font-weight:700;color:var(--blue);">보기</span>
+          </button>
+        `).join("") : `<p style="font-size:14px;color:var(--ink-3);text-align:center;padding:14px 0;">미션을 인증하면 수료증이 여기에 쌓여요.</p>`}
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h2 style="font-size:18px;font-weight:800;">뱃지 도감</h2>
+          <span class="chip secret">시크릿 5개</span>
+        </div>
+        <div class="b-grid">
+          ${BADGES.map(b => {
+            const has = owned.has(b.id);
+            const lockedSec = b.secret && !has;
+            return `
+              <div class="b-item ${has ? "" : (lockedSec ? "secret-locked" : "off")}">
+                ${iconSVG(b.tier, b.shape, 44, lockedSec)}
+                <b>${lockedSec ? "시크릿" : b.name}</b>
+                <span>${lockedSec ? "숨겨진 조건" : b.desc}</span>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    `;
+    const cbBtn = document.getElementById("craftBtn");
+    if (cbBtn) cbBtn.addEventListener("click", () => openConfirmCraftModal(null));
+    const skBtn = document.getElementById("buySkin");
+    if (skBtn) skBtn.addEventListener("click", () => openTokenSpendModal("수료증 스킨팩", 3, "토큰 3개를 사용해서 한정 수료증 스킨팩을 해금할까요?", () => {
+      st.skinUnlocked = true;
+      localStorage.setItem(K.skinUnlocked, "1");
+      toast("수료증 스킨팩이 해금됐어요!");
+    }));
+    const shBtn = document.getElementById("buyShield");
+    if (shBtn) shBtn.addEventListener("click", () => openTokenSpendModal("연속 보호권", 2, "토큰 2개를 사용해서 연속 보호권 1개를 충전할까요?", () => {
+      st.shields += 1;
+      localStorage.setItem(K.shields, String(st.shields));
+      toast("연속 보호권 +1 충전!");
+    }));
+    const rrBtn = document.getElementById("buyReroll");
+    if (rrBtn) rrBtn.addEventListener("click", () => openTokenSpendModal("미션 리롤권", 1, "토큰 1개를 사용해서 미션 리롤권 1개를 충전할까요?", () => {
+      st.rerolls += 1;
+      localStorage.setItem(K.rerolls, String(st.rerolls));
+      toast("미션 리롤권 +1 충전!");
+    }));
+    const rnBtn = document.getElementById("buyRename");
+    if (rnBtn) rnBtn.addEventListener("click", openRenameModal);
+    root.querySelectorAll("[data-cb]").forEach(btn => btn.addEventListener("click", () => {
+      const cb = st.customBadges.find(x => x.id === btn.dataset.cb);
+      if (cb) openCustomBadgeModal(cb);
+    }));
+    root.querySelectorAll("[data-v]").forEach(btn => btn.addEventListener("click", async () => {
+      const rec = st.completions.find(x => x.id === btn.dataset.v); if (!rec) return;
+      let curTpl = rec.tpl && rec.tpl !== "photo" && rec.tpl !== "polaroid" ? rec.tpl : "sky";
+      const showCert = async (tp) => {
+        const url = await makeCertAsync(rec, tp, null);
+        openModal(`
+          <div class="modal-top"><strong style="font-size:18px;">${esc(TIERS[rec.tier].cert)}</strong><button class="x-btn" id="xm">×</button></div>
+          <div class="tpl-row">
+            ${CERT_TEMPLATES.filter(x => x.id !== "photo" && x.id !== "polaroid").map(x => `<button class="tpl-b ${tp===x.id?"on":""}" data-mt="${x.id}">${x.name}</button>`).join("")}
+          </div>
+          <img class="cert-img" src="${url}" alt="수료증" />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
+            <a class="btn btn-soft" download="offday-cert.png" href="${url}">저장</a>
+            <button class="btn btn-main" id="shV">올리기</button>
+          </div>
+        `);
+        document.getElementById("xm").addEventListener("click", closeModal);
+        document.getElementById("shV").addEventListener("click", () => openShare(rec));
+        document.querySelectorAll("[data-mt]").forEach(el => el.addEventListener("click", () => showCert(el.dataset.mt)));
+      };
+      showCert(curTpl);
+    }));
+  }
+
+  function openRenameModal() {
+    if (st.tokens < 10) { toast("토큰이 10개 필요해요!"); return; }
+    openModal(`
+      <div class="modal-top"><strong style="font-size:18px;">닉네임 변경</strong><button class="x-btn" id="xm">×</button></div>
+      <p style="font-size:14px;color:var(--ink-2);margin:8px 0 12px;">토큰 10개를 사용해서 닉네임을 바꿀까요?<br/>예전에 올린 글·댓글·그룹·랭킹 이름도 함께 바뀌어요.</p>
+      <input id="newNick" class="input" maxlength="16" value="${esc(st.profile.name)}" placeholder="새 닉네임" />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">
+        <button class="btn btn-soft" id="cancelRn" style="min-height:46px;">취소</button>
+        <button class="btn btn-main" id="doRn" style="min-height:46px;">변경하기</button>
+      </div>
+    `);
+    document.getElementById("xm").addEventListener("click", closeModal);
+    document.getElementById("cancelRn").addEventListener("click", closeModal);
+    document.getElementById("doRn").addEventListener("click", async () => {
+      const next = document.getElementById("newNick").value.trim().slice(0, 16);
+      if (!next) { toast("닉네임을 입력해 주세요."); return; }
+      if (next === st.profile.name) { toast("지금과 같은 닉네임이에요."); return; }
+      const oldName = st.profile.name;
+      try {
+        const res = await fetch("api/rename", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ oldName, newName: next })
+        });
+        const d = await res.json();
+        if (!res.ok) { toast(d.error || "바꾸지 못했어요."); return; }
+        applySnap(d);
+      } catch (_) {}
+      st.tokens -= 10;
+      localStorage.setItem(K.tokens, String(st.tokens));
+      st.profile = { ...st.profile, name: next };
+      wj(K.profile, st.profile);
+      pushLeader();
+      closeModal();
+      toast(`닉네임이 '${next}'(으)로 바뀌었어요!`);
+      render();
+    });
+  }
+
+  function renderAccount(root) {
+    const lv = getLevel(st.xp);
+    const prefCats = (st.profile.cats || []).map(catName).join(", ") || "선택 없음";
+    const prefTime = (TIMES.find(t => t.id === st.profile.time) || {}).name || "30분 내외";
+    const backupObj = {
+      profile: st.profile,
+      xp: st.xp,
+      streak: st.streak,
+      tokens: st.tokens,
+      shields: st.shields,
+      rerolls: st.rerolls,
+      badges: st.badges,
+      completions: st.completions
+    };
+    const backupUrl = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupObj, null, 2));
+    root.innerHTML = `
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <div style="width:54px;height:54px;border-radius:18px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;font-size:22px;font-weight:800;flex-shrink:0;">${esc(st.profile.name.slice(0,1))}</div>
+          <div style="flex:1;min-width:0;">
+            <b style="display:block;font-size:19px;">${esc(st.profile.name)}</b>
+            <span style="font-size:13px;color:var(--ink-3);">${lv.cur.name} · ${st.xp} pt</span>
+          </div>
+          <button class="btn btn-soft" style="width:auto;min-height:38px;padding:0 13px;font-size:13px;border-radius:12px;" id="accRename">변경</button>
+        </div>
+        <div class="score-3" style="margin:16px 0 0;">
+          <div class="score-box"><b>${st.tokens}</b><span>보유 토큰</span></div>
+          <div class="score-box"><b>${st.streak}일</b><span>연속</span></div>
+          <div class="score-box"><b>${st.completions.length}</b><span>완료</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size:16px;font-weight:800;margin-bottom:10px;">프로필 및 미션 설정</h2>
+        <div class="hist" style="cursor:default;">
+          <div style="flex:1;"><b style="font-size:14.5px;display:block;">닉네임 변경</b><span style="font-size:12.5px;color:var(--ink-3);">토큰 10개 · 예전 글까지 함께 변경</span></div>
+          <button class="rep-btn" style="color:var(--blue);font-weight:700;" id="accRename2">변경</button>
+        </div>
+        <div class="hist" style="cursor:default;">
+          <div style="flex:1;"><b style="font-size:14.5px;display:block;">관심 분야</b><span style="font-size:12.5px;color:var(--ink-3);">${esc(prefCats)}</span></div>
+          <button class="rep-btn" style="color:var(--blue);font-weight:700;" id="accEditPref">수정</button>
+        </div>
+        <div class="hist" style="cursor:default;">
+          <div style="flex:1;"><b style="font-size:14.5px;display:block;">선호 시간</b><span style="font-size:12.5px;color:var(--ink-3);">${esc(prefTime)}</span></div>
+          <button class="rep-btn" style="color:var(--blue);font-weight:700;" id="accEditPref2">수정</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size:16px;font-weight:800;margin-bottom:10px;">계정 연결</h2>
+        <div class="hist" style="cursor:default;"><div style="flex:1;"><b style="font-size:14.5px;">Google</b></div><span class="chip gray">준비 중</span></div>
+        <div class="hist" style="cursor:default;"><div style="flex:1;"><b style="font-size:14.5px;">카카오</b></div><span class="chip gray">준비 중</span></div>
+        <div class="hist" style="cursor:default;"><div style="flex:1;"><b style="font-size:14.5px;">네이버</b></div><span class="chip gray">준비 중</span></div>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size:16px;font-weight:800;margin-bottom:10px;">데이터 및 안전</h2>
+        <a class="btn btn-soft" style="margin-bottom:8px;min-height:46px;font-size:14.5px;" download="offday-backup.json" href="${backupUrl}">내 기록 백업 (JSON)</a>
+        <button class="btn btn-soft" style="margin-bottom:8px;min-height:46px;font-size:14.5px;" id="accSafety">커뮤니티 안전 약속</button>
+        <button class="btn btn-soft" style="min-height:46px;font-size:14.5px;color:#dc2626;" id="accReset">기기 기록 초기화</button>
+      </div>
+    `;
+    const goRn = () => openRenameModal();
+    document.getElementById("accRename").addEventListener("click", goRn);
+    document.getElementById("accRename2").addEventListener("click", goRn);
+    const openPref = () => {
+      let selCats = new Set(st.profile.cats || []);
+      let selTime = st.profile.time || "medium";
+      openModal(`
+        <div class="modal-top"><strong style="font-size:18px;">미션 설정 수정</strong><button class="x-btn" id="xm">×</button></div>
+        <label class="label">관심 분야</label>
+        <div class="pick-wrap" id="pCats">${CATS.map(c => `<button class="pick ${selCats.has(c.id)?"on":""}" data-pc="${c.id}">${esc(c.name)}</button>`).join("")}</div>
+        <label class="label">선호 시간</label>
+        <div class="pick-wrap" id="pTimes">${TIMES.map(t => `<button class="pick ${selTime===t.id?"on":""}" data-pt="${t.id}">${esc(t.name)}</button>`).join("")}</div>
+        <button class="btn btn-main" style="margin-top:16px;" id="savePref">저장</button>
+      `);
+      document.getElementById("xm").addEventListener("click", closeModal);
+      document.querySelectorAll("[data-pc]").forEach(b => b.addEventListener("click", () => {
+        if (selCats.has(b.dataset.pc)) selCats.delete(b.dataset.pc); else selCats.add(b.dataset.pc);
+        b.classList.toggle("on");
+      }));
+      document.querySelectorAll("[data-pt]").forEach(b => b.addEventListener("click", () => {
+        selTime = b.dataset.pt;
+        document.querySelectorAll("[data-pt]").forEach(x => x.classList.remove("on"));
+        b.classList.add("on");
+      }));
+      document.getElementById("savePref").addEventListener("click", () => {
+        st.profile = { ...st.profile, cats: Array.from(selCats), time: selTime };
+        wj(K.profile, st.profile);
+        closeModal(); toast("설정을 저장했어요!"); render();
+      });
+    };
+    document.getElementById("accEditPref").addEventListener("click", openPref);
+    document.getElementById("accEditPref2").addEventListener("click", openPref);
+    document.getElementById("accSafety").addEventListener("click", () => {
+      openModal(`
+        <div class="modal-top"><strong style="font-size:18px;">커뮤니티 안전 약속</strong><button class="x-btn" id="xm">×</button></div>
+        <p style="font-size:14.5px;color:var(--ink-2);line-height:1.65;margin-top:10px;">
+          1. 전화번호·아이디·외부 링크는 올릴 수 없어요.<br/>
+          2. 욕설이나 불편한 말은 자동으로 차단돼요.<br/>
+          3. 신고가 3회 모인 글·대화는 바로 숨겨져요.<br/>
+          4. 모든 나이대가 편안하게 응원하는 공간을 함께 지켜요.
+        </p>
+        <button class="btn btn-main" style="margin-top:16px;" id="okSf">확인</button>
+      `);
+      document.getElementById("xm").addEventListener("click", closeModal);
+      document.getElementById("okSf").addEventListener("click", closeModal);
+    });
+    document.getElementById("accReset").addEventListener("click", () => {
+      openModal(`
+        <div class="modal-top"><strong style="font-size:18px;">기기 기록 초기화</strong><button class="x-btn" id="xm">×</button></div>
+        <p style="font-size:14.5px;color:var(--ink-2);line-height:1.55;margin:10px 0 18px;">이 기기에 저장된 프로필·완료 기록·토큰·뱃지가 초기화돼요. 먼저 백업해 두시는 걸 권해요.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="btn btn-soft" id="cRst" style="min-height:46px;">취소</button>
+          <button class="btn btn-main" id="dRst" style="min-height:46px;background:#dc2626;">초기화</button>
+        </div>
+      `);
+      document.getElementById("xm").addEventListener("click", closeModal);
+      document.getElementById("cRst").addEventListener("click", closeModal);
+      document.getElementById("dRst").addEventListener("click", () => {
+        Object.values(K).forEach(k => localStorage.removeItem(k));
+        location.reload();
+      });
+    });
+  }
+
+  document.querySelectorAll(".nb").forEach(b => b.addEventListener("click", () => setTab(b.dataset.t)));
+  render();
+  refreshFeed();
+})();
+</script>
+</body>
+</html>
