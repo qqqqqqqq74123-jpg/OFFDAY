@@ -1913,7 +1913,74 @@ h1, h2, h3, p { margin: 0; }
     });
   }
 
+  const _origFetch = window.fetch.bind(window);
+  window.fetch = (url, opts = {}) => {
+    const tok = localStorage.getItem("dq_session_token") || "";
+    if (tok && typeof url === "string" && url.startsWith("api/")) {
+      opts = { ...opts, headers: { ...(opts.headers || {}), "X-Session": tok } };
+    }
+    return _origFetch(url, opts);
+  };
+
+  function getAuthUser() {
+    try { return JSON.parse(localStorage.getItem("dq_auth_user") || "null"); } catch (_) { return null; }
+  }
+  function setAuthSession(tok, user) {
+    if (tok) localStorage.setItem("dq_session_token", tok); else localStorage.removeItem("dq_session_token");
+    if (user) localStorage.setItem("dq_auth_user", JSON.stringify(user)); else localStorage.removeItem("dq_auth_user");
+  }
+
+  function openAuthModal(mode = "login") {
+    let cur = mode;
+    const draw = () => {
+      const isReg = cur === "register";
+      openModal(`
+        <div class="modal-top"><strong style="font-size:18px;">${isReg?"OFFDAY 회원가입":"OFFDAY 로그인"}</strong><button class="x-btn" id="xm">×</button></div>
+        <div class="tabs-2" style="margin:10px 0 12px;">
+          <button class="tab-b ${!isReg?"on":""}" id="auLoginTab">로그인</button>
+          <button class="tab-b ${isReg?"on":""}" id="auRegTab">회원가입</button>
+        </div>
+        <label class="label" for="auId" style="margin-top:4px;">아이디</label>
+        <input id="auId" class="input" maxlength="20" autocapitalize="none" placeholder="영문·숫자 3~20자" />
+        <label class="label" for="auPw">비밀번호</label>
+        <input id="auPw" class="input" type="password" maxlength="64" placeholder="6자 이상" />
+        ${isReg ? `
+          <label class="label" for="auNick">닉네임</label>
+          <input id="auNick" class="input" maxlength="16" value="${esc(st.profile?.name||"")}" placeholder="커뮤니티에서 쓸 이름" />
+        ` : ""}
+        <button class="btn btn-main" style="margin-top:16px;" id="auGo">${isReg?"계정 만들기":"로그인"}</button>
+      `);
+      document.getElementById("xm").addEventListener("click", closeModal);
+      document.getElementById("auLoginTab").addEventListener("click", () => { cur = "login"; draw(); });
+      document.getElementById("auRegTab").addEventListener("click", () => { cur = "register"; draw(); });
+      document.getElementById("auGo").addEventListener("click", async () => {
+        const username = document.getElementById("auId").value.trim();
+        const password = document.getElementById("auPw").value;
+        const displayName = isReg ? document.getElementById("auNick").value.trim() : "";
+        try {
+          const res = await fetch(isReg ? "api/auth/register" : "api/auth/login", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(isReg ? { username, password, displayName } : { username, password })
+          });
+          const d = await res.json();
+          if (!res.ok) { toast(d.error || "다시 확인해 주세요."); return; }
+          setAuthSession(d.token, d.user);
+          if (d.user && d.user.displayName) {
+            st.profile = { ...(st.profile || { cats: ["outdoor"], time: "medium" }), name: d.user.displayName };
+            wj(K.profile, st.profile);
+          }
+          closeModal();
+          await refreshFeed();
+          toast(isReg ? "회원가입 완료! 환영해요." : "로그인됐어요!");
+          render();
+        } catch (_) { toast("잠시 후 다시 시도해 주세요."); }
+      });
+    };
+    draw();
+  }
+
   function renderAccount(root) {
+    const authUser = getAuthUser();
     const lv = getLevel(st.xp);
     const prefCats = (st.profile.cats || []).map(catName).join(", ") || "선택 없음";
     const prefTime = (TIMES.find(t => t.id === st.profile.time) || {}).name || "30분 내외";
@@ -1929,6 +1996,23 @@ h1, h2, h3, p { margin: 0; }
     };
     const backupUrl = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupObj, null, 2));
     root.innerHTML = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div>
+            <b style="display:block;font-size:16px;">OFFDAY 계정</b>
+            <span style="font-size:12.5px;color:var(--ink-3);">${authUser ? `@${esc(authUser.username)} · 로그인됨` : "로그인 없이도 쓸 수 있어요"}</span>
+          </div>
+          ${authUser ? `
+            <button class="btn btn-soft" style="width:auto;min-height:38px;padding:0 13px;font-size:13px;border-radius:12px;" id="accLogout">로그아웃</button>
+          ` : `
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-soft" style="width:auto;min-height:38px;padding:0 12px;font-size:13px;border-radius:12px;" id="accLogin">로그인</button>
+              <button class="btn btn-main" style="width:auto;min-height:38px;padding:0 12px;font-size:13px;border-radius:12px;" id="accSignup">가입</button>
+            </div>
+          `}
+        </div>
+      </div>
+
       <div class="card">
         <div style="display:flex;align-items:center;gap:14px;">
           <div style="width:54px;height:54px;border-radius:18px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;font-size:22px;font-weight:800;flex-shrink:0;">${esc(st.profile.name.slice(0,1))}</div>
@@ -1976,6 +2060,17 @@ h1, h2, h3, p { margin: 0; }
       </div>
     `;
     const goRn = () => openRenameModal();
+    const lgBtn = document.getElementById("accLogin");
+    if (lgBtn) lgBtn.addEventListener("click", () => openAuthModal("login"));
+    const sgBtn = document.getElementById("accSignup");
+    if (sgBtn) sgBtn.addEventListener("click", () => openAuthModal("register"));
+    const loBtn = document.getElementById("accLogout");
+    if (loBtn) loBtn.addEventListener("click", async () => {
+      try { await fetch("api/auth/logout", { method: "POST" }); } catch (_) {}
+      setAuthSession("", null);
+      toast("로그아웃했어요.");
+      render();
+    });
     document.getElementById("accRename").addEventListener("click", goRn);
     document.getElementById("accRename2").addEventListener("click", goRn);
     const openPref = () => {
