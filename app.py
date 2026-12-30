@@ -832,6 +832,27 @@ def create_post():
     return jsonify({"ok": True, "id": pid, **build_snapshot(uid)})
 
 
+@app.route("/api/posts/<post_id>", methods=["DELETE"])
+@app.post("/api/posts/<post_id>/delete")
+def delete_post(post_id):
+    init_db()
+    uid, auth_err = require_member()
+    if auth_err:
+        return auth_err
+    with get_conn() as conn:
+        row = conn.execute("SELECT id, user_id FROM posts WHERE id=?", (post_id,)).fetchone()
+        if not row:
+            return jsonify({"ok": False, "error": "게시물을 찾을 수 없어요."}), 404
+        if row["user_id"] != uid:
+            return jsonify({"ok": False, "error": "내가 올린 게시물만 삭제할 수 있어요."}), 403
+        conn.execute("DELETE FROM comments WHERE post_id=?", (post_id,))
+        conn.execute("DELETE FROM post_reactions WHERE post_id=?", (post_id,))
+        conn.execute("DELETE FROM reports WHERE target_type='post' AND target_id=?", (post_id,))
+        conn.execute("DELETE FROM posts WHERE id=?", (post_id,))
+        conn.commit()
+    return jsonify({"ok": True, "deletedId": post_id, **build_snapshot(uid)})
+
+
 @app.post("/api/posts/<post_id>/react")
 def react_post(post_id):
     init_db()

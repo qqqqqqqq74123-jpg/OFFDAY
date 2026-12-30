@@ -599,6 +599,7 @@ h1, h2, h3, p { margin: 0; }
     skinUnlocked: localStorage.getItem(K.skinUnlocked) === "1",
     commSort: "latest",
     commCat: "all",
+    commOnlyMine: false,
     commSub: "feed",
     rankTab: "people",
     groups: init.groups || [],
@@ -1968,16 +1969,23 @@ h1, h2, h3, p { margin: 0; }
   }
 
   function openShare(rec) {
+    const initCap = (rec.note || "").trim();
     openModal(`
       <div class="modal-top"><strong style="font-size:18px;">커뮤니티에 올리기</strong><button class="x-btn" id="xm">×</button></div>
       <div class="post-mission">${iconSVG(rec.tier, "star", 32)}<span>${esc(rec.title)}</span></div>
-      <label class="label" for="cap">한마디</label>
-      <textarea id="cap" class="textarea" placeholder="다들 오늘 화이팅!">${esc(rec.note || "오늘 미션 끝냈어요!")}</textarea>
-      <button class="btn btn-main" style="margin-top:14px;" id="postGo">올리기</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;">
+        <label class="label" for="cap" style="margin:0;">하고 싶은 말</label>
+        <span id="capCnt" style="font-size:12px;color:var(--ink-3);">${initCap.length}/300</span>
+      </div>
+      <textarea id="cap" class="textarea" maxlength="300" placeholder="오늘 미션을 하면서 느낀 점이나 하고 싶은 말을 자유롭게 적어 보세요!">${esc(initCap)}</textarea>
+      <button class="btn btn-main" style="margin-top:14px;" id="postGo">피드에 올리기</button>
     `);
+    const capEl = document.getElementById("cap");
+    const cntEl = document.getElementById("capCnt");
+    capEl.addEventListener("input", () => { cntEl.textContent = `${capEl.value.length}/300`; });
     document.getElementById("xm").addEventListener("click", closeModal);
     document.getElementById("postGo").addEventListener("click", async () => {
-      const caption = document.getElementById("cap").value.trim() || "오늘 미션 끝냈어요!";
+      const caption = capEl.value.trim() || "오늘 미션 끝냈어요!";
       const body = { author: st.profile.name, cat: rec.cat, tier: rec.tier, missionTitle: rec.title, score: rec.score, caption };
       try {
         const res = await fetch("api/posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -1986,7 +1994,36 @@ h1, h2, h3, p { margin: 0; }
         applySnap(d);
       } catch (_) { toast("잠시 후 다시 시도해 주세요."); return; }
       if (!st.badges.includes("b_share")) { st.badges = [...st.badges, "b_share"]; wj(K.badges, st.badges); }
-      closeModal(); st.commSub = "feed"; setTab("comm"); toast("커뮤니티에 올렸어요!");
+      closeModal(); st.commSub = "feed"; st.commOnlyMine = false; setTab("comm"); toast("피드에 올렸어요!");
+    });
+  }
+
+  function openDeletePostModal(postId, title) {
+    openModal(`
+      <div class="modal-top"><strong style="font-size:18px;">게시물 삭제</strong><button class="x-btn" id="xm">×</button></div>
+      <p style="font-size:14px;color:var(--ink-2);line-height:1.55;margin:10px 0 18px;">
+        <b style="color:var(--ink);">${esc(String(title || "이 게시물").slice(0, 32))}</b><br/>
+        삭제하면 댓글과 공감도 함께 사라지며 복구할 수 없어요.
+      </p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" class="btn btn-soft" id="cDelP" style="min-height:46px;">취소</button>
+        <button type="button" class="btn btn-main" id="dDelP" style="min-height:46px;background:#dc2626;">삭제하기</button>
+      </div>
+    `);
+    document.getElementById("xm").addEventListener("click", closeModal);
+    document.getElementById("cDelP").addEventListener("click", closeModal);
+    document.getElementById("dDelP").addEventListener("click", async () => {
+      try {
+        const res = await fetch(`api/posts/${encodeURIComponent(postId)}/delete`, { method: "POST" });
+        const d = await res.json();
+        if (!res.ok) { toast(d.error || "삭제하지 못했어요."); return; }
+        applySnap(d);
+        closeModal();
+        toast("게시물을 삭제했어요.");
+        render();
+      } catch (_) {
+        toast("잠시 후 다시 시도해 주세요.");
+      }
     });
   }
 
@@ -2277,16 +2314,18 @@ h1, h2, h3, p { margin: 0; }
     }
 
     const raw = st.posts || [];
-    const filtered = raw.filter(p => st.commCat === "all" || p.cat === st.commCat);
+    const myCount = raw.filter(p => p.isMine).length;
+    const filtered = raw.filter(p => (!st.commOnlyMine || p.isMine) && (st.commCat === "all" || p.cat === st.commCat));
     const totalLikes = (p) => (p.likes?.clap || 0) + (p.likes?.fire || 0) + (p.likes?.spark || 0);
     const posts = [...filtered].sort((a, b) => st.commSort === "popular" ? totalLikes(b) - totalLikes(a) : 0);
     const cats = [{ id: "all", name: "전체" }, ...CATS];
     root.innerHTML = `${subTabs}
       <div class="comm-bar">
-        <span class="comm-count">함께하는 기록 · ${posts.length}건</span>
+        <span class="comm-count">${st.commOnlyMine ? `내가 올린 글 · ${posts.length}건` : `함께하는 기록 · ${posts.length}건`}</span>
         <div class="sort-pills">
-          <button class="sort-p ${st.commSort==="latest"?"on":""}" data-sort="latest">최신순</button>
-          <button class="sort-p ${st.commSort==="popular"?"on":""}" data-sort="popular">공감순</button>
+          <button class="sort-p ${st.commOnlyMine?"on":""}" id="toggleMine">내 글${myCount ? ` ${myCount}` : ""}</button>
+          <button class="sort-p ${!st.commOnlyMine && st.commSort==="latest"?"on":""}" data-sort="latest">최신순</button>
+          <button class="sort-p ${!st.commOnlyMine && st.commSort==="popular"?"on":""}" data-sort="popular">공감순</button>
         </div>
       </div>
       <div class="cat-strip">
@@ -2306,7 +2345,7 @@ h1, h2, h3, p { margin: 0; }
               </div>
               <div style="display:flex;align-items:center;gap:6px;">
                 <span class="chip ${p.tier}">${t.name}</span>
-                ${p.isMine ? "" : `<button class="rep-btn" data-rep="post|${esc(p.id)}">신고</button>`}
+                ${p.isMine ? `<button class="rep-btn" style="color:#dc2626;" data-delp="${esc(p.id)}">삭제</button>` : `<button class="rep-btn" data-rep="post|${esc(p.id)}">신고</button>`}
               </div>
             </div>
             <div class="post-mission" style="margin-top:12px;">${iconSVG(p.tier, "star", 28)}<span>${esc(p.missionTitle)}</span></div>
@@ -2331,15 +2370,21 @@ h1, h2, h3, p { margin: 0; }
         `;
       }).join("") : `
         <div class="card empty-comm">
-          <strong>${st.commCat === "all" ? "첫 번째 기록을 기다리고 있어요" : "이 분야의 기록이 아직 없어요"}</strong>
-          <p>${st.commCat === "all" ? "오늘의 미션을 끝내고 인증하면\n가장 먼저 이곳에 소개돼요." : "다른 분야를 보거나 직접 첫 기록을 남겨 보세요."}</p>
+          <strong>${st.commOnlyMine ? "아직 올린 피드가 없어요" : (st.commCat === "all" ? "첫 번째 기록을 기다리고 있어요" : "이 분야의 기록이 아직 없어요")}</strong>
+          <p>${st.commOnlyMine ? "미션을 완료하고 수료증 화면에서\n피드에 올려 보세요." : (st.commCat === "all" ? "오늘의 미션을 끝내고 인증하면\n가장 먼저 이곳에 소개돼요." : "다른 분야를 보거나 직접 첫 기록을 남겨 보세요.")}</p>
           <button class="btn btn-main" style="margin-top:18px;" id="goTodayC">오늘 미션 인증하기</button>
         </div>
       `}
     `;
     bindSub();
-    root.querySelectorAll("[data-sort]").forEach(b => b.addEventListener("click", () => { st.commSort = b.dataset.sort; render(); }));
+    const tm = document.getElementById("toggleMine");
+    if (tm) tm.addEventListener("click", () => { st.commOnlyMine = !st.commOnlyMine; render(); });
+    root.querySelectorAll("[data-sort]").forEach(b => b.addEventListener("click", () => { st.commOnlyMine = false; st.commSort = b.dataset.sort; render(); }));
     root.querySelectorAll("[data-cc]").forEach(b => b.addEventListener("click", () => { st.commCat = b.dataset.cc; render(); }));
+    root.querySelectorAll("[data-delp]").forEach(b => b.addEventListener("click", () => {
+      const p = (st.posts || []).find(x => x.id === b.dataset.delp);
+      openDeletePostModal(b.dataset.delp, p ? p.missionTitle : "이 게시물");
+    }));
     root.querySelectorAll("[data-rep]").forEach(b => b.addEventListener("click", () => {
       const [tt, tid] = b.dataset.rep.split("|"); openReportModal(tt, tid);
     }));
@@ -3035,6 +3080,22 @@ h1, h2, h3, p { margin: 0; }
       </div>
 
       <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h2 style="font-size:16px;font-weight:800;">내가 올린 피드 (${(st.posts||[]).filter(p=>p.isMine).length}건)</h2>
+          <button type="button" class="rep-btn" style="color:var(--blue);font-weight:700;" id="accMyPosts">전체 보기</button>
+        </div>
+        ${(st.posts||[]).filter(p=>p.isMine).length ? (st.posts||[]).filter(p=>p.isMine).slice(0, 4).map(p => `
+          <div class="hist" style="cursor:default;">
+            <div style="flex:1;min-width:0;">
+              <b style="font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.missionTitle)}</b>
+              <span style="font-size:12px;color:var(--ink-3);">${esc(p.caption).slice(0, 28)} · ${esc(p.time)}</span>
+            </div>
+            <button type="button" class="rep-btn" style="color:#dc2626;flex-shrink:0;" data-accdelp="${esc(p.id)}">삭제</button>
+          </div>
+        `).join("") : `<p style="font-size:13.5px;color:var(--ink-3);margin:4px 0;">아직 커뮤니티에 올린 피드가 없어요.</p>`}
+      </div>
+
+      <div class="card">
         <h2 style="font-size:16px;font-weight:800;margin-bottom:10px;">프로필 및 미션 설정</h2>
         <div class="hist" style="cursor:default;">
           <div style="flex:1;"><b style="font-size:14.5px;display:block;">닉네임 변경</b><span style="font-size:12.5px;color:var(--ink-3);">토큰 10개 · 예전 글까지 함께 변경</span></div>
@@ -3071,6 +3132,12 @@ h1, h2, h3, p { margin: 0; }
     });
     document.getElementById("accRename").addEventListener("click", goRn);
     document.getElementById("accRename2").addEventListener("click", goRn);
+    const amp = document.getElementById("accMyPosts");
+    if (amp) amp.addEventListener("click", () => { st.commSub = "feed"; st.commOnlyMine = true; st.commCat = "all"; setTab("comm"); });
+    root.querySelectorAll("[data-accdelp]").forEach(b => b.addEventListener("click", () => {
+      const p = (st.posts || []).find(x => x.id === b.dataset.accdelp);
+      openDeletePostModal(b.dataset.accdelp, p ? p.missionTitle : "이 게시물");
+    }));
     const openPref = () => openInterestModal(false);
     document.getElementById("accEditPref").addEventListener("click", openPref);
     document.getElementById("accEditPref2").addEventListener("click", openPref);
