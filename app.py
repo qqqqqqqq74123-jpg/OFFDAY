@@ -66,7 +66,9 @@ class _PGConn:
         self._conn.close()
 
     def _tr(self, sql):
-        s = sql.replace("?", "%s")
+        # escape literal % (e.g. LIKE 'seed_%') before turning ? into %s placeholders,
+        # otherwise psycopg2 tries to read them as format specifiers
+        s = sql.replace("%", "%%").replace("?", "%s")
         if "INSERT OR IGNORE" in s:
             s = s.replace("INSERT OR IGNORE", "INSERT") + " ON CONFLICT DO NOTHING"
         s = s.replace("MAX(0,", "GREATEST(0,")
