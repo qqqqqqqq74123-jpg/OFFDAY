@@ -4,6 +4,7 @@ import os
 import re
 import secrets
 import sqlite3
+import threading
 import time
 import urllib.request
 from flask import Flask, jsonify, request, send_from_directory
@@ -12,7 +13,14 @@ from werkzeug.security import check_password_hash, generate_password_hash
 app = Flask(__name__)
 
 _RATE_BUCKETS = {}
+_PG_TLS = threading.local()
+_SNAP_CACHE = {}  # key -> (ts, payload)
+_SNAP_TTL = 15.0
 SESSION_TTL = 60 * 60 * 24 * 30  # 30 days
+
+
+def _clear_snap_cache():
+    _SNAP_CACHE.clear()
 
 
 def _client_ip():
@@ -94,15 +102,33 @@ class _PGConn:
     def __init__(self, dsn):
         if dsn.startswith("postgres://"):
             dsn = "postgresql://" + dsn[len("postgres://"):]
-        self._conn = psycopg2.connect(dsn, connect_timeout=10)
+        self._dsn = dsn
+        self._conn = self._get_warm()
+
+    def _get_warm(self):
+        c = getattr(_PG_TLS, "conn", None)
+        if c is not None and not c.closed:
+            return c
+        c = psycopg2.connect(self._dsn, connect_timeout=10)
+        _PG_TLS.conn = c
+        return c
 
     def __enter__(self):
         return self
 
     def __exit__(self, exc_type, exc, tb):
-        if exc_type:
-            self._conn.rollback()
-        self._conn.close()
+        try:
+            if exc_type:
+                self._conn.rollback()
+            elif not self._conn.closed:
+                # End read transaction cleanly so the connection stays warm and idle
+                self._conn.rollback()
+        except Exception:
+            try:
+                self._conn.close()
+            except Exception:
+                pass
+            _PG_TLS.conn = None
 
     def _tr(self, sql):
         # escape literal % (e.g. LIKE 'seed_%') before turning ? into %s placeholders,
@@ -116,9 +142,17 @@ class _PGConn:
         return s
 
     def execute(self, sql, params=()):
-        cur = self._conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-        cur.execute(self._tr(sql), params)
-        return cur
+        tr_sql = self._tr(sql)
+        try:
+            cur = self._conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+            cur.execute(tr_sql, params)
+            return cur
+        except (psycopg2.OperationalError, psycopg2.InterfaceError):
+            _PG_TLS.conn = None
+            self._conn = self._get_warm()
+            cur = self._conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+            cur.execute(tr_sql, params)
+            return cur
 
     def executescript(self, script):
         cur = self._conn.cursor()
@@ -130,6 +164,7 @@ class _PGConn:
 
     def commit(self):
         self._conn.commit()
+        _clear_snap_cache()
 
 
 def get_conn():
@@ -255,6 +290,10 @@ def hidden_ids(conn, target_type):
 
 def build_snapshot(current_user=None):
     init_db()
+    cache_key = current_user or "__anon__"
+    hit = _SNAP_CACHE.get(cache_key)
+    if hit and (time.time() - hit[0]) < _SNAP_TTL:
+        return hit[1]
     with get_conn() as conn:
         hide_posts = hidden_ids(conn, "post")
         hide_msgs = hidden_ids(conn, "gmsg")
@@ -369,7 +408,9 @@ def build_snapshot(current_user=None):
             {"userId": l["user_id"], "name": l["name"], "xp": l["xp"]}
             for l in leader_rows
         ]
-    return {"posts": posts, "leaders": leaders, "groups": groups}
+    res = {"posts": posts, "leaders": leaders, "groups": groups}
+    _SNAP_CACHE[cache_key] = (time.time(), res)
+    return res
 
 
 def current_uid(default="local_user"):
