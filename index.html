@@ -472,10 +472,12 @@ h1, h2, h3, p { margin: 0; }
   const CERT_TEMPLATES = [
     { id: "photo",    name: "포토 액자" },
     { id: "polaroid", name: "폴라로이드" },
-    { id: "classic",  name: "심플 화이트" },
-    { id: "sky",      name: "하늘 그라데이션" },
+    { id: "ticket",   name: "보딩 티켓" },
+    { id: "aurora",   name: "팝 스티커" },
+    { id: "sky",      name: "오로라 스카이" },
     { id: "gold",     name: "골드 에디션" },
-    { id: "midnight", name: "나이트 에디션" }
+    { id: "midnight", name: "미드나잇" },
+    { id: "classic",  name: "에디토리얼" }
   ];
 
   const TIMES = [
@@ -886,6 +888,77 @@ h1, h2, h3, p { margin: 0; }
     ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
   }
 
+  function certSerial(rec) {
+    const s = String(rec.id || "0").replace(/\D/g, "");
+    return "NO." + (s.slice(-4) || "0101").padStart(4, "0");
+  }
+  function drawSeal(ctx, cx, cy, r, color, bg, score) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    // Scalloped ring
+    ctx.beginPath();
+    const teeth = 16;
+    for (let i = 0; i < teeth * 2; i++) {
+      const ang = (i * Math.PI) / teeth;
+      const rad = i % 2 === 0 ? r : r - 6;
+      const px = Math.cos(ang) * rad, py = Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = color; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, r - 13, 0, Math.PI * 2);
+    ctx.lineWidth = 1.6; ctx.strokeStyle = color; ctx.stroke();
+    ctx.textAlign = "center"; ctx.fillStyle = color;
+    ctx.font = "800 12px 'Pretendard', sans-serif";
+    ctx.fillText("VERIFIED", 0, -10);
+    ctx.font = "800 22px 'Pretendard', sans-serif";
+    ctx.fillText(String(score), 0, 14);
+    ctx.font = "700 11px 'Pretendard', sans-serif";
+    ctx.fillText("OFFDAY", 0, 29);
+    ctx.restore();
+  }
+  function drawStar(ctx, cx, cy, r, color, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha ?? 1;
+    ctx.translate(cx, cy);
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      ctx.quadraticCurveTo(0, 0, Math.cos(a) * r, Math.sin(a) * r);
+      const b = a + Math.PI / 2;
+      ctx.quadraticCurveTo(0, 0, Math.cos(b) * r, Math.sin(b) * r);
+    }
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+  }
+  function drawFourStar(ctx, cx, cy, r, color, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha ?? 0.9;
+    ctx.translate(cx, cy);
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.quadraticCurveTo(0, 0, r, 0);
+    ctx.quadraticCurveTo(0, 0, 0, r);
+    ctx.quadraticCurveTo(0, 0, -r, 0);
+    ctx.quadraticCurveTo(0, 0, 0, -r);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+  }
+  function drawCorners(ctx, x0, y0, w, h, len, color, lw) {
+    ctx.save();
+    ctx.strokeStyle = color; ctx.lineWidth = lw || 3; ctx.lineCap = "round";
+    const x1 = x0 + w, y1 = y0 + h;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0 + len); ctx.lineTo(x0, y0); ctx.lineTo(x0 + len, y0);
+    ctx.moveTo(x1 - len, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + len);
+    ctx.moveTo(x0, y1 - len); ctx.lineTo(x0, y1); ctx.lineTo(x0 + len, y1);
+    ctx.moveTo(x1 - len, y1); ctx.lineTo(x1, y1); ctx.lineTo(x1, y1 - len);
+    ctx.stroke();
+    ctx.restore();
+  }
   function makeCertAsync(rec, tpl, photoUrl) {
     return new Promise((resolve) => {
       const renderCanvas = (imgObj) => {
@@ -893,110 +966,286 @@ h1, h2, h3, p { margin: 0; }
         c.width = 960; c.height = 680;
         const x = c.getContext("2d");
         const t = TIERS[rec.tier] || TIERS.normal;
-        const useTpl = (tpl === "photo" || tpl === "polaroid") && !imgObj ? "sky" : tpl;
+        const useTpl = (tpl === "photo" || tpl === "polaroid") && !imgObj ? "ticket" : tpl;
+        const sn = certSerial(rec);
+        const titleShort = String(rec.title || "").slice(0, 26);
 
         if (useTpl === "photo" && imgObj) {
           drawCover(x, imgObj, 0, 0, 960, 680);
           const g = x.createLinearGradient(0, 0, 0, 680);
-          g.addColorStop(0, "rgba(15,23,42,0.12)");
-          g.addColorStop(0.55, "rgba(15,23,42,0.42)");
+          g.addColorStop(0, "rgba(15,23,42,0.18)");
+          g.addColorStop(0.5, "rgba(15,23,42,0.30)");
           g.addColorStop(1, "rgba(15,23,42,0.88)");
           x.fillStyle = g; x.fillRect(0, 0, 960, 680);
-          x.strokeStyle = "rgba(255,255,255,0.65)"; x.lineWidth = 3;
-          x.strokeRect(28, 28, 904, 624);
-          x.fillStyle = t.color; x.beginPath(); x.roundRect(58, 56, 178, 42, 21); x.fill();
-          x.fillStyle = "#fff"; x.textAlign = "center"; x.font = "700 18px 'Pretendard', sans-serif";
-          x.fillText(`${t.name} · ${rec.score}점`, 147, 83);
+          drawCorners(x, 34, 34, 892, 612, 34, "rgba(255,255,255,0.82)", 3);
+          // Top pill
+          x.fillStyle = t.color; x.beginPath(); x.roundRect(62, 62, 186, 44, 22); x.fill();
+          x.fillStyle = "#fff"; x.textAlign = "center"; x.font = "800 18px 'Pretendard', sans-serif";
+          x.fillText(`OFFDAY · ${t.name}`, 155, 90);
+          // Frosted bottom panel
+          x.fillStyle = "rgba(15,23,42,0.52)";
+          x.beginPath(); x.roundRect(58, 456, 844, 166, 24); x.fill();
+          x.strokeStyle = "rgba(255,255,255,0.28)"; x.lineWidth = 1.5; x.stroke();
           x.textAlign = "left";
-          x.fillStyle = "#ffffff"; x.font = "800 44px 'Pretendard', sans-serif";
-          x.fillText(t.cert, 58, 505);
-          x.fillStyle = "rgba(255,255,255,0.92)"; x.font = "700 26px 'Pretendard', sans-serif";
-          x.fillText(rec.title.slice(0, 26), 58, 558);
-          x.fillStyle = "rgba(255,255,255,0.78)"; x.font = "600 19px 'Pretendard', sans-serif";
-          x.fillText(`${rec.name}  ·  ${rec.date}  ·  OFFDAY`, 58, 608);
+          x.fillStyle = "#ffffff"; x.font = "800 40px 'Pretendard', sans-serif";
+          x.fillText(t.cert, 90, 518);
+          x.fillStyle = "rgba(255,255,255,0.95)"; x.font = "700 24px 'Pretendard', sans-serif";
+          x.fillText(titleShort, 90, 562);
+          x.fillStyle = "rgba(255,255,255,0.75)"; x.font = "600 17px 'Pretendard', sans-serif";
+          x.fillText(`${rec.name}  ·  ${rec.date}  ·  ${sn}`, 90, 598);
+          drawSeal(x, 822, 538, 54, "#fde68a", "rgba(15,23,42,0.78)", rec.score);
         } else if (useTpl === "polaroid" && imgObj) {
-          x.fillStyle = "#f0f4fa"; x.fillRect(0, 0, 960, 680);
+          // Soft desk gradient with subtle dot grid
+          const bg = x.createLinearGradient(0, 0, 960, 680);
+          bg.addColorStop(0, "#dbeafe"); bg.addColorStop(0.5, "#f0f9ff"); bg.addColorStop(1, "#fce7f3");
+          x.fillStyle = bg; x.fillRect(0, 0, 960, 680);
+          x.fillStyle = "rgba(29,99,255,0.10)";
+          for (let px = 32; px < 960; px += 36) for (let py = 32; py < 680; py += 36) {
+            x.beginPath(); x.arc(px, py, 2.2, 0, Math.PI * 2); x.fill();
+          }
+          drawFourStar(x, 96, 128, 22, "#3b82f6", 0.55);
+          drawFourStar(x, 864, 520, 26, "#ec4899", 0.5);
+          drawFourStar(x, 854, 150, 14, "#f59e0b", 0.7);
+          // Tilted polaroid frame
+          x.save();
+          x.translate(480, 344);
+          x.rotate(-0.025);
           x.fillStyle = "#ffffff";
-          x.shadowColor = "rgba(27,36,50,0.14)"; x.shadowBlur = 24; x.shadowOffsetY = 10;
-          x.beginPath(); x.roundRect(140, 42, 680, 596, 18); x.fill();
+          x.shadowColor = "rgba(15,23,42,0.18)"; x.shadowBlur = 34; x.shadowOffsetY = 16;
+          x.beginPath(); x.roundRect(-340, -296, 680, 592, 18); x.fill();
           x.shadowColor = "transparent";
-          x.save(); x.beginPath(); x.roundRect(172, 74, 616, 410, 12); x.clip();
-          drawCover(x, imgObj, 172, 74, 616, 410);
+          // Washi tape
+          x.save();
+          x.translate(0, -296);
+          x.rotate(0.05);
+          x.fillStyle = "rgba(96,165,250,0.45)";
+          x.beginPath(); x.roundRect(-92, -20, 184, 38, 4); x.fill();
           x.restore();
+          // Photo area
+          x.save(); x.beginPath(); x.roundRect(-308, -264, 616, 404, 12); x.clip();
+          drawCover(x, imgObj, -308, -264, 616, 404);
+          x.restore();
+          // Caption
           x.textAlign = "left"; x.fillStyle = "#111827"; x.font = "800 28px 'Pretendard', sans-serif";
-          x.fillText(rec.title.slice(0, 24), 182, 540);
-          x.fillStyle = "#526074"; x.font = "600 19px 'Pretendard', sans-serif";
-          x.fillText(`${t.cert} · ${rec.name} · ${rec.score}점`, 182, 580);
-          x.textAlign = "right"; x.fillStyle = t.color; x.font = "700 18px 'Pretendard', sans-serif";
-          x.fillText(rec.date, 780, 580);
+          x.fillText(titleShort.slice(0, 22), -298, 198);
+          x.fillStyle = "#64748b"; x.font = "600 18px 'Pretendard', sans-serif";
+          x.fillText(`${t.cert} · ${rec.name} · ${rec.date}`, -298, 240);
+          drawSeal(x, 250, 212, 48, t.color, "#ffffff", rec.score);
+          x.restore();
+        } else if (useTpl === "ticket") {
+          // Fun boarding-pass / collectible ticket style
+          const bg = x.createLinearGradient(0, 0, 960, 680);
+          bg.addColorStop(0, "#eef2ff"); bg.addColorStop(1, "#e0f2fe");
+          x.fillStyle = bg; x.fillRect(0, 0, 960, 680);
+          drawFourStar(x, 82, 92, 18, "#60a5fa", 0.6);
+          drawFourStar(x, 892, 592, 22, "#818cf8", 0.5);
+          // Ticket body with shadow
+          x.save();
+          x.shadowColor = "rgba(15,23,42,0.14)"; x.shadowBlur = 32; x.shadowOffsetY = 14;
+          x.fillStyle = "#ffffff";
+          x.beginPath(); x.roundRect(58, 92, 844, 496, 30); x.fill();
+          x.restore();
+          // Left cobalt stub
+          x.save();
+          x.beginPath(); x.roundRect(58, 92, 250, 496, [30, 0, 0, 30]); x.clip();
+          const sg = x.createLinearGradient(58, 92, 308, 588);
+          sg.addColorStop(0, "#1d63ff"); sg.addColorStop(1, "#4f46e5");
+          x.fillStyle = sg; x.fillRect(58, 92, 250, 496);
+          x.fillStyle = "rgba(255,255,255,0.10)";
+          x.beginPath(); x.arc(90, 140, 120, 0, Math.PI * 2); x.fill();
+          x.beginPath(); x.arc(280, 560, 110, 0, Math.PI * 2); x.fill();
+          x.textAlign = "center";
+          x.fillStyle = "rgba(255,255,255,0.82)"; x.font = "700 15px 'Pretendard', sans-serif";
+          x.fillText("OFFDAY PASS", 183, 152);
+          x.fillStyle = "#ffffff"; x.font = "800 76px 'Pretendard', sans-serif";
+          x.fillText(String(rec.score), 183, 290);
+          x.fillStyle = "rgba(255,255,255,0.86)"; x.font = "700 18px 'Pretendard', sans-serif";
+          x.fillText("AI VERIFIED SCORE", 183, 326);
+          x.fillStyle = "rgba(255,255,255,0.22)"; x.beginPath(); x.roundRect(108, 372, 150, 42, 21); x.fill();
+          x.fillStyle = "#fff"; x.font = "800 18px 'Pretendard', sans-serif";
+          x.fillText(`+${rec.tokens || 1} TOKEN`, 183, 400);
+          x.fillStyle = "rgba(255,255,255,0.75)"; x.font = "700 15px 'Pretendard', sans-serif";
+          x.fillText(sn, 183, 520);
+          x.fillText(rec.date, 183, 548);
+          x.restore();
+          // Perforation cutouts & dashed line
+          x.fillStyle = "#e5edff";
+          x.beginPath(); x.arc(308, 92, 22, 0, Math.PI * 2); x.fill();
+          x.beginPath(); x.arc(308, 588, 22, 0, Math.PI * 2); x.fill();
+          x.strokeStyle = "#cbd5e1"; x.lineWidth = 2.5; x.setLineDash([8, 8]);
+          x.beginPath(); x.moveTo(308, 128); x.lineTo(308, 552); x.stroke();
+          x.setLineDash([]);
+          // Right content
+          x.textAlign = "left";
+          x.fillStyle = "#eef2ff"; x.beginPath(); x.roundRect(354, 138, 136, 36, 18); x.fill();
+          x.fillStyle = "#1d63ff"; x.textAlign = "center"; x.font = "800 15px 'Pretendard', sans-serif";
+          x.fillText(`${t.name} CLEAR`, 422, 162);
+          x.textAlign = "left";
+          x.fillStyle = "#0f172a"; x.font = "800 44px 'Pretendard', sans-serif";
+          x.fillText(t.cert, 354, 240);
+          x.fillStyle = "#64748b"; x.font = "600 20px 'Pretendard', sans-serif";
+          x.fillText(`${rec.name}님 · 오늘의 특별한 한 걸음`, 354, 286);
+          x.fillStyle = "#f8fafc"; x.beginPath(); x.roundRect(354, 326, 496, 108, 18); x.fill();
+          x.strokeStyle = "#e2e8f0"; x.lineWidth = 1.5; x.stroke();
+          x.fillStyle = "#1e293b"; x.font = "700 24px 'Pretendard', sans-serif";
+          x.fillText(titleShort, 384, 390);
+          // Decorative barcode
+          const bx0 = 354, by0 = 478;
+          const pat = [3,2,5,2,2,4,2,6,3,2,4,2,2,3,5,2,3,4,2,2,5,3,2,4,2,3,2,5,2,4,3,2,2,4,3,5,2,2,4,2,3,3,2,5];
+          let cx = bx0;
+          x.fillStyle = "#0f172a";
+          for (let i = 0; i < pat.length && cx < 660; i++) {
+            const w = pat[i];
+            if (i % 2 === 0) x.fillRect(cx, by0, w, 54);
+            cx += w + 2;
+          }
+          x.textAlign = "right"; x.fillStyle = "#94a3b8"; x.font = "700 14px 'Pretendard', sans-serif";
+          x.fillText(`ISSUED BY OFFDAY · ${sn}`, 850, 524);
+          drawSeal(x, 804, 412, 46, "#1d63ff", "#eff6ff", rec.score);
+        } else if (useTpl === "aurora") {
+          // Vibrant pop-sticker card
+          const g = x.createLinearGradient(0, 0, 960, 680);
+          g.addColorStop(0, "#4f46e5"); g.addColorStop(0.5, "#ec4899"); g.addColorStop(1, "#f59e0b");
+          x.fillStyle = g; x.fillRect(0, 0, 960, 680);
+          // Soft glowing orbs
+          x.fillStyle = "rgba(255,255,255,0.16)";
+          x.beginPath(); x.arc(140, 120, 170, 0, Math.PI * 2); x.fill();
+          x.beginPath(); x.arc(840, 560, 200, 0, Math.PI * 2); x.fill();
+          drawFourStar(x, 120, 560, 26, "#ffffff", 0.78);
+          drawFourStar(x, 850, 130, 28, "#fef08a", 0.9);
+          drawFourStar(x, 790, 210, 14, "#ffffff", 0.7);
+          drawFourStar(x, 165, 220, 14, "#fef08a", 0.7);
+          // Center sticker card
+          x.save();
+          x.translate(480, 340);
+          x.rotate(0.014);
+          x.shadowColor = "rgba(15,23,42,0.25)"; x.shadowBlur = 36; x.shadowOffsetY = 18;
+          x.fillStyle = "#ffffff"; x.beginPath(); x.roundRect(-360, -246, 720, 492, 34); x.fill();
+          x.shadowColor = "transparent";
+          // Floating pill sticker
+          x.fillStyle = "#111827"; x.beginPath(); x.roundRect(-124, -272, 248, 52, 26); x.fill();
+          x.textAlign = "center"; x.fillStyle = "#fde047"; x.font = "800 19px 'Pretendard', sans-serif";
+          x.fillText(`★ MISSION COMPLETE ★`, 0, -239);
+          x.fillStyle = "#111827"; x.font = "800 46px 'Pretendard', sans-serif";
+          x.fillText(t.cert, 0, -108);
+          x.fillStyle = "#64748b"; x.font = "600 22px 'Pretendard', sans-serif";
+          x.fillText(`${rec.name}님이 해낸 오늘의 반짝임`, 0, -56);
+          const pillG = x.createLinearGradient(-300, 0, 300, 110);
+          pillG.addColorStop(0, "#fdf2f8"); pillG.addColorStop(1, "#eff6ff");
+          x.fillStyle = pillG; x.beginPath(); x.roundRect(-300, -10, 600, 116, 24); x.fill();
+          x.fillStyle = "#1e1b4b"; x.font = "800 26px 'Pretendard', sans-serif";
+          x.fillText(titleShort, 0, 56);
+          x.fillStyle = "#64748b"; x.font = "700 19px 'Pretendard', sans-serif";
+          x.fillText(`${rec.date}  ·  ${t.name}  ·  +${rec.tokens || 1} TOKEN`, 0, 174);
+          drawSeal(x, 260, 148, 48, "#db2777", "#fdf2f8", rec.score);
+          x.restore();
         } else if (useTpl === "midnight") {
           const g = x.createLinearGradient(0, 0, 960, 680);
-          g.addColorStop(0, "#10172a"); g.addColorStop(1, "#1f2a44");
+          g.addColorStop(0, "#0b1120"); g.addColorStop(0.55, "#172554"); g.addColorStop(1, "#1e1b4b");
           x.fillStyle = g; x.fillRect(0, 0, 960, 680);
+          // Twinkling starfield
+          for (let i = 0; i < 36; i++) {
+            const sx = (i * 197 + 43) % 920 + 20;
+            const sy = (i * 131 + 29) % 640 + 20;
+            x.fillStyle = i % 3 === 0 ? "rgba(253,230,138,0.65)" : "rgba(255,255,255,0.4)";
+            x.beginPath(); x.arc(sx, sy, (i % 3 === 0 ? 2.4 : 1.4), 0, Math.PI * 2); x.fill();
+          }
+          drawFourStar(x, 128, 124, 20, "#fde68a", 0.8);
+          drawFourStar(x, 832, 134, 15, "#93c5fd", 0.7);
+          drawFourStar(x, 142, 540, 14, "#93c5fd", 0.6);
           x.strokeStyle = "#d9b46c"; x.lineWidth = 3; x.strokeRect(36, 36, 888, 608);
+          x.strokeStyle = "rgba(232,200,130,0.4)"; x.lineWidth = 1.5; x.strokeRect(50, 50, 860, 580);
+          drawCorners(x, 36, 36, 888, 608, 28, "#fde68a", 4);
           x.textAlign = "center";
-          x.fillStyle = "#e8c882"; x.font = "700 19px 'Pretendard', sans-serif";
-          x.fillText(`HARU QUEST · ${t.name} 단계`, 480, 148);
+          x.fillStyle = "#e8c882"; x.font = "800 18px 'Pretendard', sans-serif";
+          x.fillText(`OFFDAY  ·  ${t.name} EDITION  ·  ${sn}`, 480, 142);
           x.fillStyle = "#ffffff"; x.font = "800 48px 'Pretendard', sans-serif";
           x.fillText(t.cert, 480, 224);
           x.fillStyle = "rgba(255,255,255,0.82)"; x.font = "600 22px 'Pretendard', sans-serif";
-          x.fillText(`${rec.name}님이 오늘의 미션을 끝까지 해냈어요`, 480, 290);
-          x.fillStyle = "rgba(255,255,255,0.08)"; x.beginPath(); x.roundRect(120, 340, 720, 118, 22); x.fill();
+          x.fillText(`${rec.name}님이 오늘의 미션을 끝까지 해냈어요`, 480, 286);
+          x.fillStyle = "rgba(255,255,255,0.08)"; x.beginPath(); x.roundRect(120, 336, 720, 118, 22); x.fill();
+          x.strokeStyle = "rgba(232,200,130,0.45)"; x.lineWidth = 1.5; x.stroke();
           x.fillStyle = "#fff"; x.font = "700 27px 'Pretendard', sans-serif";
-          x.fillText(rec.title.slice(0, 26), 480, 410);
-          x.fillStyle = "#e8c882"; x.font = "600 20px 'Pretendard', sans-serif";
-          x.fillText(`${rec.date}   ·   ${rec.score}점`, 480, 535);
+          x.fillText(titleShort, 480, 405);
+          x.fillStyle = "#e8c882"; x.font = "700 20px 'Pretendard', sans-serif";
+          x.fillText(`${rec.date}   ·   +${rec.tokens || 1} TOKEN`, 480, 536);
+          drawSeal(x, 792, 526, 52, "#e8c882", "#0f172a", rec.score);
         } else if (useTpl === "gold") {
           const g = x.createLinearGradient(0, 0, 960, 680);
-          g.addColorStop(0, "#fffdf5"); g.addColorStop(1, "#fff2cf");
+          g.addColorStop(0, "#fffdf5"); g.addColorStop(0.5, "#fef9e7"); g.addColorStop(1, "#fdecc8");
           x.fillStyle = g; x.fillRect(0, 0, 960, 680);
+          // Subtle sunburst rays
+          x.save();
+          x.translate(480, 210);
+          for (let i = 0; i < 12; i++) {
+            x.rotate(Math.PI / 6);
+            x.fillStyle = "rgba(217,119,6,0.045)";
+            x.beginPath(); x.moveTo(0, 0); x.lineTo(-34, -520); x.lineTo(34, -520); x.closePath(); x.fill();
+          }
+          x.restore();
           x.strokeStyle = "#c98b16"; x.lineWidth = 5; x.strokeRect(32, 32, 896, 616);
-          x.strokeStyle = "#e6b85c"; x.lineWidth = 2; x.strokeRect(46, 46, 868, 588);
+          x.strokeStyle = "#e6b85c"; x.lineWidth = 2; x.strokeRect(48, 48, 864, 584);
+          drawFourStar(x, 108, 108, 18, "#d97706", 0.65);
+          drawFourStar(x, 852, 108, 18, "#d97706", 0.65);
           x.textAlign = "center";
-          x.fillStyle = "#b0750a"; x.font = "700 20px 'Pretendard', sans-serif";
-          x.fillText(`골드 에디션 · ${t.name}`, 480, 148);
+          x.fillStyle = "#b0750a"; x.font = "800 18px 'Pretendard', sans-serif";
+          x.fillText(`GOLD EDITION  ·  ${t.name}  ·  ${sn}`, 480, 142);
           x.fillStyle = "#3a2909"; x.font = "800 48px 'Pretendard', sans-serif";
           x.fillText(t.cert, 480, 224);
           x.fillStyle = "#6e531e"; x.font = "600 22px 'Pretendard', sans-serif";
-          x.fillText(`${rec.name}님의 빛나는 하루를 기념합니다`, 480, 290);
-          x.fillStyle = "#ffffff"; x.beginPath(); x.roundRect(120, 340, 720, 118, 22); x.fill();
+          x.fillText(`${rec.name}님의 빛나는 하루를 기념합니다`, 480, 286);
+          x.fillStyle = "rgba(255,255,255,0.92)"; x.beginPath(); x.roundRect(120, 336, 720, 118, 22); x.fill();
+          x.strokeStyle = "#e6b85c"; x.lineWidth = 1.8; x.stroke();
           x.fillStyle = "#3a2909"; x.font = "700 27px 'Pretendard', sans-serif";
-          x.fillText(rec.title.slice(0, 26), 480, 410);
-          x.fillStyle = "#8a6823"; x.font = "600 20px 'Pretendard', sans-serif";
-          x.fillText(`${rec.date}   ·   ${rec.score}점`, 480, 535);
+          x.fillText(titleShort, 480, 405);
+          x.fillStyle = "#8a6823"; x.font = "700 20px 'Pretendard', sans-serif";
+          x.fillText(`${rec.date}   ·   +${rec.tokens || 1} TOKEN`, 480, 536);
+          drawSeal(x, 792, 526, 54, "#b0750a", "#fffdf5", rec.score);
         } else if (useTpl === "sky") {
           const g = x.createLinearGradient(0, 0, 960, 680);
-          g.addColorStop(0, "#eef5ff"); g.addColorStop(1, "#e5faf5");
+          g.addColorStop(0, "#dbeafe"); g.addColorStop(0.5, "#e0f2fe"); g.addColorStop(1, "#d1fae5");
           x.fillStyle = g; x.fillRect(0, 0, 960, 680);
-          x.fillStyle = "#ffffff"; x.beginPath(); x.roundRect(54, 54, 852, 572, 32); x.fill();
+          x.fillStyle = "rgba(59,130,246,0.16)"; x.beginPath(); x.arc(120, 110, 180, 0, Math.PI * 2); x.fill();
+          x.fillStyle = "rgba(16,185,129,0.16)"; x.beginPath(); x.arc(850, 580, 210, 0, Math.PI * 2); x.fill();
+          x.save();
+          x.shadowColor = "rgba(15,23,42,0.08)"; x.shadowBlur = 30; x.shadowOffsetY = 12;
+          x.fillStyle = "rgba(255,255,255,0.96)"; x.beginPath(); x.roundRect(54, 54, 852, 572, 34); x.fill();
+          x.restore();
+          drawFourStar(x, 126, 128, 18, "#3b82f6", 0.55);
+          drawFourStar(x, 836, 134, 22, "#10b981", 0.55);
           x.textAlign = "center";
-          x.fillStyle = t.color; x.font = "700 20px 'Pretendard', sans-serif";
-          x.fillText(`OFFDAY · ${t.name} 단계`, 480, 152);
-          x.fillStyle = "#111827"; x.font = "800 46px 'Pretendard', sans-serif";
-          x.fillText(t.cert, 480, 224);
-          x.fillStyle = "#526074"; x.font = "600 22px 'Pretendard', sans-serif";
-          x.fillText(`${rec.name}님이 오늘의 미션을 해냈어요`, 480, 288);
-          x.fillStyle = "#f1f5fc"; x.beginPath(); x.roundRect(120, 338, 720, 118, 22); x.fill();
-          x.fillStyle = "#1b2432"; x.font = "700 27px 'Pretendard', sans-serif";
-          x.fillText(rec.title.slice(0, 26), 480, 408);
-          x.fillStyle = "#8391a6"; x.font = "600 20px 'Pretendard', sans-serif";
-          x.fillText(`${rec.date}   ·   ${rec.score}점`, 480, 535);
+          x.fillStyle = t.color; x.font = "800 18px 'Pretendard', sans-serif";
+          x.fillText(`OFFDAY  ·  ${t.name} CLEAR  ·  ${sn}`, 480, 146);
+          x.fillStyle = "#0f172a"; x.font = "800 46px 'Pretendard', sans-serif";
+          x.fillText(t.cert, 480, 222);
+          x.fillStyle = "#475569"; x.font = "600 22px 'Pretendard', sans-serif";
+          x.fillText(`${rec.name}님이 오늘의 미션을 해냈어요`, 480, 282);
+          x.fillStyle = "#f1f5fe"; x.beginPath(); x.roundRect(120, 334, 720, 118, 22); x.fill();
+          x.strokeStyle = "#dbeafe"; x.lineWidth = 1.5; x.stroke();
+          x.fillStyle = "#1e293b"; x.font = "700 27px 'Pretendard', sans-serif";
+          x.fillText(titleShort, 480, 403);
+          x.fillStyle = "#64748b"; x.font = "700 20px 'Pretendard', sans-serif";
+          x.fillText(`${rec.date}   ·   +${rec.tokens || 1} TOKEN`, 480, 536);
+          drawSeal(x, 788, 526, 52, t.color, "#ffffff", rec.score);
         } else {
+          // Editorial magazine clean card
           x.fillStyle = "#ffffff"; x.fillRect(0, 0, 960, 680);
-          x.fillStyle = t.color; x.fillRect(0, 0, 960, 20);
-          x.strokeStyle = t.color; x.lineWidth = 4; x.strokeRect(32, 48, 896, 592);
-          x.textAlign = "center";
-          x.fillStyle = t.color; x.font = "700 20px 'Pretendard', sans-serif";
-          x.fillText(`OFFDAY · ${t.name} 단계`, 480, 148);
-          x.fillStyle = "#111827"; x.font = "800 46px 'Pretendard', sans-serif";
-          x.fillText(t.cert, 480, 224);
-          x.fillStyle = "#526074"; x.font = "600 22px 'Pretendard', sans-serif";
-          x.fillText(`${rec.name}님이 오늘의 미션을 끝까지 해냈어요`, 480, 288);
-          x.fillStyle = "#f1f5fc"; x.beginPath(); x.roundRect(120, 338, 720, 118, 22); x.fill();
-          x.fillStyle = "#1b2432"; x.font = "700 27px 'Pretendard', sans-serif";
-          x.fillText(rec.title.slice(0, 26), 480, 408);
-          x.fillStyle = "#8391a6"; x.font = "600 20px 'Pretendard', sans-serif";
-          x.fillText(`${rec.date}   ·   ${rec.score}점`, 480, 535);
+          x.fillStyle = t.color; x.fillRect(0, 0, 960, 22);
+          x.strokeStyle = "#e2e8f0"; x.lineWidth = 2; x.strokeRect(36, 52, 888, 588);
+          drawCorners(x, 36, 52, 888, 588, 26, t.color, 4);
+          x.textAlign = "left";
+          x.fillStyle = t.color; x.font = "800 18px 'Pretendard', sans-serif";
+          x.fillText(`OFFDAY ARCHIVE  ·  ${sn}`, 88, 134);
+          x.fillStyle = "#0f172a"; x.font = "800 50px 'Pretendard', sans-serif";
+          x.fillText(t.cert, 88, 218);
+          x.fillStyle = "#64748b"; x.font = "600 22px 'Pretendard', sans-serif";
+          x.fillText(`${rec.name}님이 오늘의 미션을 끝까지 해냈어요`, 88, 276);
+          x.fillStyle = "#f8fafc"; x.beginPath(); x.roundRect(88, 326, 784, 122, 20); x.fill();
+          x.fillStyle = "#111827"; x.font = "700 28px 'Pretendard', sans-serif";
+          x.fillText(titleShort, 124, 398);
+          x.fillStyle = "#64748b"; x.font = "700 19px 'Pretendard', sans-serif";
+          x.fillText(`${rec.date}   ·   ${t.name} 단계   ·   +${rec.tokens || 1} TOKEN`, 88, 540);
+          drawSeal(x, 800, 534, 54, t.color, "#f8fafc", rec.score);
         }
         resolve(c.toDataURL("image/png"));
       };
@@ -1399,12 +1648,12 @@ h1, h2, h3, p { margin: 0; }
           ${st.tokens >= 4 ? `<button class="btn btn-pink" style="margin-bottom:10px;min-height:46px;font-size:14.5px;" id="craftNow">토큰 4개로 나만의 뱃지 만들기</button>` : ""}
 
           <div class="label" style="margin:6px 0 6px;">수료증 사진 (선택)</div>
-          <div style="display:flex;gap:8px;margin-bottom:12px;">
-            <label class="btn btn-soft" style="flex:1;min-height:44px;font-size:13.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--blue);background:var(--blue-soft);">
+          <div style="display:grid;grid-template-columns:${hasCertPhoto ? "1fr 1fr" : "1fr"};gap:8px;margin-bottom:12px;">
+            <label class="btn btn-soft" style="width:100%;min-height:44px;padding:0 12px;font-size:13.5px;white-space:nowrap;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--blue);background:var(--blue-soft);">
               <input type="file" id="certPhotoIn" accept="image/*" style="display:none;" />
-              ${hasCertPhoto ? "다른 사진으로 바꾸기" : "수료증에 사진 넣기"}
+              ${hasCertPhoto ? "다른 사진 바꾸기" : "수료증에 사진 넣기"}
             </label>
-            ${hasCertPhoto ? `<button type="button" class="btn btn-soft" style="min-height:44px;padding:0 16px;font-size:13.5px;color:var(--ink-2);" id="certPhotoRm">사진 빼기</button>` : ""}
+            ${hasCertPhoto ? `<button type="button" class="btn btn-soft" style="width:100%;min-height:44px;padding:0 12px;font-size:13.5px;white-space:nowrap;color:var(--ink-2);" id="certPhotoRm">사진 빼기</button>` : ""}
           </div>
 
           <div class="label" style="margin:6px 0 4px;">수료증 디자인 고르기</div>
@@ -1412,7 +1661,7 @@ h1, h2, h3, p { margin: 0; }
             ${tpls.map(tp => `<button class="tpl-b ${st.certTpl===tp.id?"on":""}" data-tp="${tp.id}">${tp.name}</button>`).join("")}
           </div>
 
-          <img class="cert-img" id="certPreview" src="${st.certUrl}" alt="수료증" />
+          <img class="cert-img" id="certPreview" src="${st.certUrl}" alt="수료증" style="box-shadow:0 14px 32px rgba(15,23,42,0.12);border-radius:18px;animation:badgePop 0.45s cubic-bezier(0.22,1,0.36,1);" />
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;">
             <a class="btn btn-soft" download="offday-cert.png" href="${st.certUrl}" id="dlCert">사진 저장</a>
@@ -1669,7 +1918,7 @@ h1, h2, h3, p { margin: 0; }
       const newly = addBadges(rec, isVideo);
       // Always issue a certificate once AI passes! Photo is optional and editable on the cert screen.
       st.certPhotoUrl = st.upDataUrl || null;
-      st.certTpl = st.certPhotoUrl ? "photo" : "sky";
+      st.certTpl = st.certPhotoUrl ? "photo" : "ticket";
       st.certUrl = await makeCertAsync(rec, st.certTpl, st.certPhotoUrl);
       st.result = rec;
       st.loading = false;
