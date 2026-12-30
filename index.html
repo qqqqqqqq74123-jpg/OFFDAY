@@ -34,7 +34,7 @@
 
 html, body {
   margin: 0; padding: 0;
-  background: radial-gradient(circle at top right, rgba(29,99,255,0.06), transparent 45%), var(--bg);
+  background: #f5f6f8;
   color: var(--ink);
   font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -126,42 +126,69 @@ h1, h2, h3, p { margin: 0; }
   box-shadow: 0 3px 10px rgba(15,23,42,0.09), 0 1px 2px rgba(15,23,42,0.04);
 }
 
-/* Hero Mission Card */
+/* Mission Card — clean, airy, high-contrast */
 .hero-card {
-  position: relative; overflow: hidden;
-  background: linear-gradient(155deg, #0f172a 0%, #172554 58%, #1d4ed8 100%);
-  color: #ffffff; border: none; border-radius: 26px; padding: 22px 20px 20px;
-  box-shadow: 0 18px 40px rgba(29, 78, 216, 0.24), 0 4px 12px rgba(15, 23, 42, 0.14);
-  animation: fadeUp 0.28s cubic-bezier(0.22,1,0.36,1);
+  position: relative;
+  background: #ffffff;
+  color: var(--ink);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 26px;
+  padding: 20px 20px 18px;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  animation: fadeUp 0.24s cubic-bezier(0.22,1,0.36,1);
 }
-.hero-card::before {
-  content: ""; position: absolute; top: -60px; right: -50px; width: 200px; height: 200px;
-  border-radius: 50%; background: radial-gradient(circle, rgba(96,165,250,0.38), transparent 70%);
-  pointer-events: none;
+.hero-card .m-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
 }
-.hero-card .m-title { color: #ffffff; font-size: 23px; line-height: 1.36; letter-spacing: -0.025em; }
-.hero-card .m-desc { color: rgba(255,255,255,0.78); font-size: 14.5px; }
-.hero-card .chip { background: rgba(255,255,255,0.16); color: #ffffff; backdrop-filter: blur(8px); }
-.hero-card .timer-strip {
-  background: rgba(255,255,255,0.12); color: #ffffff; border: 1px solid rgba(255,255,255,0.14);
+.hero-card .m-meta-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 10px; border-radius: 999px;
+  background: #f3f4f6; color: #374151;
+  font-size: 12px; font-weight: 700; white-space: nowrap;
 }
-.hero-card .timer-strip button { background: #ffffff; color: #172554; }
-.hero-card .reward-line {
-  background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.12);
+.hero-card .m-tok-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 5px 10px; border-radius: 999px;
+  background: #eef4ff; color: #1d63ff;
+  font-size: 12px; font-weight: 800; white-space: nowrap;
 }
-.hero-card .reward-line strong { color: #ffffff; }
-.hero-card .reward-line span { color: rgba(255,255,255,0.72); }
+.hero-card .m-title {
+  color: #111827; font-size: 22px; font-weight: 800;
+  line-height: 1.36; letter-spacing: -0.025em; margin-top: 14px;
+}
+.hero-card .m-desc {
+  color: #64748b; font-size: 14px; line-height: 1.55; margin-top: 6px;
+}
+.hero-card .m-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 14px; padding: 10px 12px; border-radius: 14px;
+  background: #f6f7f9; border: 1px solid rgba(15, 23, 42, 0.05);
+}
+.hero-card .m-bar-left {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  font-size: 13.5px; font-weight: 700; color: #1f2937;
+}
+.hero-card .m-bar-sub {
+  font-size: 12px; color: #6b7280; font-weight: 500;
+}
+.hero-card .m-bar button {
+  padding: 6px 13px; border-radius: 999px;
+  background: #111827; color: #ffffff;
+  font-size: 12.5px; font-weight: 700; white-space: nowrap;
+}
 .hero-card .btn-main {
-  background: #ffffff; color: #0f172a; box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+  background: #111827; color: #ffffff;
+  box-shadow: 0 6px 16px rgba(17, 24, 39, 0.16);
 }
 .hero-card .btn-soft {
-  background: rgba(255,255,255,0.14); color: #ffffff; border: 1px solid rgba(255,255,255,0.18);
+  background: #f3f4f6; color: #374151;
+  border: 1px solid rgba(15, 23, 42, 0.05);
 }
-.hero-card .label { color: rgba(255,255,255,0.85); }
+.hero-card .label { color: #374151; }
 .hero-card .textarea {
-  background: rgba(255,255,255,0.12) !important; color: #ffffff; border-color: rgba(255,255,255,0.2);
+  background: #f6f7f9 !important; color: #111827; border-color: rgba(15, 23, 42, 0.08);
 }
-.hero-card .textarea::placeholder { color: rgba(255,255,255,0.55); }
+.hero-card .textarea::placeholder { color: #9ca3af; }
 
 /* Chips */
 .chip-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
@@ -496,7 +523,7 @@ h1, h2, h3, p { margin: 0; }
 <div class="wrap">
   <header class="top">
     <div style="display:flex;align-items:center;gap:10px;">
-      <div style="width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#1d63ff,#0ea5e9);display:grid;place-items:center;box-shadow:0 6px 16px rgba(29,99,255,0.28);flex-shrink:0;">
+      <div style="width:36px;height:36px;border-radius:12px;background:#111827;display:grid;place-items:center;box-shadow:0 4px 12px rgba(17,24,39,0.16);flex-shrink:0;">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="#fff" stroke="none"/></svg>
       </div>
       <div>
@@ -1591,35 +1618,34 @@ h1, h2, h3, p { margin: 0; }
 
       ${st.mode === "pick" ? `
         <div class="hero-card">
-          <div class="chip-row" style="position:relative;">
-            <span class="chip ${m.tier}">${t.name}</span>
-            ${m.source === "surprise" ? `<span class="chip secret">행운 뽑기</span>` : ""}
-            <span class="chip gray">${catName(m.cat)} · ${esc(m.time || "20분")}</span>
+          <div class="m-top">
+            <div class="chip-row">
+              <span class="chip ${m.tier}">${t.name}</span>
+              ${m.source === "surprise" ? `<span class="chip secret">행운 뽑기</span>` : ""}
+              <span class="m-meta-pill">${catName(m.cat)} · ${esc(m.time || "20분")}</span>
+            </div>
+            <span class="m-tok-pill">토큰 +${t.tokens}</span>
           </div>
-          <h1 class="m-title" style="position:relative;">${esc(m.title)}</h1>
-          <p class="m-desc" style="position:relative;">${esc(m.desc)}</p>
 
-          <div class="timer-strip" style="position:relative;">
-            <span id="tmText">${st.timerLeft ? fmtTime(st.timerLeft) : `집중 타이머 · ${m.mins || 15}분`}</span>
+          <h1 class="m-title">${esc(m.title)}</h1>
+          <p class="m-desc">${esc(m.desc)}</p>
+
+          <div class="m-bar">
+            <div class="m-bar-left">
+              <span id="tmText">${st.timerLeft ? fmtTime(st.timerLeft) : `타이머 ${m.mins || 15}분`}</span>
+              <span class="m-bar-sub">· ${t.cert}</span>
+            </div>
             <button id="tmBtn">${st.timerOn ? "멈추기" : (st.timerLeft ? "계속" : "시작")}</button>
           </div>
 
-          <div class="reward-line" style="position:relative;">
-            ${iconSVG(m.tier, shape, 42)}
-            <div>
-              <strong>${t.cert} · 토큰 +${t.tokens}개</strong>
-              <span>토큰 4개를 모으면 나만의 특별 뱃지를 만들 수 있어요</span>
-            </div>
-          </div>
-
           ${isWriteMission(m) ? `
-            <div style="margin-top:14px;position:relative;">
+            <div style="margin-top:14px;">
               <label class="label" for="inlineWrite" style="margin:0 0 6px;">여기서 바로 적기</label>
-              <textarea id="inlineWrite" class="textarea" style="min-height:92px;" placeholder="떠오르는 내용을 편하게 적어 보세요. 인증 화면에도 그대로 이어져요.">${esc(st.note || "")}</textarea>
+              <textarea id="inlineWrite" class="textarea" style="min-height:88px;" placeholder="떠오르는 내용을 편하게 적어 보세요. 인증 화면에도 그대로 이어져요.">${esc(st.note || "")}</textarea>
             </div>
           ` : ""}
 
-          <div class="btn-row" style="position:relative;">
+          <div class="btn-row">
             <button class="btn btn-main" id="goVer">인증하러 가기</button>
             <button class="btn btn-soft" id="newM">다른 미션</button>
           </div>
@@ -2380,17 +2406,17 @@ h1, h2, h3, p { margin: 0; }
           const tot = Math.max(1, (g1.xp || 0) + (g2.xp || 0));
           const p1 = Math.max(12, Math.min(88, Math.round(((g1.xp || 0) / tot) * 100)));
           return `
-            <div class="card" style="padding:16px 18px;margin-bottom:12px;background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;">
-              <div style="font-size:11.5px;font-weight:700;opacity:0.8;letter-spacing:0.04em;">이번 주 그룹 대결</div>
+            <div class="card" style="padding:16px 18px;margin-bottom:12px;background:#ffffff;border:1px solid rgba(15,23,42,0.08);color:#111827;">
+              <div style="font-size:11.5px;font-weight:700;color:#6b7280;letter-spacing:0.03em;">이번 주 그룹 대결</div>
               <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;">
-                <div><b style="font-size:15.5px;">${esc(g1.name)}</b><div style="font-size:12px;opacity:0.82;">${g1.xp} pt</div></div>
-                <span style="font-size:12px;font-weight:800;opacity:0.75;">VS</span>
-                <div style="text-align:right;"><b style="font-size:15.5px;">${esc(g2.name)}</b><div style="font-size:12px;opacity:0.82;">${g2.xp} pt</div></div>
+                <div><b style="font-size:15.5px;color:#111827;">${esc(g1.name)}</b><div style="font-size:12px;color:#1d63ff;font-weight:700;">${g1.xp} pt</div></div>
+                <span style="font-size:11.5px;font-weight:800;color:#9ca3af;">VS</span>
+                <div style="text-align:right;"><b style="font-size:15.5px;color:#111827;">${esc(g2.name)}</b><div style="font-size:12px;color:#64748b;font-weight:700;">${g2.xp} pt</div></div>
               </div>
-              <div style="height:10px;border-radius:999px;background:rgba(255,255,255,0.22);overflow:hidden;margin-top:10px;">
-                <div style="height:100%;width:${p1}%;background:#60a5fa;border-radius:999px;"></div>
+              <div style="height:8px;border-radius:999px;background:#eef1f5;overflow:hidden;margin-top:10px;">
+                <div style="height:100%;width:${p1}%;background:#111827;border-radius:999px;"></div>
               </div>
-              <div style="font-size:12px;opacity:0.88;margin-top:7px;">현재 <b>${esc(g1.name)}</b> ${p1}% 리드 중! 단체 미션으로 뒤집어 보세요.</div>
+              <div style="font-size:12px;color:#64748b;margin-top:8px;">현재 <b style="color:#111827;">${esc(g1.name)}</b> ${p1}% 리드 중</div>
             </div>
           `;
         })() : ""}
@@ -3301,7 +3327,7 @@ h1, h2, h3, p { margin: 0; }
     if (!bgm.audio) {
       const a = document.createElement("audio");
       a.loop = true;
-      a.preload = "metadata";
+      a.preload = "none";
       a.setAttribute("playsinline", "");
       a.addEventListener("play", () => { bgm.playing = true; updateBgmBtn(); });
       a.addEventListener("pause", () => { bgm.playing = false; updateBgmBtn(); });

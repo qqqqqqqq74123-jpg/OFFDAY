@@ -1,3 +1,4 @@
+import gzip
 import hashlib
 import json
 import os
@@ -15,7 +16,7 @@ app = Flask(__name__)
 _RATE_BUCKETS = {}
 _PG_TLS = threading.local()
 _SNAP_CACHE = {}  # key -> (ts, payload)
-_SNAP_TTL = 15.0
+_SNAP_TTL = 60.0
 SESSION_TTL = 60 * 60 * 24 * 30  # 30 days
 
 
@@ -49,6 +50,27 @@ def _security_headers(resp):
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["X-Frame-Options"] = "DENY"
     resp.headers["Referrer-Policy"] = "no-referrer"
+    # Long cache for static audio files so repeat opens are instant
+    if request.path.endswith(".mp3"):
+        resp.headers["Cache-Control"] = "public, max-age=86400"
+    # Gzip compress HTML/JSON/text responses >= 512 bytes (cuts index.html ~4x)
+    accept = request.headers.get("Accept-Encoding", "")
+    if (
+        "gzip" in accept
+        and resp.status_code == 200
+        and not resp.direct_passthrough
+        and "Content-Encoding" not in resp.headers
+        and resp.mimetype in ("text/html", "application/json", "text/css", "application/javascript", "text/plain")
+    ):
+        data = resp.get_data()
+        if len(data) >= 512:
+            compressed = gzip.compress(data, compresslevel=6)
+            resp.set_data(compressed)
+            resp.headers["Content-Encoding"] = "gzip"
+            resp.headers["Content-Length"] = str(len(compressed))
+            vary = resp.headers.get("Vary", "")
+            if "Accept-Encoding" not in vary:
+                resp.headers["Vary"] = f"{vary}, Accept-Encoding".strip(", ")
     return resp
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
