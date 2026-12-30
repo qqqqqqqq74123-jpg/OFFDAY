@@ -472,10 +472,15 @@ h1, h2, h3, p { margin: 0; }
     { id: "m3", cat: "music", tier: "hard",     time: "40분", mins: 40, title: "20초 오프닝 멘트 녹음하기", desc: "방송이나 음성 일기처럼 짧은 인트로를 만들어 보세요." },
     { id: "p1", cat: "photo", tier: "easy",     time: "10분", mins: 10, title: "예쁜 빛이 드는 사진 3장 찍기", desc: "창문 빛이나 스탠드 아래에서 평소와 다르게 담아 보세요." },
     { id: "p2", cat: "photo", tier: "normal",   time: "25분", mins: 25, title: "오늘 하루를 15초 영상으로 남기기", desc: "짧은 장면 4~5개만 이어 붙여 기록해 보세요." },
+    { id: "p3", cat: "photo", tier: "normal",   time: "20분", mins: 20, title: "사진 10장으로 오늘 하루 기록하기", desc: "소소한 장면 10장을 모아 한 번에 올려 보세요." },
     { id: "f1", cat: "cafe", tier: "easy",      time: "10분", mins: 10, title: "집에 있는 재료로 음료 한 잔 만들기", desc: "차, 우유, 커피, 과일청을 섞어 나만의 한 잔을 만들어 보세요." },
     { id: "f2", cat: "cafe", tier: "hard",      time: "40분", mins: 40, title: "직접 차린 한 끼 예쁘게 담기", desc: "간단한 요리라도 접시에 정성스럽게 담아 찍어 보세요." },
     { id: "s1", cat: "study", tier: "easy",     time: "15분", mins: 15, title: "책이나 글 15분 읽고 3줄 메모", desc: "기억에 남는 문장이나 생각만 짧게 적어 보세요." },
     { id: "s2", cat: "study", tier: "legend",   time: "60분", mins: 60, title: "잘 아는 주제를 1분으로 설명하기", desc: "친구에게 알려 주듯 쉽게 설명하는 영상을 남겨 보세요." },
+    { id: "s3", cat: "study", tier: "easy",     time: "20분", mins: 20, title: "영어 단어 20개 외우기", desc: "소리 내어 읽고 예문 하나씩 떠올리며 외워 보세요." },
+    { id: "s4", cat: "study", tier: "normal",   time: "40분", mins: 40, title: "국어 지문 1편 읽고 핵심 정리하기", desc: "문단별 중심 내용을 한 줄씩 적어 보세요." },
+    { id: "s5", cat: "study", tier: "hard",     time: "60분", mins: 60, title: "수학 문제 1시간 집중 공부하기", desc: "틀린 문제는 풀이 과정을 다시 한 번 적어 보세요." },
+    { id: "s6", cat: "study", tier: "normal",   time: "30분", mins: 30, title: "과학·사회 오늘 배운 단원 복습하기", desc: "중요한 용어와 이유를 짝지어 정리해 보세요." },
     { id: "h1", cat: "social", tier: "easy",    time: "5분",  mins: 5,  title: "고마운 사람에게 짧은 안부 보내기", desc: "떠오르는 가족이나 친구에게 한마디 전해 보세요." },
     { id: "h2", cat: "social", tier: "normal",  time: "20분", mins: 20, title: "가족·친구와 15분 게임이나 대화", desc: "잠깐 폰을 내려놓고 같이 웃는 시간을 가져 보세요." },
     { id: "r1", cat: "room", tier: "easy",      time: "10분", mins: 10, title: "책상 위 한 칸만 10분 정리하기", desc: "전부 다 말고 눈앞에 보이는 작은 구역만 정리해 보세요." },
@@ -588,6 +593,7 @@ h1, h2, h3, p { margin: 0; }
     upUrl: null,
     upDataUrl: null,
     upMeta: null,
+    upFiles: [],
     note: "",
     loading: false,
     result: null,
@@ -666,7 +672,134 @@ h1, h2, h3, p { margin: 0; }
   }
   function isWriteMission(m) {
     if (!m || !m.title) return false;
-    return /쓰기|메모|적기|적어|문장|3줄|안부|설명|편지|일기|다짐|글쓰/.test(m.title + " " + (m.desc || ""));
+    return /쓰기|메모|적기|적어|문장|3줄|안부|설명|편지|일기|다짐|글쓰|정리/.test(m.title + " " + (m.desc || ""));
+  }
+  function isStudyMission(m) {
+    if (!m) return false;
+    return m.cat === "study" || /공부|단어|영어|국어|수학|과학|사회|복습|지문/.test(m.title || "");
+  }
+  function requiredPhotos(m) {
+    const match = (m && m.title || "").match(/(\d+)\s*장/);
+    return match ? Math.max(1, Math.min(20, Number(match[1]))) : 1;
+  }
+
+  const QUIZ_BANK = {
+    eng: {
+      easy: [
+        { q: "‘promise’의 뜻으로 알맞은 것은?", a: ["약속", "질문", "여행", "선물"], ans: 0, exp: "promise는 ‘약속하다 / 약속’이라는 뜻이에요." },
+        { q: "‘patient’의 뜻이 아닌 것은?", a: ["참을성 있는", "환자", "게으른", "인내심 있는"], ans: 2, exp: "patient는 형용사로 ‘참을성 있는’, 명사로 ‘환자’예요." }
+      ],
+      normal: [
+        { q: "빈칸에 알맞은 것은? I look forward to ___ you.", a: ["meet", "meeting", "met", "meets"], ans: 1, exp: "look forward to 뒤에는 동명사(~ing)가 와요." },
+        { q: "‘although’와 뜻이 가장 가까운 접속사는?", a: ["because", "even though", "unless", "until"], ans: 1, exp: "although / even though는 모두 ‘비록 ~일지라도’예요." }
+      ],
+      hard: [
+        { q: "수동태 문장으로 올바른 것은?", a: ["The cake made by him.", "The cake was made by him.", "The cake is making by him.", "The cake were made by him."], ans: 1, exp: "단수 주어 + was + 과거분사(made) 형태예요." }
+      ]
+    },
+    kor: {
+      easy: [
+        { q: "‘낮말은 새가 듣고 밤말은 쥐가 듣는다’와 가장 가까운 뜻은?", a: ["말조심을 해야 한다", "일찍 일어나야 한다", "친구를 믿어야 한다", "노력이 중요하다"], ans: 0, exp: "언제 어디서나 말이 새어 나갈 수 있으니 말조심하라는 뜻이에요." }
+      ],
+      normal: [
+        { q: "글에서 ‘중심 문장’을 찾을 때 가장 좋은 방법은?", a: ["가장 짧은 문장 고르기", "문단 전체를 아우르는 핵심 내용 찾기", "첫 글자만 읽기", "숫자가 든 문장 고르기"], ans: 1, exp: "뒷받침 문장들을 묶어 주는 가장 핵심적인 문장이 중심 문장입니다." }
+      ],
+      hard: [
+        { q: "실제 의미와 반대로 표현해 강조하는 수사법은?", a: ["직유법", "의인법", "반어법", "대구법"], ans: 2, exp: "반어법은 겉의 말과 속뜻을 반대로 표현해 인상을 강하게 남겨요." }
+      ]
+    },
+    math: {
+      easy: [
+        { q: "3x + 5 = 20 일 때, x의 값은?", a: ["3", "4", "5", "6"], ans: 2, exp: "3x = 15 이므로 양변을 3으로 나누면 x = 5예요." }
+      ],
+      normal: [
+        { q: "삼각형의 세 내각의 합은?", a: ["90°", "120°", "180°", "360°"], ans: 2, exp: "모든 삼각형의 내각의 합은 항상 180°입니다." }
+      ],
+      hard: [
+        { q: "두 수 -7과 4 사이의 거리(차의 절댓값)는?", a: ["3", "7", "11", "12"], ans: 2, exp: "|4 - (-7)| = |11| = 11이에요." }
+      ]
+    },
+    sci: {
+      easy: [
+        { q: "식물이 빛을 받아 양분을 만드는 과정은?", a: ["증산 작용", "광합성", "호흡 작용", "소화 작용"], ans: 1, exp: "엽록체에서 빛에너지를 이용해 양분을 만드는 것이 광합성이에요." }
+      ],
+      normal: [
+        { q: "속력을 구하는 공식으로 알맞은 것은?", a: ["거리 × 시간", "거리 ÷ 시간", "시간 ÷ 거리", "거리 + 시간"], ans: 1, exp: "속력 = 이동 거리 ÷ 걸린 시간입니다." }
+      ],
+      hard: [
+        { q: "지구의 자전 때문에 매일 나타나는 현상은?", a: ["계절 변화", "낮과 밤의 반복", "일식", "월식"], ans: 1, exp: "지구가 하루에 한 바퀴 자전하면서 낮과 밤이 생겨요." }
+      ]
+    }
+  };
+
+  function openStudyQuizModal() {
+    let grade = "중1-2", subj = "eng", diff = "normal";
+    const drawSetup = () => {
+      openModal(`
+        <div class="modal-top"><strong style="font-size:18px;">공부 확인 퀴즈 (+3 토큰)</strong><button class="x-btn" id="xm">×</button></div>
+        <label class="label" for="qzGrade">학년·학기</label>
+        <select id="qzGrade" class="select">
+          ${["초등 고학년","중1-1","중1-2","중2-1","중2-2","중3-1","중3-2","고등 기초"].map(g => `<option ${g===grade?"selected":""}>${g}</option>`).join("")}
+        </select>
+        <label class="label">과목</label>
+        <div class="pick-wrap">
+          <button class="pick ${subj==="eng"?"on":""}" data-qs="eng">영어</button>
+          <button class="pick ${subj==="kor"?"on":""}" data-qs="kor">국어</button>
+          <button class="pick ${subj==="math"?"on":""}" data-qs="math">수학</button>
+          <button class="pick ${subj==="sci"?"on":""}" data-qs="sci">과학·사회</button>
+        </div>
+        <label class="label">난이도</label>
+        <div class="pick-wrap">
+          <button class="pick ${diff==="easy"?"on":""}" data-qd="easy">쉬움</button>
+          <button class="pick ${diff==="normal"?"on":""}" data-qd="normal">보통</button>
+          <button class="pick ${diff==="hard"?"on":""}" data-qd="hard">어려움</button>
+        </div>
+        <label class="label" for="qzScope">공부한 범위 (선택)</label>
+        <input id="qzScope" class="input" maxlength="60" placeholder="예: 3단원 단어, 일차방정식" />
+        <button class="btn btn-main" style="margin-top:16px;" id="qzStart">문제 풀기</button>
+      `);
+      document.getElementById("xm").addEventListener("click", closeModal);
+      document.querySelectorAll("[data-qs]").forEach(b => b.addEventListener("click", () => { subj = b.dataset.qs; drawSetup(); }));
+      document.querySelectorAll("[data-qd]").forEach(b => b.addEventListener("click", () => { diff = b.dataset.qd; drawSetup(); }));
+      document.getElementById("qzStart").addEventListener("click", () => {
+        grade = document.getElementById("qzGrade").value;
+        const scope = document.getElementById("qzScope").value.trim();
+        const pool = (QUIZ_BANK[subj] && QUIZ_BANK[subj][diff]) || QUIZ_BANK.eng.normal;
+        const item = pool[Math.floor(Math.random() * pool.length)];
+        drawQuestion(item, grade, scope);
+      });
+    };
+    const drawQuestion = (item, gr, scope) => {
+      openModal(`
+        <div class="modal-top"><strong style="font-size:17px;">${esc(gr)}${scope ? ` · ${esc(scope)}` : ""}</strong><button class="x-btn" id="xm">×</button></div>
+        <p style="font-size:16px;font-weight:700;line-height:1.5;margin:12px 0 14px;">${esc(item.q)}</p>
+        <div style="display:grid;gap:8px;">
+          ${item.a.map((opt, idx) => `<button class="btn btn-soft" style="justify-content:flex-start;min-height:46px;font-size:14.5px;" data-qa="${idx}">${idx+1}. ${esc(opt)}</button>`).join("")}
+        </div>
+      `);
+      document.getElementById("xm").addEventListener("click", closeModal);
+      document.querySelectorAll("[data-qa]").forEach(b => b.addEventListener("click", () => {
+        const picked = Number(b.dataset.qa);
+        const ok = picked === item.ans;
+        if (ok) {
+          st.tokens += 3;
+          localStorage.setItem(K.tokens, String(st.tokens));
+          toast("정답! 토큰 +3개 받았어요!");
+        }
+        openModal(`
+          <div class="modal-top"><strong style="font-size:18px;">${ok ? "정답! (+3 토큰)" : "아쉬워요!"}</strong><button class="x-btn" id="xm">×</button></div>
+          <p style="font-size:14.5px;color:var(--ink-2);line-height:1.6;margin:10px 0 16px;">${esc(item.exp)}</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button class="btn btn-soft" id="qzAgain">한 문제 더</button>
+            <button class="btn btn-main" id="qzDone">확인</button>
+          </div>
+        `);
+        document.getElementById("xm").addEventListener("click", () => { closeModal(); render(); });
+        document.getElementById("qzDone").addEventListener("click", () => { closeModal(); render(); });
+        document.getElementById("qzAgain").addEventListener("click", () => drawSetup());
+      }));
+    };
+    drawSetup();
   }
 
   function pickMission(profile, excludeId) {
@@ -1077,6 +1210,7 @@ h1, h2, h3, p { margin: 0; }
             <button class="btn btn-main" style="min-height:46px;font-size:14px;background:var(--ink);box-shadow:none;" id="luckyBtn">행운의 미션 뽑기</button>
             <button class="btn btn-soft" style="min-height:46px;font-size:14px;" id="editOb">관심사 바꾸기</button>
           </div>
+          <button class="btn btn-soft" style="margin-top:9px;min-height:44px;font-size:14px;color:var(--blue);background:var(--blue-soft);" id="studyQuizBtn">${isStudyMission(m) ? "방금 공부한 내용 퀴즈 풀기 (+3 토큰)" : "공부 퀴즈 풀고 토큰 +3개 받기"}</button>
         </div>
       ` : `
         <div class="card">
@@ -1124,6 +1258,8 @@ h1, h2, h3, p { margin: 0; }
         toast("행운의 미션이 나왔어요!");
         render();
       });
+      const sq = document.getElementById("studyQuizBtn");
+      if (sq) sq.addEventListener("click", openStudyQuizModal);
       document.getElementById("editOb").addEventListener("click", () => {
         st.obName = st.profile.name; st.obCats = st.profile.cats; st.obTime = st.profile.time;
         st.profile = null; render();
@@ -1188,48 +1324,103 @@ h1, h2, h3, p { margin: 0; }
       if (cn) cn.addEventListener("click", () => openConfirmCraftModal(st.upDataUrl || null));
       document.getElementById("shareBtn").addEventListener("click", () => openShare(r));
       document.getElementById("doneNext").addEventListener("click", () => {
-        st.result = null; st.upUrl = null; st.upDataUrl = null; st.upMeta = null; st.note = "";
+        st.result = null; st.upUrl = null; st.upDataUrl = null; st.upMeta = null; st.upFiles = []; st.note = "";
         st.mission = pickMission(st.profile, m.id); wj(K.mission, st.mission);
         setTab("today");
       });
       return;
     }
 
+    const needN = requiredPhotos(m);
+    const files = st.upFiles || [];
     root.innerHTML = `
       <div class="card">
-        <span class="chip ${m.tier}">${t.name}</span>
+        <div class="chip-row"><span class="chip ${m.tier}">${t.name}</span>${needN > 1 ? `<span class="chip normal">사진 ${files.length}/${needN}장</span>` : ""}</div>
         <h2 class="m-title" style="font-size:20px;margin-top:10px;">${esc(m.title)}</h2>
 
         <label class="upload-box">
-          <input type="file" id="fIn" accept="image/*,video/*" />
-          <strong style="font-size:16px;color:var(--blue);">${st.upUrl ? "다른 파일로 바꾸기" : "사진이나 영상 올리기"}</strong>
-          <span style="font-size:13px;color:var(--ink-2);">사진을 올리면 그 사진으로 포토 수료증을 만들어 드려요</span>
+          <input type="file" id="fIn" accept="image/*,video/*" ${needN > 1 ? "multiple" : ""} />
+          <strong style="font-size:16px;color:var(--blue);">${needN > 1 ? `사진 ${needN}장 올리기 (${files.length}/${needN})` : (st.upUrl ? "다른 파일로 바꾸기" : "사진이나 영상 올리기")}</strong>
+          <span style="font-size:13px;color:var(--ink-2);">${needN > 1 ? "한 번에 여러 장 고르거나 계속 추가할 수 있어요" : "사진을 올리면 그 사진으로 포토 수료증을 만들어 드려요"}</span>
         </label>
 
-        ${st.upUrl ? `
+        ${needN > 1 && files.length ? `
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px;">
+            ${files.map((it, idx) => `
+              <div style="position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1/1;background:var(--soft);">
+                ${it.isVideo ? `<video src="${it.url}" style="width:100%;height:100%;object-fit:cover;"></video>` : `<img src="${it.dataUrl||it.url}" style="width:100%;height:100%;object-fit:cover;" alt="사진 ${idx+1}" />`}
+                <button type="button" data-rmf="${idx}" style="position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:rgba(17,24,39,0.72);color:#fff;font-size:12px;line-height:1;">×</button>
+              </div>
+            `).join("")}
+          </div>
+        ` : (st.upUrl ? `
           <div class="preview">
             ${st.upMeta.isVideo ? `<video src="${st.upUrl}" controls playsinline></video>` : `<img src="${st.upUrl}" alt="미리보기" />`}
             <div class="preview-info"><span>${esc(st.upMeta.name)}</span><span>${esc(st.upMeta.size)}</span></div>
           </div>
+        ` : "")}
+
+        ${isStudyMission(m) ? `
+          <button class="btn btn-soft" style="margin-top:12px;min-height:44px;font-size:14px;color:var(--blue);background:var(--blue-soft);" id="verQuizBtn">공부 확인 퀴즈 풀기 (+3 토큰)</button>
         ` : ""}
 
         <label class="label" for="noteIn">한 줄 소감 (길게 쓰면 시크릿 뱃지!)</label>
         <textarea id="noteIn" class="textarea" placeholder="해 보니까 어땠나요?">${esc(st.note)}</textarea>
 
-        <button class="btn btn-main" style="margin-top:14px;" id="goCheck" ${st.upUrl?"":"disabled"}>수료증 받기</button>
-        <div class="hint-box">올린 사진·영상과 한 줄 소감을 바탕으로 완료 수료증과 뱃지를 발급해 드려요.</div>
+        <button class="btn btn-main" style="margin-top:14px;" id="goCheck" ${(needN > 1 ? files.length >= 1 : !!st.upUrl)?"":"disabled"}>수료증 받기</button>
+        <div class="hint-box">올린 ${needN > 1 ? `사진(${files.length}장)` : "사진·영상"}과 한 줄 소감을 바탕으로 완료 수료증과 뱃지를 발급해 드려요.</div>
       </div>
     `;
 
+    const vq = document.getElementById("verQuizBtn");
+    if (vq) vq.addEventListener("click", openStudyQuizModal);
+    root.querySelectorAll("[data-rmf]").forEach(b => b.addEventListener("click", () => {
+      const idx = Number(b.dataset.rmf);
+      st.upFiles.splice(idx, 1);
+      if (st.upFiles.length) {
+        const first = st.upFiles[0];
+        st.upUrl = first.url; st.upDataUrl = first.dataUrl || null; st.upMeta = first.meta;
+      } else {
+        st.upUrl = null; st.upDataUrl = null; st.upMeta = null;
+      }
+      render();
+    }));
     document.getElementById("fIn").addEventListener("change", (e) => {
-      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const list = Array.from(e.target.files || []);
+      if (!list.length) return;
+      if (needN > 1) {
+        const room = Math.max(1, needN - st.upFiles.length);
+        const take = list.slice(0, room);
+        let pending = take.length;
+        take.forEach(f => {
+          const u = URL.createObjectURL(f);
+          const isVideo = f.type.startsWith("video/");
+          const meta = { name: f.name, isVideo, size: (f.size/(1024*1024)).toFixed(1) + "MB" };
+          if (!isVideo) {
+            const rd = new FileReader();
+            rd.onload = () => {
+              st.upFiles.push({ url: u, dataUrl: rd.result, isVideo: false, meta });
+              if (!st.upUrl) { st.upUrl = u; st.upDataUrl = rd.result; st.upMeta = meta; st.certTpl = "photo"; }
+              pending -= 1; if (pending === 0) render();
+            };
+            rd.readAsDataURL(f);
+          } else {
+            st.upFiles.push({ url: u, dataUrl: null, isVideo: true, meta });
+            if (!st.upUrl) { st.upUrl = u; st.upDataUrl = null; st.upMeta = meta; }
+            pending -= 1; if (pending === 0) render();
+          }
+        });
+        return;
+      }
+      const f = list[0];
       if (st.upUrl) URL.revokeObjectURL(st.upUrl);
       st.upUrl = URL.createObjectURL(f);
       const isVideo = f.type.startsWith("video/");
       st.upMeta = { name: f.name, isVideo, size: (f.size/(1024*1024)).toFixed(1) + "MB" };
+      st.upFiles = [{ url: st.upUrl, dataUrl: null, isVideo, meta: st.upMeta }];
       if (!isVideo) {
         const rd = new FileReader();
-        rd.onload = () => { st.upDataUrl = rd.result; st.certTpl = "photo"; render(); };
+        rd.onload = () => { st.upDataUrl = rd.result; st.upFiles[0].dataUrl = rd.result; st.certTpl = "photo"; render(); };
         rd.readAsDataURL(f);
       } else {
         st.upDataUrl = null; st.certTpl = "sky"; render();
