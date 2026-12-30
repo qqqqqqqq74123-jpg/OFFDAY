@@ -1545,6 +1545,11 @@ h1, h2, h3, p { margin: 0; }
       st.certUrl = await makeCertAsync(rec, st.certTpl, st.upDataUrl);
       st.result = wantsCert ? rec : null;
       st.loading = false;
+      // Rotate immediately to a fresh new mission after completing one
+      markMissionSeen(m.id);
+      st.mission = pickMission(st.profile, m.id);
+      wj(K.mission, st.mission);
+      st.upUrl = null; st.upDataUrl = null; st.upMeta = null; st.upFiles = []; st.note = "";
       pushLeader();
       render();
       if (newly.length) {
