@@ -11,6 +11,17 @@ app = Flask(__name__)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("DATA_DIR", ".")
 DB_PATH = os.path.join(DATA_DIR, "haru_quest.db")
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+USE_PG = bool(DATABASE_URL and DATABASE_URL.startswith(("postgres://", "postgresql://")))
+
+if USE_PG:
+    import psycopg2
+    import psycopg2.extras
+    PG_INTEGRITY = psycopg2.IntegrityError
+else:
+    PG_INTEGRITY = sqlite3.IntegrityError
+
+_DB_INIT_DONE = False
 
 
 @app.get("/")
@@ -40,7 +51,49 @@ def check_safety(text: str):
     return None
 
 
+class _PGConn:
+    def __init__(self, dsn):
+        if dsn.startswith("postgres://"):
+            dsn = "postgresql://" + dsn[len("postgres://"):]
+        self._conn = psycopg2.connect(dsn, connect_timeout=10)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        if exc_type:
+            self._conn.rollback()
+        self._conn.close()
+
+    def _tr(self, sql):
+        s = sql.replace("?", "%s")
+        if "INSERT OR IGNORE" in s:
+            s = s.replace("INSERT OR IGNORE", "INSERT") + " ON CONFLICT DO NOTHING"
+        s = s.replace("MAX(0,", "GREATEST(0,")
+        s = s.replace("MAX(leaders.xp,", "GREATEST(leaders.xp,")
+        s = s.replace("MIN(goal,", "LEAST(goal,")
+        return s
+
+    def execute(self, sql, params=()):
+        cur = self._conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cur.execute(self._tr(sql), params)
+        return cur
+
+    def executescript(self, script):
+        cur = self._conn.cursor()
+        for stmt in script.split(";"):
+            stmt = stmt.strip()
+            if stmt:
+                cur.execute(stmt)
+        cur.close()
+
+    def commit(self):
+        self._conn.commit()
+
+
 def get_conn():
+    if USE_PG:
+        return _PGConn(DATABASE_URL)
     os.makedirs(DATA_DIR, exist_ok=True)
     conn = sqlite3.connect(DB_PATH, timeout=5)
     conn.row_factory = sqlite3.Row
@@ -48,6 +101,9 @@ def get_conn():
 
 
 def init_db():
+    global _DB_INIT_DONE
+    if _DB_INIT_DONE:
+        return
     with get_conn() as conn:
         conn.executescript(
             """
@@ -145,6 +201,7 @@ def init_db():
         conn.execute("DELETE FROM comments WHERE id LIKE 'c_seed_%' OR post_id LIKE 'seed_%'")
         conn.execute("DELETE FROM leaders WHERE user_id LIKE 'seed_%'")
         conn.commit()
+    _DB_INIT_DONE = True
 
 
 def hidden_ids(conn, target_type):
@@ -314,7 +371,7 @@ def auth_register():
                 (tok, uid, now),
             )
             conn.commit()
-    except sqlite3.IntegrityError:
+    except (sqlite3.IntegrityError, PG_INTEGRITY):
         return jsonify({"ok": False, "error": "이미 사용 중인 아이디예요."}), 409
     return jsonify({"ok": True, "token": tok, "user": {"userId": uid, "username": username, "displayName": display_name}})
 
@@ -365,6 +422,12 @@ def auth_logout():
             conn.execute("DELETE FROM sessions WHERE token=?", (tok,))
             conn.commit()
     return jsonify({"ok": True})
+
+
+@app.get("/api/health")
+def health():
+    init_db()
+    return jsonify({"ok": True, "db": "postgres" if USE_PG else "sqlite"})
 
 
 @app.get("/api/load")
