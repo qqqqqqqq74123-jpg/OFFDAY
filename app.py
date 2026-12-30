@@ -75,6 +75,16 @@ _DB_INIT_DONE = False
 def serve_index():
     return send_from_directory(BASE_DIR, "index.html")
 
+
+@app.get("/bgm-piano.mp3")
+def serve_bgm_piano():
+    return send_from_directory(BASE_DIR, "bgm-piano.mp3", mimetype="audio/mpeg")
+
+
+@app.get("/bgm-rain.mp3")
+def serve_bgm_rain():
+    return send_from_directory(BASE_DIR, "bgm-rain.mp3", mimetype="audio/mpeg")
+
 BLOCKED_WORDS = (
     "씨발", "시발", "씨팔", "시팔", "씨바", "시바", "병신", "ㅂㅅ", "ㅅㅂ", "ㅆㅂ", "ㅆㅃ",
     "존나", "ㅈㄴ", "존맛탱" if False else "졸라", "개새", "개색", "새끼", "ㅅㄲ", "미친놈", "미친년",

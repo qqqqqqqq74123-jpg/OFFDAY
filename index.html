@@ -115,13 +115,53 @@ h1, h2, h3, p { margin: 0; }
 
 /* Segmented */
 .tabs-2 {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
-  background: var(--soft); padding: 5px; border-radius: 16px; margin-bottom: 14px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+  background: rgba(15, 23, 42, 0.055); padding: 4px; border-radius: 16px; margin-bottom: 14px;
 }
 .tab-b {
-  min-height: 44px; border-radius: 12px; font-size: 15px; font-weight: 700; color: var(--ink-2);
+  min-height: 44px; border-radius: 12px; font-size: 14.5px; font-weight: 700; color: var(--ink-2);
 }
-.tab-b.on { background: var(--surface); color: var(--blue); box-shadow: 0 2px 8px rgba(27,36,50,0.06); }
+.tab-b.on {
+  background: var(--surface); color: var(--ink);
+  box-shadow: 0 3px 10px rgba(15,23,42,0.09), 0 1px 2px rgba(15,23,42,0.04);
+}
+
+/* Hero Mission Card */
+.hero-card {
+  position: relative; overflow: hidden;
+  background: linear-gradient(155deg, #0f172a 0%, #172554 58%, #1d4ed8 100%);
+  color: #ffffff; border: none; border-radius: 26px; padding: 22px 20px 20px;
+  box-shadow: 0 18px 40px rgba(29, 78, 216, 0.24), 0 4px 12px rgba(15, 23, 42, 0.14);
+  animation: fadeUp 0.28s cubic-bezier(0.22,1,0.36,1);
+}
+.hero-card::before {
+  content: ""; position: absolute; top: -60px; right: -50px; width: 200px; height: 200px;
+  border-radius: 50%; background: radial-gradient(circle, rgba(96,165,250,0.38), transparent 70%);
+  pointer-events: none;
+}
+.hero-card .m-title { color: #ffffff; font-size: 23px; line-height: 1.36; letter-spacing: -0.025em; }
+.hero-card .m-desc { color: rgba(255,255,255,0.78); font-size: 14.5px; }
+.hero-card .chip { background: rgba(255,255,255,0.16); color: #ffffff; backdrop-filter: blur(8px); }
+.hero-card .timer-strip {
+  background: rgba(255,255,255,0.12); color: #ffffff; border: 1px solid rgba(255,255,255,0.14);
+}
+.hero-card .timer-strip button { background: #ffffff; color: #172554; }
+.hero-card .reward-line {
+  background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.12);
+}
+.hero-card .reward-line strong { color: #ffffff; }
+.hero-card .reward-line span { color: rgba(255,255,255,0.72); }
+.hero-card .btn-main {
+  background: #ffffff; color: #0f172a; box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+}
+.hero-card .btn-soft {
+  background: rgba(255,255,255,0.14); color: #ffffff; border: 1px solid rgba(255,255,255,0.18);
+}
+.hero-card .label { color: rgba(255,255,255,0.85); }
+.hero-card .textarea {
+  background: rgba(255,255,255,0.12) !important; color: #ffffff; border-color: rgba(255,255,255,0.2);
+}
+.hero-card .textarea::placeholder { color: rgba(255,255,255,0.55); }
 
 /* Chips */
 .chip-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
@@ -455,9 +495,14 @@ h1, h2, h3, p { margin: 0; }
 
 <div class="wrap">
   <header class="top">
-    <div>
-      <div class="title">OFFDAY</div>
-      <div class="sub" id="subText">오늘 하루에 작은 변화 하나</div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#1d63ff,#0ea5e9);display:grid;place-items:center;box-shadow:0 6px 16px rgba(29,99,255,0.28);flex-shrink:0;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="#fff" stroke="none"/></svg>
+      </div>
+      <div>
+        <div class="title">OFFDAY</div>
+        <div class="sub" id="subText">오늘 하루에 작은 변화 하나</div>
+      </div>
     </div>
     <div style="display:flex;align-items:center;gap:7px;">
       <button type="button" class="bgm-btn" id="bgmBtn" aria-label="배경 음악">
@@ -1545,21 +1590,21 @@ h1, h2, h3, p { margin: 0; }
       </div>
 
       ${st.mode === "pick" ? `
-        <div class="card">
-          <div class="chip-row">
+        <div class="hero-card">
+          <div class="chip-row" style="position:relative;">
             <span class="chip ${m.tier}">${t.name}</span>
             ${m.source === "surprise" ? `<span class="chip secret">행운 뽑기</span>` : ""}
             <span class="chip gray">${catName(m.cat)} · ${esc(m.time || "20분")}</span>
           </div>
-          <h1 class="m-title">${esc(m.title)}</h1>
-          <p class="m-desc">${esc(m.desc)}</p>
+          <h1 class="m-title" style="position:relative;">${esc(m.title)}</h1>
+          <p class="m-desc" style="position:relative;">${esc(m.desc)}</p>
 
-          <div class="timer-strip">
+          <div class="timer-strip" style="position:relative;">
             <span id="tmText">${st.timerLeft ? fmtTime(st.timerLeft) : `집중 타이머 · ${m.mins || 15}분`}</span>
             <button id="tmBtn">${st.timerOn ? "멈추기" : (st.timerLeft ? "계속" : "시작")}</button>
           </div>
 
-          <div class="reward-line">
+          <div class="reward-line" style="position:relative;">
             ${iconSVG(m.tier, shape, 42)}
             <div>
               <strong>${t.cert} · 토큰 +${t.tokens}개</strong>
@@ -1568,13 +1613,13 @@ h1, h2, h3, p { margin: 0; }
           </div>
 
           ${isWriteMission(m) ? `
-            <div style="margin-top:14px;">
+            <div style="margin-top:14px;position:relative;">
               <label class="label" for="inlineWrite" style="margin:0 0 6px;">여기서 바로 적기</label>
-              <textarea id="inlineWrite" class="textarea" style="min-height:92px;background:var(--soft);" placeholder="떠오르는 내용을 편하게 적어 보세요. 인증 화면에도 그대로 이어져요.">${esc(st.note || "")}</textarea>
+              <textarea id="inlineWrite" class="textarea" style="min-height:92px;" placeholder="떠오르는 내용을 편하게 적어 보세요. 인증 화면에도 그대로 이어져요.">${esc(st.note || "")}</textarea>
             </div>
           ` : ""}
 
-          <div class="btn-row">
+          <div class="btn-row" style="position:relative;">
             <button class="btn btn-main" id="goVer">인증하러 가기</button>
             <button class="btn btn-soft" id="newM">다른 미션</button>
           </div>
@@ -3234,21 +3279,16 @@ h1, h2, h3, p { margin: 0; }
     });
   }
 
-  // === Cozy Ambient BGM Engine (pure Web Audio, zero external files) ===
+  // === Real MP3 Ambient BGM Engine (works smoothly on iPhone, Android, Web) ===
   const BGM_MOODS = [
-    { id: "piano",    name: "포근한 피아노", desc: "따뜻한 코드와 잔잔한 선율" },
-    { id: "rain",     name: "잔잔한 빗소리", desc: "차분한 빗소리와 은은한 화음" },
-    { id: "musicbox", name: "밤하늘 오르골", desc: "포근하고 맑은 종소리" }
+    { id: "piano", name: "포근한 피아노", desc: "따뜻한 로파이 피아노와 포근한 선율", src: "bgm-piano.mp3" },
+    { id: "rain",  name: "빗소리 & 오르골", desc: "잔잔한 빗소리와 맑은 종소리", src: "bgm-rain.mp3" }
   ];
   const bgm = {
-    ctx: null,
-    master: null,
-    timer: null,
-    noiseNode: null,
+    audio: null,
     playing: false,
-    mood: localStorage.getItem("dq_bgm_mood") || "piano",
-    vol: Math.max(0.05, Math.min(1, Number(localStorage.getItem("dq_bgm_vol") || "0.45"))),
-    step: 0
+    mood: (localStorage.getItem("dq_bgm_mood") === "rain") ? "rain" : "piano",
+    vol: Math.max(0.05, Math.min(1, Number(localStorage.getItem("dq_bgm_vol") || "0.55")))
   };
   function updateBgmBtn() {
     const btn = document.getElementById("bgmBtn");
@@ -3257,136 +3297,42 @@ h1, h2, h3, p { margin: 0; }
     btn.classList.toggle("on", bgm.playing);
     lbl.textContent = bgm.playing ? "재생 중" : "음악";
   }
-  function ensureAudioCtx() {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    if (!bgm.ctx) {
-      bgm.ctx = new AC();
-      bgm.master = bgm.ctx.createGain();
-      bgm.master.gain.value = 0.0001;
-      bgm.master.connect(bgm.ctx.destination);
+  function getAudioEl() {
+    if (!bgm.audio) {
+      const a = document.createElement("audio");
+      a.loop = true;
+      a.preload = "metadata";
+      a.setAttribute("playsinline", "");
+      a.addEventListener("play", () => { bgm.playing = true; updateBgmBtn(); });
+      a.addEventListener("pause", () => { bgm.playing = false; updateBgmBtn(); });
+      a.addEventListener("error", () => { bgm.playing = false; updateBgmBtn(); toast("음원을 불러오지 못했어요. 잠시 후 다시 눌러 주세요."); });
+      bgm.audio = a;
     }
-    if (bgm.ctx.state === "suspended") {
-      try { bgm.ctx.resume(); } catch (_) {}
-    }
-    return bgm.ctx;
-  }
-  function playPadChord(freqs, dur, gainPeak, cutoff) {
-    const ctx = bgm.ctx; if (!ctx || !bgm.master) return;
-    const now = ctx.currentTime;
-    const lp = ctx.createBiquadFilter();
-    lp.type = "lowpass"; lp.frequency.value = cutoff || 620; lp.Q.value = 0.7;
-    const env = ctx.createGain();
-    env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(gainPeak, now + Math.min(1.4, dur * 0.35));
-    env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-    lp.connect(env); env.connect(bgm.master);
-    freqs.forEach((f, idx) => {
-      const o = ctx.createOscillator();
-      o.type = idx % 2 === 0 ? "sine" : "triangle";
-      o.frequency.value = f;
-      o.detune.value = (idx - 1) * 3.5;
-      const g = ctx.createGain();
-      g.gain.value = 1 / freqs.length;
-      o.connect(g); g.connect(lp);
-      o.start(now); o.stop(now + dur + 0.15);
-    });
-  }
-  function playSoftNote(freq, startOffset, dur, vol, type) {
-    const ctx = bgm.ctx; if (!ctx || !bgm.master) return;
-    const now = ctx.currentTime + startOffset;
-    const lp = ctx.createBiquadFilter();
-    lp.type = "lowpass"; lp.frequency.value = type === "musicbox" ? 2600 : 1200;
-    const env = ctx.createGain();
-    env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(vol, now + 0.045);
-    env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-    const o = ctx.createOscillator();
-    o.type = "sine";
-    o.frequency.value = freq;
-    o.connect(lp); lp.connect(env); env.connect(bgm.master);
-    o.start(now); o.stop(now + dur + 0.08);
-  }
-  function stopNoise() {
-    if (bgm.noiseNode) {
-      try { bgm.noiseNode.stop(); } catch (_) {}
-      try { bgm.noiseNode.disconnect(); } catch (_) {}
-      bgm.noiseNode = null;
-    }
-  }
-  function startRainNoise() {
-    stopNoise();
-    const ctx = bgm.ctx; if (!ctx || !bgm.master) return;
-    const len = ctx.sampleRate * 3;
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < len; i++) {
-      const w = Math.random() * 2 - 1;
-      last = (last + 0.025 * w) / 1.025;
-      data[i] = last * 2.4;
-    }
-    const src = ctx.createBufferSource();
-    src.buffer = buf; src.loop = true;
-    const lp = ctx.createBiquadFilter();
-    lp.type = "lowpass"; lp.frequency.value = 680;
-    const hp = ctx.createBiquadFilter();
-    hp.type = "highpass"; hp.frequency.value = 140;
-    const g = ctx.createGain();
-    g.gain.value = 0.28;
-    src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(bgm.master);
-    src.start();
-    bgm.noiseNode = src;
-  }
-  function tickBgm() {
-    if (!bgm.playing || !bgm.ctx) return;
-    // Warm Major-7th / Add9 progression: Cmaj7 - Am7 - Fmaj7 - G6
-    const prog = [
-      [261.63, 329.63, 392.00, 493.88],
-      [220.00, 261.63, 329.63, 392.00],
-      [174.61, 220.00, 261.63, 329.63],
-      [196.00, 246.94, 293.66, 329.63]
-    ];
-    const chord = prog[bgm.step % prog.length];
-    bgm.step += 1;
-    if (bgm.mood === "piano") {
-      playPadChord(chord.map(f => f * 0.5), 4.6, 0.20, 560);
-      const arp = [chord[0], chord[2], chord[1], chord[3], chord[2]];
-      arp.forEach((f, i) => playSoftNote(f, i * 0.72 + (i === 4 ? 0.1 : 0), 2.1, 0.11, "piano"));
-    } else if (bgm.mood === "rain") {
-      playPadChord(chord.map(f => f * 0.5), 5.0, 0.13, 460);
-      playSoftNote(chord[2], 0.9, 2.4, 0.06, "piano");
-      playSoftNote(chord[3], 2.5, 2.4, 0.055, "piano");
-    } else {
-      playPadChord(chord.map(f => f * 0.5), 4.8, 0.10, 440);
-      const bell = [chord[0]*2, chord[2]*2, chord[3]*2, chord[1]*2];
-      bell.forEach((f, i) => playSoftNote(f, i * 0.95 + 0.15, 2.3, 0.055, "musicbox"));
-    }
+    return bgm.audio;
   }
   function startBgm() {
-    const ctx = ensureAudioCtx();
-    if (!ctx) { toast("이 기기에서는 배경 음악을 지원하지 않아요."); return; }
-    if (bgm.timer) { clearInterval(bgm.timer); bgm.timer = null; }
-    stopNoise();
+    const cur = BGM_MOODS.find(x => x.id === bgm.mood) || BGM_MOODS[0];
+    const a = getAudioEl();
+    if (!a.getAttribute("src") || a.getAttribute("src") !== cur.src) {
+      a.setAttribute("src", cur.src);
+      a.load();
+    }
+    a.volume = bgm.vol;
+    const p = a.play();
     bgm.playing = true;
-    const now = ctx.currentTime;
-    bgm.master.gain.cancelScheduledValues(now);
-    bgm.master.gain.setValueAtTime(Math.max(0.0001, bgm.master.gain.value), now);
-    bgm.master.gain.linearRampToValueAtTime(bgm.vol * 0.55, now + 0.6);
-    if (bgm.mood === "rain") startRainNoise();
-    tickBgm();
-    bgm.timer = setInterval(tickBgm, 4200);
     updateBgmBtn();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => {
+        bgm.playing = false;
+        updateBgmBtn();
+        toast("음량 모드를 확인하고 한 번 더 눌러 주세요!");
+      });
+    }
   }
   function stopBgm() {
     bgm.playing = false;
-    if (bgm.timer) { clearInterval(bgm.timer); bgm.timer = null; }
-    stopNoise();
-    if (bgm.ctx && bgm.master) {
-      const now = bgm.ctx.currentTime;
-      bgm.master.gain.cancelScheduledValues(now);
-      bgm.master.gain.setValueAtTime(Math.max(0.0001, bgm.master.gain.value), now);
-      bgm.master.gain.linearRampToValueAtTime(0.0001, now + 0.35);
+    if (bgm.audio) {
+      try { bgm.audio.pause(); } catch (_) {}
     }
     updateBgmBtn();
   }
@@ -3394,10 +3340,10 @@ h1, h2, h3, p { margin: 0; }
     const draw = () => {
       openModal(`
         <div class="modal-top"><strong style="font-size:18px;">편안한 배경 음악</strong><button class="x-btn" id="xm">×</button></div>
-        <p style="font-size:13.5px;color:var(--ink-2);margin:6px 0 14px;line-height:1.5;">미션에 집중하거나 쉬어 갈 때 듣기 편한 소리를 골라 보세요.</p>
+        <p style="font-size:13.5px;color:var(--ink-2);margin:6px 0 14px;line-height:1.5;">미션에 집중하거나 쉬어 갈 때 듣기 편한 음원을 골라 보세요.</p>
         <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
           ${BGM_MOODS.map(md => `
-            <button type="button" data-bm="${md.id}" style="display:flex;justify-content:space-between;align-items:center;padding:13px 14px;border-radius:16px;background:${bgm.mood===md.id?"var(--blue-soft)":"var(--soft)"};border:1.5px solid ${bgm.mood===md.id?"var(--blue)":"transparent"};text-align:left;">
+            <button type="button" data-bm="${md.id}" style="display:flex;justify-content:space-between;align-items:center;padding:14px 15px;border-radius:16px;background:${bgm.mood===md.id?"var(--blue-soft)":"var(--soft)"};border:1.5px solid ${bgm.mood===md.id?"var(--blue)":"transparent"};text-align:left;">
               <div>
                 <b style="display:block;font-size:14.5px;color:${bgm.mood===md.id?"var(--blue)":"var(--ink)"};">${md.name}</b>
                 <span style="font-size:12px;color:var(--ink-3);">${md.desc}</span>
@@ -3418,21 +3364,18 @@ h1, h2, h3, p { margin: 0; }
       document.querySelectorAll("[data-bm]").forEach(b => b.addEventListener("click", () => {
         bgm.mood = b.dataset.bm;
         localStorage.setItem("dq_bgm_mood", bgm.mood);
-        if (bgm.playing) startBgm();
-        else startBgm();
+        startBgm();
         draw();
       }));
       document.getElementById("bgmVol").addEventListener("input", (e) => {
         bgm.vol = Math.max(0.05, Number(e.target.value) / 100);
         localStorage.setItem("dq_bgm_vol", String(bgm.vol));
         document.getElementById("bgmVolTxt").textContent = `${Math.round(bgm.vol*100)}%`;
-        if (bgm.playing && bgm.ctx && bgm.master) {
-          bgm.master.gain.setTargetAtTime(bgm.vol * 0.55, bgm.ctx.currentTime, 0.08);
-        }
+        if (bgm.audio) bgm.audio.volume = bgm.vol;
       });
       document.getElementById("bgmToggle").addEventListener("click", () => {
         if (bgm.playing) { stopBgm(); toast("배경 음악을 껐어요."); }
-        else { startBgm(); const cur = BGM_MOODS.find(x => x.id === bgm.mood); toast(`${cur ? cur.name : "배경 음악"}을 켰어요`); }
+        else { startBgm(); const cur = BGM_MOODS.find(x => x.id === bgm.mood); toast(`${cur ? cur.name : "배경 음악"} 재생 시작!`); }
         draw();
       });
     };
