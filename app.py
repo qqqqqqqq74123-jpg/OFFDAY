@@ -620,11 +620,22 @@ def ai_mission():
     cats = body.get("cats") or ["outdoor", "creative"]
     custom_topic = str(body.get("customTopic", "")).strip()[:80]
     time_pref = str(body.get("time", "medium")).strip()[:16]
+    raw_age = body.get("age")
+    try:
+        age = int(raw_age) if raw_age not in (None, "") else None
+    except (TypeError, ValueError):
+        age = None
+    is_student = age is not None and 5 <= age <= 19
     exclude = [str(x)[:50] for x in (body.get("exclude") or [])][:20]
     extra_line = f"\n직접 입력한 관심 주제(꼭 반영하세요!): {custom_topic}" if custom_topic else ""
+    age_line = (
+        f"\n대상: {age}세 학생 (학습·일상·취미 중심. 특히 '공부' 카테고리일 때는 과목/단원 복습·단어 외우기 같은 실제 학생 공부 미션만 제안하고, 다른 엉뚱한 내용은 섞지 마세요.)"
+        if is_student else
+        ("\n대상: 성인 (학교 공부·시험·단어장 같은 학생용 미션은 절대 넣지 말고, 성인 일상에 도움이 되는 취미·산책·정리·휴식·창작 미션을 제안하세요.)" if age is not None else "")
+    )
     prompt = (
-        f"어린이부터 성인까지 누구나 안전하게 실천할 수 있고, 재미있고 실제로 삶에 도움이 되는 하루 미션 1개를 만들어 주세요.\n"
-        f"안전 규칙(필수): 밤·새벽 외출, 낯선 골목·멀리 이동, 모르는 사람에게 말 걸기, 불·칼·가위 등 위험한 도구, 높은 곳·차도·운동 위험, 술·담배·돈 쓰기, 신체에 무리가 가는 도전은 절대 금지합니다.\n"
+        f"안전하게 실천할 수 있고, 재미있고 실제로 삶에 도움이 되는 하루 미션 1개를 만들어 주세요.\n"
+        f"안전 규칙(필수): 밤·새벽 외출, 낯선 골목·멀리 이동, 모르는 사람에게 말 걸기, 불·칼·가위 등 위험한 도구, 높은 곳·차도·운동 위험, 술·담배·돈 쓰기, 신체에 무리가 가는 도전은 절대 금지합니다.{age_line}\n"
         f"관심 분야: {', '.join(str(c) for c in cats)}{extra_line}\n선호 시간: {time_pref}\n"
         f"다음 미션과 겹치지 않게 만드세요: {', '.join(exclude) or '없음'}\n"
         f"반드시 JSON 객체 하나만 반환하세요: "

@@ -816,20 +816,32 @@ h1, h2, h3, p { margin: 0; }
     drawSetup();
   }
 
+  function isStudentProfile(profile) {
+    const a = Number(profile && profile.age);
+    return Number.isFinite(a) && a >= 5 && a <= 19;
+  }
+  const STUDENT_ONLY_IDS = new Set(["s3", "s4", "s5", "s6"]);
+
   function pickMission(profile, excludeId) {
     const cats = (profile && profile.cats && profile.cats.length) ? profile.cats : ["outdoor", "creative"];
     const seen = getSeenMissions();
-    let base = MISSIONS.filter(m => cats.includes(m.cat) && m.id !== excludeId);
-    if (!base.length) base = MISSIONS.filter(m => m.id !== excludeId);
+    const ageNum = Number(profile && profile.age);
+    const isAdult = Number.isFinite(ageNum) && ageNum >= 20;
+    const isStudent = isStudentProfile(profile);
+    let base;
+    if (isStudent && cats.includes("study") && Math.random() < 0.5) {
+      base = MISSIONS.filter(m => STUDENT_ONLY_IDS.has(m.id) && m.id !== excludeId);
+    } else {
+      base = MISSIONS.filter(m => cats.includes(m.cat) && m.id !== excludeId && (!isAdult || !STUDENT_ONLY_IDS.has(m.id)));
+    }
+    if (!base.length) base = MISSIONS.filter(m => m.id !== excludeId && (!isAdult || !STUDENT_ONLY_IDS.has(m.id)));
     let pool = base.filter(m => !seen.has(m.id));
     if (!pool.length) {
-      // Try all unseen missions across categories first
-      pool = MISSIONS.filter(m => !seen.has(m.id) && m.id !== excludeId);
+      pool = MISSIONS.filter(m => !seen.has(m.id) && m.id !== excludeId && (!isAdult || !STUDENT_ONLY_IDS.has(m.id)));
     }
     if (!pool.length) {
-      // Every single mission has been seen -> reset gently
       wj(K.seenMissions, []);
-      pool = base.length ? base : MISSIONS;
+      pool = base.length ? base : MISSIONS.filter(m => !isAdult || !STUDENT_ONLY_IDS.has(m.id));
     }
     if (profile && profile.time === "light") {
       const f = pool.filter(m => m.tier === "easy"); if (f.length) pool = f;
@@ -1152,6 +1164,8 @@ h1, h2, h3, p { margin: 0; }
         <p style="font-size:12.5px;color:var(--ink-3);margin:4px 0 10px;">가입 없이 가볍게 구경만 먼저 해 볼 수 있어요.</p>
         <label class="label" for="obName" style="margin-top:6px;">닉네임</label>
         <input id="obName" class="input" maxlength="12" placeholder="예: 하늘, 민서" value="${esc(st.obName)}" />
+        <label class="label" for="obAge">나이 (비공개)</label>
+        <input id="obAge" class="input" type="number" min="7" max="99" inputmode="numeric" placeholder="예: 15 (다른 사람에게 공개되지 않아요)" value="${esc(st.obAge||"")}" />
         <label class="label">관심 분야</label>
         <div class="pick-wrap">
           ${CATS.map(c => `<button class="pick ${st.obCats.includes(c.id)?"on":""}" data-cat="${c.id}">${c.name}</button>`).join("")}
@@ -1164,6 +1178,8 @@ h1, h2, h3, p { margin: 0; }
       </div>
     `;
     document.getElementById("obName").addEventListener("input", e => { st.obName = e.target.value; });
+    const oa = document.getElementById("obAge");
+    if (oa) oa.addEventListener("input", e => { st.obAge = e.target.value; });
     root.querySelectorAll("[data-cat]").forEach(b => b.addEventListener("click", () => {
       const id = b.dataset.cat;
       if (st.obCats.includes(id)) {
@@ -1178,7 +1194,8 @@ h1, h2, h3, p { margin: 0; }
     const olg = document.getElementById("obLogin");
     if (olg) olg.addEventListener("click", () => openAuthModal("login"));
     document.getElementById("startBtn").addEventListener("click", () => {
-      st.profile = { name: st.obName.trim() || "참여자", cats: st.obCats, time: st.obTime };
+      const parsedAge = st.obAge && String(st.obAge).trim() ? Math.max(7, Math.min(99, parseInt(st.obAge, 10))) : null;
+      st.profile = { name: st.obName.trim() || "참여자", age: Number.isFinite(parsedAge) ? parsedAge : null, cats: st.obCats, time: st.obTime };
       st.mission = pickMission(st.profile);
       wj(K.profile, st.profile); wj(K.mission, st.mission);
       pushLeader(); setTab("today");
@@ -1246,7 +1263,9 @@ h1, h2, h3, p { margin: 0; }
             <button class="btn btn-main" style="min-height:46px;font-size:14px;background:var(--ink);box-shadow:none;" id="luckyBtn">행운의 미션 뽑기</button>
             <button class="btn btn-soft" style="min-height:46px;font-size:14px;" id="editOb">관심사 바꾸기</button>
           </div>
-          <button class="btn btn-soft" style="margin-top:9px;min-height:44px;font-size:14px;color:var(--blue);background:var(--blue-soft);" id="studyQuizBtn">${isStudyMission(m) ? "방금 공부한 내용 퀴즈 풀기 (+3 토큰)" : "공부 퀴즈 풀고 토큰 +3개 받기"}</button>
+          ${(!st.profile || !st.profile.age || Number(st.profile.age) <= 19) ? `
+            <button class="btn btn-soft" style="margin-top:9px;min-height:44px;font-size:14px;color:var(--blue);background:var(--blue-soft);" id="studyQuizBtn">${isStudyMission(m) ? "방금 공부한 내용 퀴즈 풀기 (+3 토큰)" : "공부 퀴즈 풀고 토큰 +3개 받기"}</button>
+          ` : ""}
         </div>
       ` : `
         <div class="card">
@@ -1282,7 +1301,7 @@ h1, h2, h3, p { margin: 0; }
           const seenTitles = (st.completions || []).map(x => x.title).concat([m.title]).slice(0, 15);
           const res = await fetch("api/ai/mission", {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ cats: st.profile.cats, time: st.profile.time, customTopic: st.profile.customTopic || "", exclude: seenTitles })
+            body: JSON.stringify({ cats: st.profile.cats, time: st.profile.time, age: st.profile.age, customTopic: st.profile.customTopic || "", exclude: seenTitles })
           });
           if (res.ok) {
             const d = await res.json();
@@ -2258,10 +2277,14 @@ h1, h2, h3, p { margin: 0; }
     let selCats = new Set((st.profile && st.profile.cats) || ["outdoor"]);
     let hasOther = !!(st.profile && st.profile.customTopic);
     let otherText = (st.profile && st.profile.customTopic) || "";
+    let ageVal = (st.profile && st.profile.age) ? String(st.profile.age) : "";
     let selTime = (st.profile && st.profile.time) || "medium";
     const draw = () => {
       openModal(`
         <div class="modal-top"><strong style="font-size:18px;">관심 분야 설정</strong><button class="x-btn" id="xm">×</button></div>
+        <label class="label" for="icAge">나이 (비공개)</label>
+        <input id="icAge" class="input" type="number" min="7" max="99" inputmode="numeric" placeholder="예: 15 (다른 사람에게 공개되지 않아요)" value="${esc(ageVal)}" />
+        <p style="font-size:12px;color:var(--ink-3);margin:4px 2px 2px;">나이는 비공개로 저장되며 맞춤 미션 추천에만 쓰여요.</p>
         <label class="label">관심 분야</label>
         <div class="pick-wrap">
           ${CATS.map(c => `<button type="button" class="pick ${selCats.has(c.id)?"on":""}" data-ic="${c.id}">${esc(c.name)}</button>`).join("")}
@@ -2285,15 +2308,19 @@ h1, h2, h3, p { margin: 0; }
         draw();
       }));
       document.getElementById("icOther").addEventListener("click", () => { hasOther = !hasOther; draw(); });
+      const ia = document.getElementById("icAge");
+      if (ia) ia.addEventListener("input", () => { ageVal = ia.value; });
       const oi = document.getElementById("icOtherInput");
       if (oi) oi.addEventListener("input", () => { otherText = oi.value; });
       document.querySelectorAll("[data-it]").forEach(b => b.addEventListener("click", () => { selTime = b.dataset.it; draw(); }));
       document.getElementById("saveInterest").addEventListener("click", async () => {
         const finalTopic = hasOther ? otherText.trim() : "";
+        const parsedAge = ageVal.trim() ? Math.max(7, Math.min(99, parseInt(ageVal, 10))) : null;
         const btn = document.getElementById("saveInterest");
         btn.disabled = true; btn.textContent = "맞춤 미션 만드는 중...";
         st.profile = {
           ...(st.profile || { name: "참여자" }),
+          age: Number.isFinite(parsedAge) ? parsedAge : null,
           cats: selCats.size ? Array.from(selCats) : ["creative"],
           time: selTime,
           customTopic: finalTopic
@@ -2303,7 +2330,7 @@ h1, h2, h3, p { margin: 0; }
           try {
             const res = await fetch("api/ai/mission", {
               method: "POST", headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ cats: st.profile.cats, time: st.profile.time, customTopic: finalTopic, exclude: [] })
+              body: JSON.stringify({ cats: st.profile.cats, time: st.profile.time, age: st.profile.age, customTopic: finalTopic, exclude: [] })
             });
             if (res.ok) {
               const d = await res.json();
