@@ -649,6 +649,8 @@ h1, h2, h3, p { margin: 0; }
   const K = {
     profile: "dq_profile",
     mission: "dq_today_mission",
+    missionQueue: "dq_mission_queue",
+    luckyDaily: "dq_lucky_daily",
     completions: "dq_completions",
     badges: "dq_badges",
     customBadges: "dq_custom_badges",
@@ -661,6 +663,20 @@ h1, h2, h3, p { margin: 0; }
     xp: "dq_xp",
     streak: "dq_streak"
   };
+
+  const LUCKY_DAILY_LIMIT = 3;
+  function getLuckyState() {
+    const today = todayStr();
+    const cur = rj(K.luckyDaily, { date: today, count: 0 });
+    if (!cur || cur.date !== today) return { date: today, count: 0 };
+    return { date: today, count: Number(cur.count) || 0 };
+  }
+  function incLuckyState() {
+    const s = getLuckyState();
+    s.count += 1;
+    wj(K.luckyDaily, s);
+    return s;
+  }
 
   function rj(k, fb) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch (_) { return fb; } }
   function wj(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -681,9 +697,14 @@ h1, h2, h3, p { margin: 0; }
   }
 
   const init = (window.initialData && Array.isArray(window.initialData.posts)) ? window.initialData : { posts: [], leaders: [], groups: [] };
+  const _savedMission = rj(K.mission, null);
+  let _savedQueue = rj(K.missionQueue, []);
+  if (!Array.isArray(_savedQueue)) _savedQueue = [];
+  if (!_savedQueue.length && _savedMission) _savedQueue = [_savedMission];
   let st = {
     profile: rj(K.profile, null),
-    mission: rj(K.mission, null),
+    mission: _savedMission || (_savedQueue[0] || null),
+    missionQueue: _savedQueue,
     completions: rj(K.completions, []),
     badges: rj(K.badges, []),
     customBadges: rj(K.customBadges, []),
@@ -1477,7 +1498,59 @@ h1, h2, h3, p { margin: 0; }
     } catch (_) {}
   }
 
+  function saveQueue() {
+    if (!Array.isArray(st.missionQueue)) st.missionQueue = [];
+    if (st.mission) {
+      if (!st.missionQueue.some(x => x.id === st.mission.id)) {
+        st.missionQueue = [st.mission, ...st.missionQueue];
+      }
+    } else if (st.missionQueue.length) {
+      st.mission = st.missionQueue[0];
+    }
+    wj(K.missionQueue, st.missionQueue);
+    if (st.mission) wj(K.mission, st.mission);
+  }
+  function pushMission(newM, makeActive = true) {
+    if (!newM) return;
+    if (!Array.isArray(st.missionQueue)) st.missionQueue = [];
+    if (st.mission && !st.missionQueue.some(x => x.id === st.mission.id)) {
+      st.missionQueue = [st.mission, ...st.missionQueue];
+    }
+    st.missionQueue = [newM, ...st.missionQueue.filter(x => x.id !== newM.id)];
+    if (st.missionQueue.length > 25) st.missionQueue = st.missionQueue.slice(0, 25);
+    if (makeActive) st.mission = newM;
+    st.result = null; st.certPhotoUrl = null; st.verifyError = null;
+    st.upUrl = null; st.upDataUrl = null; st.upMeta = null; st.upFiles = []; st.note = "";
+    stopTimer(); st.timerLeft = 0;
+    saveQueue();
+  }
+  function removeMissionFromQueue(id) {
+    if (!Array.isArray(st.missionQueue)) return;
+    st.missionQueue = st.missionQueue.filter(x => x.id !== id);
+    if (st.mission && st.mission.id === id) {
+      st.mission = st.missionQueue[0] || pickMission(st.profile, id);
+      if (!st.missionQueue.length && st.mission) st.missionQueue = [st.mission];
+      st.result = null; st.certPhotoUrl = null; st.verifyError = null;
+      st.upUrl = null; st.upDataUrl = null; st.upMeta = null; st.upFiles = []; st.note = "";
+      stopTimer(); st.timerLeft = 0;
+    }
+    saveQueue();
+  }
+  function selectMission(id) {
+    const found = (st.missionQueue || []).find(x => x.id === id);
+    if (!found) return;
+    st.mission = found;
+    st.result = null; st.certPhotoUrl = null; st.verifyError = null;
+    st.upUrl = null; st.upDataUrl = null; st.upMeta = null; st.upFiles = []; st.note = "";
+    stopTimer(); st.timerLeft = 0;
+    saveQueue();
+  }
+
   function setTab(t) {
+    // Prevent stale previous-mission certificate from appearing when returning to verify
+    if (t === "today" && st.tab === "verify" && st.result) {
+      st.result = null; st.certPhotoUrl = null; st.verifyError = null;
+    }
     st.tab = t; try { sessionStorage.setItem("dq_tab", t); } catch (_) {}
     if (t === "comm") refreshFeed();
     render(); window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1573,8 +1646,17 @@ h1, h2, h3, p { margin: 0; }
   }
 
   function renderToday(root) {
-    if (!st.mission) { st.mission = pickMission(st.profile); wj(K.mission, st.mission); }
+    if (!st.mission) {
+      st.mission = (st.missionQueue && st.missionQueue[0]) || pickMission(st.profile);
+      saveQueue();
+    } else if (!Array.isArray(st.missionQueue) || !st.missionQueue.some(x => x.id === st.mission.id)) {
+      saveQueue();
+    }
     const m = st.mission, t = TIERS[m.tier] || TIERS.normal;
+    const queue = st.missionQueue || [];
+    const others = queue.filter(x => x.id !== m.id);
+    const lucky = getLuckyState();
+    const luckyLeft = Math.max(0, LUCKY_DAILY_LIMIT - lucky.count);
     const shape = m.tier==="legend"?"star":m.tier==="hard"?"crown":m.tier==="normal"?"bolt":"leaf";
     const doneDays = st.streak % 7;
 
@@ -1624,7 +1706,7 @@ h1, h2, h3, p { margin: 0; }
 
         <div class="card" style="padding:12px;margin-top:10px;border:1px solid #e6e8ec;border-radius:16px;">
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;" id="luckyBtn">행운 뽑기</button>
+            <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;${luckyLeft===0?"opacity:0.5;":""}" id="luckyBtn">${luckyLeft > 0 ? `행운 뽑기 (${luckyLeft}/${LUCKY_DAILY_LIMIT})` : `행운 뽑기 (0/${LUCKY_DAILY_LIMIT})`}</button>
             <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;" id="rouletteBtn">룰렛</button>
             <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;" id="editOb">관심사 설정</button>
             ${(!st.profile || !st.profile.age || Number(st.profile.age) <= 19) ? `
@@ -1632,6 +1714,30 @@ h1, h2, h3, p { margin: 0; }
             ` : `<div></div>`}
           </div>
         </div>
+
+        ${others.length ? `
+          <div class="card" style="padding:14px;margin-top:10px;border:1px solid #e6e8ec;border-radius:16px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <div style="font-size:13.5px;font-weight:800;color:var(--ink);">쌓인 미션</div>
+              <div style="font-size:12px;font-weight:700;color:var(--ink-2);">${queue.length}개</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${others.map(q => {
+                const qt = TIERS[q.tier] || TIERS.normal;
+                const tag = q.source === "surprise" ? " · 행운" : (q.source === "custom" ? " · 직접" : (q.source === "roulette" ? " · 룰렛" : ""));
+                return `
+                  <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #e6e8ec;border-radius:12px;background:#fff;">
+                    <div data-qsel="${esc(q.id)}" style="flex:1;min-width:0;cursor:pointer;">
+                      <div style="font-size:13.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(q.title)}</div>
+                      <div style="font-size:11.5px;color:var(--ink-2);margin-top:2px;">${catName(q.cat)} · ${qt.name}${tag}</div>
+                    </div>
+                    <button type="button" data-qdel="${esc(q.id)}" style="flex:0 0 auto;border:0;background:#f3f4f6;color:#6b7280;width:28px;height:28px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;">×</button>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        ` : ""}
       ` : `
         <div class="card">
           <h2 style="font-size:19px;font-weight:800;">내 미션 직접 쓰기</h2>
@@ -1655,15 +1761,17 @@ h1, h2, h3, p { margin: 0; }
       const iw = document.getElementById("inlineWrite");
       if (iw) iw.addEventListener("input", () => { st.note = iw.value; });
       document.getElementById("goVer").addEventListener("click", () => {
-        if (iw && iw.value.trim()) st.note = iw.value.trim();
+        const savedNote = iw && iw.value.trim() ? iw.value.trim() : "";
+        st.result = null; st.certPhotoUrl = null; st.verifyError = null;
+        st.upUrl = null; st.upDataUrl = null; st.upMeta = null; st.upFiles = [];
+        st.note = savedNote;
         setTab("verify");
       });
       document.getElementById("newM").addEventListener("click", async () => {
-        stopTimer(); st.timerLeft = 0; st.note = "";
         const btn = document.getElementById("newM");
         if (btn) { btn.disabled = true; btn.textContent = "..."; }
         try {
-          const seenTitles = (st.completions || []).map(x => x.title).concat([m.title]).slice(0, 15);
+          const seenTitles = (st.completions || []).map(x => x.title).concat(queue.map(x => x.title)).slice(0, 20);
           const res = await fetch("api/ai/mission", {
             method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ cats: st.profile.cats, time: st.profile.time, age: st.profile.age, customTopic: st.profile.customTopic || "", exclude: seenTitles })
@@ -1671,28 +1779,51 @@ h1, h2, h3, p { margin: 0; }
           if (res.ok) {
             const d = await res.json();
             if (d.ok && d.mission) {
-              st.mission = d.mission; wj(K.mission, st.mission); render(); return;
+              pushMission(d.mission, true);
+              toast("새 미션이 추가됐어요! 이전 미션은 아래에 쌓여요.");
+              render(); return;
             }
           }
         } catch (_) {}
-        st.mission = pickMission(st.profile, m.id); wj(K.mission, st.mission); render();
+        const nextM = pickMission(st.profile, m.id);
+        pushMission(nextM, true);
+        toast("새 미션이 추가됐어요! 이전 미션은 아래에 쌓여요.");
+        render();
       });
       document.getElementById("tmBtn").addEventListener("click", () => {
         if (st.timerOn) { stopTimer(); render(); }
         else startTimer(m.mins || 15);
       });
       document.getElementById("luckyBtn").addEventListener("click", () => {
-        stopTimer(); st.timerLeft = 0; st.note = "";
+        const curLucky = getLuckyState();
+        if (curLucky.count >= LUCKY_DAILY_LIMIT) {
+          toast(`행운 미션은 하루에 ${LUCKY_DAILY_LIMIT}개까지만 뽑을 수 있어요!`);
+          return;
+        }
         const seen = getSeenMissions();
-        let spool = SURPRISE_MISSIONS.filter(x => !seen.has(x.id) && x.id !== m.id);
+        const qIds = new Set((st.missionQueue || []).map(x => x.id));
+        let spool = SURPRISE_MISSIONS.filter(x => !seen.has(x.id) && !qIds.has(x.id));
+        if (!spool.length) spool = SURPRISE_MISSIONS.filter(x => !qIds.has(x.id));
         if (!spool.length) spool = SURPRISE_MISSIONS.filter(x => x.id !== m.id);
         const pick = spool[Math.floor(Math.random() * spool.length)];
+        const after = incLuckyState();
         markMissionSeen(pick.id);
-        st.mission = { ...pick, source: "surprise" };
-        wj(K.mission, st.mission);
-        toast("행운의 미션이 나왔어요!");
+        const uniqId = qIds.has(pick.id) ? `${pick.id}_${Date.now()}` : pick.id;
+        pushMission({ ...pick, id: uniqId, source: "surprise" }, true);
+        toast(`행운 미션 추가! (오늘 ${after.count}/${LUCKY_DAILY_LIMIT})`);
         render();
       });
+      root.querySelectorAll("[data-qsel]").forEach(el => el.addEventListener("click", () => {
+        selectMission(el.dataset.qsel);
+        toast("미션을 바꿨어요!");
+        render();
+      }));
+      root.querySelectorAll("[data-qdel]").forEach(el => el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        removeMissionFromQueue(el.dataset.qdel);
+        toast("목록에서 뺐어요");
+        render();
+      }));
       const rb = document.getElementById("rouletteBtn");
       if (rb) rb.addEventListener("click", openRouletteModal);
       const sq = document.getElementById("studyQuizBtn");
@@ -1707,8 +1838,9 @@ h1, h2, h3, p { margin: 0; }
       document.getElementById("saveCust").addEventListener("click", () => {
         const title = document.getElementById("ct").value.trim();
         if (!title) { toast("미션 내용을 적어 주세요"); return; }
-        st.mission = { id: "c_"+Date.now(), cat: document.getElementById("cc").value, tier, time: "자유", mins: 20, title, desc: "직접 정한 오늘의 미션이에요.", source: "custom" };
-        wj(K.mission, st.mission); st.mode = "pick"; render();
+        pushMission({ id: "c_"+Date.now(), cat: document.getElementById("cc").value, tier, time: "자유", mins: 20, title, desc: "직접 정한 오늘의 미션이에요.", source: "custom" }, true);
+        st.mode = "pick"; render();
+        toast("미션을 추가했어요! 이전 미션도 아래에 남아 있어요.");
       });
     }
   }
@@ -2013,10 +2145,16 @@ h1, h2, h3, p { margin: 0; }
       st.result = rec;
       st.loading = false;
       st.verifyError = null;
-      // Rotate immediately to a fresh new mission after completing one
+      // Remove ONLY the completed mission from the queue; keep other stacked missions intact
       markMissionSeen(m.id);
-      st.mission = pickMission(st.profile, m.id);
-      wj(K.mission, st.mission);
+      st.missionQueue = (st.missionQueue || []).filter(x => x.id !== m.id);
+      if (st.missionQueue.length) {
+        st.mission = st.missionQueue[0];
+      } else {
+        st.mission = pickMission(st.profile, m.id);
+        if (st.mission) st.missionQueue = [st.mission];
+      }
+      saveQueue();
       st.upUrl = null; st.upDataUrl = null; st.upMeta = null; st.upFiles = []; st.note = "";
       pushLeader();
       render();
@@ -2661,9 +2799,8 @@ h1, h2, h3, p { margin: 0; }
     document.getElementById("rlStart").addEventListener("click", () => {
       if (!chosen) return;
       markMissionSeen(chosen.id);
-      st.mission = { ...chosen, source: "roulette" };
-      wj(K.mission, st.mission);
-      closeModal(); setTab("today"); toast("룰렛 미션이 설정됐어요!");
+      pushMission({ ...chosen, source: "roulette" }, true);
+      closeModal(); setTab("today"); toast("룰렛 미션이 쌓였어요!");
     });
   }
 
@@ -3118,13 +3255,13 @@ h1, h2, h3, p { margin: 0; }
             if (res.ok) {
               const d = await res.json();
               if (d.ok && d.mission) {
-                st.mission = d.mission; wj(K.mission, st.mission);
-                closeModal(); setTab("today"); toast("관심 분야에 맞춘 미션을 준비했어요!"); return;
+                pushMission(d.mission, true);
+                closeModal(); setTab("today"); toast("관심 분야에 맞춘 미션을 추가했어요!"); return;
               }
             }
           } catch (_) {}
         }
-        st.mission = pickMission(st.profile); wj(K.mission, st.mission);
+        pushMission(pickMission(st.profile), true);
         closeModal(); setTab("today"); toast("설정을 저장했어요!");
       });
     };
