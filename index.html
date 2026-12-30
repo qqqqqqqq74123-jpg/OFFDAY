@@ -67,6 +67,23 @@ h1, h2, h3, p { margin: 0; }
   border: 1px solid var(--line); font-size: 13px; font-weight: 700; color: var(--blue); white-space: nowrap;
   box-shadow: 0 2px 10px rgba(15,23,42,0.05);
 }
+.bgm-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 36px; padding: 0 12px; border-radius: 999px;
+  background: rgba(255,255,255,0.88); backdrop-filter: blur(12px);
+  border: 1px solid var(--line); color: var(--ink-2);
+  font-size: 12.5px; font-weight: 700; white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(15,23,42,0.05);
+}
+.bgm-btn.on { background: var(--blue-soft); color: var(--blue); border-color: rgba(29,99,255,0.18); }
+.eq-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.eq-bars i {
+  display: block; width: 2.5px; height: 4px; border-radius: 99px; background: currentColor;
+}
+.bgm-btn.on .eq-bars i:nth-child(1) { animation: eq 0.9s ease-in-out infinite; }
+.bgm-btn.on .eq-bars i:nth-child(2) { animation: eq 0.7s ease-in-out 0.15s infinite; }
+.bgm-btn.on .eq-bars i:nth-child(3) { animation: eq 1.05s ease-in-out 0.3s infinite; }
+@keyframes eq { 0%, 100% { height: 4px; } 50% { height: 12px; } }
 
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(10px); }
@@ -442,7 +459,13 @@ h1, h2, h3, p { margin: 0; }
       <div class="title">OFFDAY</div>
       <div class="sub" id="subText">오늘 하루에 작은 변화 하나</div>
     </div>
-    <div class="pill hidden" id="streakPill">0일 연속</div>
+    <div style="display:flex;align-items:center;gap:7px;">
+      <button type="button" class="bgm-btn" id="bgmBtn" aria-label="배경 음악">
+        <span class="eq-bars"><i></i><i></i><i></i></span>
+        <span id="bgmLbl">음악</span>
+      </button>
+      <div class="pill hidden" id="streakPill">0일 연속</div>
+    </div>
   </header>
   <main id="root"></main>
 </div>
@@ -3210,6 +3233,221 @@ h1, h2, h3, p { margin: 0; }
       });
     });
   }
+
+  // === Cozy Ambient BGM Engine (pure Web Audio, zero external files) ===
+  const BGM_MOODS = [
+    { id: "piano",    name: "포근한 피아노", desc: "따뜻한 코드와 잔잔한 선율" },
+    { id: "rain",     name: "잔잔한 빗소리", desc: "차분한 빗소리와 은은한 화음" },
+    { id: "musicbox", name: "밤하늘 오르골", desc: "포근하고 맑은 종소리" }
+  ];
+  const bgm = {
+    ctx: null,
+    master: null,
+    timer: null,
+    noiseNode: null,
+    playing: false,
+    mood: localStorage.getItem("dq_bgm_mood") || "piano",
+    vol: Math.max(0.05, Math.min(1, Number(localStorage.getItem("dq_bgm_vol") || "0.45"))),
+    step: 0
+  };
+  function updateBgmBtn() {
+    const btn = document.getElementById("bgmBtn");
+    const lbl = document.getElementById("bgmLbl");
+    if (!btn || !lbl) return;
+    btn.classList.toggle("on", bgm.playing);
+    lbl.textContent = bgm.playing ? "재생 중" : "음악";
+  }
+  function ensureAudioCtx() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!bgm.ctx) {
+      bgm.ctx = new AC();
+      bgm.master = bgm.ctx.createGain();
+      bgm.master.gain.value = 0.0001;
+      bgm.master.connect(bgm.ctx.destination);
+    }
+    if (bgm.ctx.state === "suspended") {
+      try { bgm.ctx.resume(); } catch (_) {}
+    }
+    return bgm.ctx;
+  }
+  function playPadChord(freqs, dur, gainPeak, cutoff) {
+    const ctx = bgm.ctx; if (!ctx || !bgm.master) return;
+    const now = ctx.currentTime;
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.value = cutoff || 620; lp.Q.value = 0.7;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(gainPeak, now + Math.min(1.4, dur * 0.35));
+    env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    lp.connect(env); env.connect(bgm.master);
+    freqs.forEach((f, idx) => {
+      const o = ctx.createOscillator();
+      o.type = idx % 2 === 0 ? "sine" : "triangle";
+      o.frequency.value = f;
+      o.detune.value = (idx - 1) * 3.5;
+      const g = ctx.createGain();
+      g.gain.value = 1 / freqs.length;
+      o.connect(g); g.connect(lp);
+      o.start(now); o.stop(now + dur + 0.15);
+    });
+  }
+  function playSoftNote(freq, startOffset, dur, vol, type) {
+    const ctx = bgm.ctx; if (!ctx || !bgm.master) return;
+    const now = ctx.currentTime + startOffset;
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.value = type === "musicbox" ? 2600 : 1200;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(vol, now + 0.045);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    const o = ctx.createOscillator();
+    o.type = "sine";
+    o.frequency.value = freq;
+    o.connect(lp); lp.connect(env); env.connect(bgm.master);
+    o.start(now); o.stop(now + dur + 0.08);
+  }
+  function stopNoise() {
+    if (bgm.noiseNode) {
+      try { bgm.noiseNode.stop(); } catch (_) {}
+      try { bgm.noiseNode.disconnect(); } catch (_) {}
+      bgm.noiseNode = null;
+    }
+  }
+  function startRainNoise() {
+    stopNoise();
+    const ctx = bgm.ctx; if (!ctx || !bgm.master) return;
+    const len = ctx.sampleRate * 3;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      last = (last + 0.025 * w) / 1.025;
+      data[i] = last * 2.4;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.value = 680;
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass"; hp.frequency.value = 140;
+    const g = ctx.createGain();
+    g.gain.value = 0.28;
+    src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(bgm.master);
+    src.start();
+    bgm.noiseNode = src;
+  }
+  function tickBgm() {
+    if (!bgm.playing || !bgm.ctx) return;
+    // Warm Major-7th / Add9 progression: Cmaj7 - Am7 - Fmaj7 - G6
+    const prog = [
+      [261.63, 329.63, 392.00, 493.88],
+      [220.00, 261.63, 329.63, 392.00],
+      [174.61, 220.00, 261.63, 329.63],
+      [196.00, 246.94, 293.66, 329.63]
+    ];
+    const chord = prog[bgm.step % prog.length];
+    bgm.step += 1;
+    if (bgm.mood === "piano") {
+      playPadChord(chord.map(f => f * 0.5), 4.6, 0.20, 560);
+      const arp = [chord[0], chord[2], chord[1], chord[3], chord[2]];
+      arp.forEach((f, i) => playSoftNote(f, i * 0.72 + (i === 4 ? 0.1 : 0), 2.1, 0.11, "piano"));
+    } else if (bgm.mood === "rain") {
+      playPadChord(chord.map(f => f * 0.5), 5.0, 0.13, 460);
+      playSoftNote(chord[2], 0.9, 2.4, 0.06, "piano");
+      playSoftNote(chord[3], 2.5, 2.4, 0.055, "piano");
+    } else {
+      playPadChord(chord.map(f => f * 0.5), 4.8, 0.10, 440);
+      const bell = [chord[0]*2, chord[2]*2, chord[3]*2, chord[1]*2];
+      bell.forEach((f, i) => playSoftNote(f, i * 0.95 + 0.15, 2.3, 0.055, "musicbox"));
+    }
+  }
+  function startBgm() {
+    const ctx = ensureAudioCtx();
+    if (!ctx) { toast("이 기기에서는 배경 음악을 지원하지 않아요."); return; }
+    if (bgm.timer) { clearInterval(bgm.timer); bgm.timer = null; }
+    stopNoise();
+    bgm.playing = true;
+    const now = ctx.currentTime;
+    bgm.master.gain.cancelScheduledValues(now);
+    bgm.master.gain.setValueAtTime(Math.max(0.0001, bgm.master.gain.value), now);
+    bgm.master.gain.linearRampToValueAtTime(bgm.vol * 0.55, now + 0.6);
+    if (bgm.mood === "rain") startRainNoise();
+    tickBgm();
+    bgm.timer = setInterval(tickBgm, 4200);
+    updateBgmBtn();
+  }
+  function stopBgm() {
+    bgm.playing = false;
+    if (bgm.timer) { clearInterval(bgm.timer); bgm.timer = null; }
+    stopNoise();
+    if (bgm.ctx && bgm.master) {
+      const now = bgm.ctx.currentTime;
+      bgm.master.gain.cancelScheduledValues(now);
+      bgm.master.gain.setValueAtTime(Math.max(0.0001, bgm.master.gain.value), now);
+      bgm.master.gain.linearRampToValueAtTime(0.0001, now + 0.35);
+    }
+    updateBgmBtn();
+  }
+  function openBgmModal() {
+    const draw = () => {
+      openModal(`
+        <div class="modal-top"><strong style="font-size:18px;">편안한 배경 음악</strong><button class="x-btn" id="xm">×</button></div>
+        <p style="font-size:13.5px;color:var(--ink-2);margin:6px 0 14px;line-height:1.5;">미션에 집중하거나 쉬어 갈 때 듣기 편한 소리를 골라 보세요.</p>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+          ${BGM_MOODS.map(md => `
+            <button type="button" data-bm="${md.id}" style="display:flex;justify-content:space-between;align-items:center;padding:13px 14px;border-radius:16px;background:${bgm.mood===md.id?"var(--blue-soft)":"var(--soft)"};border:1.5px solid ${bgm.mood===md.id?"var(--blue)":"transparent"};text-align:left;">
+              <div>
+                <b style="display:block;font-size:14.5px;color:${bgm.mood===md.id?"var(--blue)":"var(--ink)"};">${md.name}</b>
+                <span style="font-size:12px;color:var(--ink-3);">${md.desc}</span>
+              </div>
+              <span style="font-size:12.5px;font-weight:800;color:${bgm.mood===md.id?"var(--blue)":"var(--ink-3)"};">${bgm.mood===md.id?"선택됨":"선택"}</span>
+            </button>
+          `).join("")}
+        </div>
+        <div style="margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--ink-2);margin-bottom:6px;">
+            <span>음량</span><span id="bgmVolTxt">${Math.round(bgm.vol*100)}%</span>
+          </div>
+          <input type="range" id="bgmVol" min="5" max="100" value="${Math.round(bgm.vol*100)}" style="width:100%;accent-color:var(--blue);" />
+        </div>
+        <button type="button" class="btn ${bgm.playing?"btn-soft":"btn-main"}" id="bgmToggle">${bgm.playing ? "음악 끄기" : "음악 켜기"}</button>
+      `);
+      document.getElementById("xm").addEventListener("click", closeModal);
+      document.querySelectorAll("[data-bm]").forEach(b => b.addEventListener("click", () => {
+        bgm.mood = b.dataset.bm;
+        localStorage.setItem("dq_bgm_mood", bgm.mood);
+        if (bgm.playing) startBgm();
+        else startBgm();
+        draw();
+      }));
+      document.getElementById("bgmVol").addEventListener("input", (e) => {
+        bgm.vol = Math.max(0.05, Number(e.target.value) / 100);
+        localStorage.setItem("dq_bgm_vol", String(bgm.vol));
+        document.getElementById("bgmVolTxt").textContent = `${Math.round(bgm.vol*100)}%`;
+        if (bgm.playing && bgm.ctx && bgm.master) {
+          bgm.master.gain.setTargetAtTime(bgm.vol * 0.55, bgm.ctx.currentTime, 0.08);
+        }
+      });
+      document.getElementById("bgmToggle").addEventListener("click", () => {
+        if (bgm.playing) { stopBgm(); toast("배경 음악을 껐어요."); }
+        else { startBgm(); const cur = BGM_MOODS.find(x => x.id === bgm.mood); toast(`${cur ? cur.name : "배경 음악"}을 켰어요`); }
+        draw();
+      });
+    };
+    draw();
+  }
+  const bgmBtnEl = document.getElementById("bgmBtn");
+  if (bgmBtnEl) bgmBtnEl.addEventListener("click", () => {
+    if (!bgm.playing) {
+      startBgm();
+      const cur = BGM_MOODS.find(x => x.id === bgm.mood);
+      toast(`${cur ? cur.name : "배경 음악"} 재생 중 · 다시 누르면 설정`);
+    } else {
+      openBgmModal();
+    }
+  });
 
   document.querySelectorAll(".nb").forEach(b => b.addEventListener("click", () => setTab(b.dataset.t)));
   render();
