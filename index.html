@@ -2199,22 +2199,38 @@ h1, h2, h3, p { margin: 0; }
           <label class="label" for="auNick">닉네임</label>
           <input id="auNick" class="input" maxlength="16" value="${esc(st.profile?.name||"")}" placeholder="커뮤니티에서 쓸 이름" />
         ` : ""}
-        <button class="btn btn-main" style="margin-top:16px;" id="auGo">${isReg?"계정 만들기":"로그인"}</button>
+        <p id="auErr" style="display:none;color:#dc2626;font-size:13px;font-weight:600;margin:10px 2px 0;"></p>
+        <button class="btn btn-main" style="margin-top:14px;" id="auGo">${isReg?"계정 만들기":"로그인"}</button>
       `);
       document.getElementById("xm").addEventListener("click", closeModal);
       document.getElementById("auLoginTab").addEventListener("click", () => { cur = "login"; draw(); });
       document.getElementById("auRegTab").addEventListener("click", () => { cur = "register"; draw(); });
+      const showErr = (msg) => {
+        const el = document.getElementById("auErr");
+        if (el) { el.textContent = msg; el.style.display = "block"; }
+        toast(msg);
+      };
       document.getElementById("auGo").addEventListener("click", async () => {
-        const username = document.getElementById("auId").value.trim();
+        const btn = document.getElementById("auGo");
+        const errEl = document.getElementById("auErr");
+        if (errEl) errEl.style.display = "none";
+        const username = document.getElementById("auId").value.trim().toLowerCase();
         const password = document.getElementById("auPw").value;
         const displayName = isReg ? document.getElementById("auNick").value.trim() : "";
+        if (!username) { showErr("아이디를 입력해 주세요."); return; }
+        if (!password) { showErr("비밀번호를 입력해 주세요."); return; }
+        btn.disabled = true; btn.textContent = "처리 중...";
         try {
           const res = await fetch(isReg ? "api/auth/register" : "api/auth/login", {
             method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify(isReg ? { username, password, displayName } : { username, password })
           });
           const d = await res.json();
-          if (!res.ok) { toast(d.error || "다시 확인해 주세요."); return; }
+          if (!res.ok) {
+            btn.disabled = false; btn.textContent = isReg ? "계정 만들기" : "로그인";
+            showErr(d.error || "아이디 또는 비밀번호를 다시 확인해 주세요.");
+            return;
+          }
           setAuthSession(d.token, d.user);
           if (d.user && d.user.displayName) {
             st.profile = { ...(st.profile || { cats: ["outdoor"], time: "medium", customTopic: "" }), name: d.user.displayName };
@@ -2229,7 +2245,10 @@ h1, h2, h3, p { margin: 0; }
             toast("로그인됐어요!");
             render();
           }
-        } catch (_) { toast("잠시 후 다시 시도해 주세요."); }
+        } catch (_) {
+          btn.disabled = false; btn.textContent = isReg ? "계정 만들기" : "로그인";
+          showErr("서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
+        }
       });
     };
     draw();
@@ -2366,13 +2385,6 @@ h1, h2, h3, p { margin: 0; }
           <div style="flex:1;"><b style="font-size:14.5px;display:block;">선호 시간</b><span style="font-size:12.5px;color:var(--ink-3);">${esc(prefTime)}</span></div>
           <button class="rep-btn" style="color:var(--blue);font-weight:700;" id="accEditPref2">수정</button>
         </div>
-      </div>
-
-      <div class="card">
-        <h2 style="font-size:16px;font-weight:800;margin-bottom:10px;">계정 연결</h2>
-        <div class="hist" style="cursor:default;"><div style="flex:1;"><b style="font-size:14.5px;">Google</b></div><span class="chip gray">준비 중</span></div>
-        <div class="hist" style="cursor:default;"><div style="flex:1;"><b style="font-size:14.5px;">카카오</b></div><span class="chip gray">준비 중</span></div>
-        <div class="hist" style="cursor:default;"><div style="flex:1;"><b style="font-size:14.5px;">네이버</b></div><span class="chip gray">준비 중</span></div>
       </div>
 
       <div class="card">
