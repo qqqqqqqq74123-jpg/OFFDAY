@@ -1459,10 +1459,17 @@ h1, h2, h3, p { margin: 0; }
         ` : ""}
 
         <label class="label" for="noteIn">짧은 기록</label>
-        <textarea id="noteIn" class="textarea" placeholder="오늘 미션은 어땠나요?">${esc(st.note)}</textarea>
+        <textarea id="noteIn" class="textarea" placeholder="오늘 미션은 어땠나요? (사진 없이 기록만 적을 땐 어떻게 했는지 구체적으로 적어 주세요)">${esc(st.note)}</textarea>
 
-        <button class="btn btn-main" style="margin-top:14px;" id="goCheck">${(needN > 1 ? files.length >= 1 : !!st.upUrl) ? "완료 & 수료증 받기" : "미션 완료하기"}</button>
-        <div class="hint-box">사진·영상 올리기는 <b>선택 사항</b>이에요. 안 올려도 바로 완료할 수 있고, 사진을 올리면 포토 수료증이 함께 만들어져요.</div>
+        ${st.verifyError ? `
+          <div style="margin-top:12px;padding:12px 13px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:13px;line-height:1.5;">
+            <b>아직 완료되지 않았어요${typeof st.verifyError.score === "number" ? ` · ${st.verifyError.score}점` : ""}</b><br/>
+            ${esc(st.verifyError.reason)}
+          </div>
+        ` : ""}
+
+        <button class="btn btn-main" style="margin-top:14px;" id="goCheck" ${st.loading ? "disabled" : ""}>${st.loading ? "AI가 확인하고 있어요..." : ((needN > 1 ? files.length >= 1 : !!st.upUrl) ? "AI 확인 & 수료증 받기" : "AI 확인 후 완료하기")}</button>
+        <div class="hint-box">사진·영상 올리기는 <b>선택 사항</b>이에요. AI가 올린 사진이나 짧은 기록을 보고 실제로 미션을 했는지 확인해요. 통과해야 완료되고, 사진이 없다면 구체적으로 적어 주세요.</div>
       </div>
     `;
 
@@ -1521,16 +1528,104 @@ h1, h2, h3, p { margin: 0; }
       }
     });
     document.getElementById("noteIn").addEventListener("input", e => { st.note = e.target.value; });
+    async function compressImgForAI(dataUrl) {
+      return new Promise((resolve) => {
+        if (!dataUrl || !dataUrl.startsWith("data:image/")) return resolve(null);
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 768;
+          let w = img.width, h = img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+            else { w = Math.round(w * maxSide / h); h = maxSide; }
+          }
+          const c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          const ctx = c.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          try { resolve(c.toDataURL("image/jpeg", 0.72)); } catch (_) { resolve(dataUrl); }
+        };
+        img.onerror = () => resolve(null);
+        img.src = dataUrl;
+      });
+    }
     document.getElementById("goCheck").addEventListener("click", async () => {
-      st.loading = true; render();
+      if (st.loading) return;
       const isVideo = !!(st.upMeta && st.upMeta.isVideo);
+      const rawImgs = [];
+      if (st.upFiles && st.upFiles.length) {
+        st.upFiles.forEach(it => { if (!it.isVideo && it.dataUrl) rawImgs.push(it.dataUrl); });
+      } else if (st.upDataUrl && !isVideo) {
+        rawImgs.push(st.upDataUrl);
+      }
+      const noteText = st.note.trim();
+      // Fast local empty guard so it doesn't spin unnecessarily
+      if (!rawImgs.length && !isVideo && noteText.length < 8) {
+        st.verifyError = { score: 0, reason: "인증 사진이나 짧은 기록(8자 이상)을 먼저 남겨 주세요!" };
+        toast("사진이나 짧은 기록을 먼저 남겨 주세요!");
+        render();
+        return;
+      }
+
+      st.verifyError = null;
+      st.loading = true; render();
+      let verdict = null;
+      try {
+        const compressed = [];
+        for (const d of rawImgs.slice(0, 3)) {
+          const out = await compressImgForAI(d);
+          if (out) compressed.push(out);
+        }
+        const r = await apiFetch("api/ai/verify", {
+          method: "POST",
+          body: JSON.stringify({
+            title: m.title,
+            desc: m.desc || "",
+            cat: m.cat || "",
+            note: noteText,
+            images: compressed,
+            isVideo,
+          }),
+        });
+        if (r.status === 401) {
+          st.loading = false; render();
+          return;
+        }
+        if (r.ok) {
+          verdict = await r.json();
+        }
+      } catch (_) {}
+
+      // Safe fallback only when server is unreachable (e.g. view-only / offline sandbox)
+      if (!verdict || typeof verdict.passed !== "boolean") {
+        const stripped = noteText.replace(/[\s.,!?~^ㅋㅎㅠㅜㅇㄴㄹㄱㄷㅂㅅㅈㅊㅌㅍㅏㅓㅗㅜㅡㅣ]+/g, "");
+        const junk = ["했음","완료","완료함","미션완료","끝","다했음","했어요","인증","인증함","성공","패스","테스트","test","done"];
+        const okLocal = !!(rawImgs.length || isVideo || (stripped.length >= 10 && !junk.includes(stripped)));
+        verdict = {
+          passed: okLocal,
+          score: okLocal ? 84 : 15,
+          reason: okLocal ? "인증 내용을 확인했어요!" : "실제로 미션을 한 사진이나 구체적인 기록을 더 남겨 주세요.",
+        };
+      }
+
+      if (!verdict.passed) {
+        st.loading = false;
+        st.verifyError = {
+          score: typeof verdict.score === "number" ? verdict.score : undefined,
+          reason: verdict.reason || "아직 미션 완료로 확인되지 않았어요. 다시 인증해 주세요!",
+        };
+        toast("아직 통과하지 못했어요. 다시 인증해 주세요!");
+        render();
+        return;
+      }
+
       const tInfo = TIERS[m.tier] || TIERS.normal;
       const earnedTokens = tInfo.tokens || 1;
       const xp = { easy: 60, normal: 120, hard: 220, legend: 400 }[m.tier] || 100;
-      const score = Math.min(99, 87 + (isVideo ? 5 : 4) + (st.note.trim().length >= 10 ? 5 : 2));
+      const score = Math.max(60, Math.min(100, Number(verdict.score) || 88));
       const rec = {
         id: "r_"+Date.now(), name: st.profile.name, title: m.title, cat: m.cat, tier: m.tier,
-        source: m.source, score, xp, tokens: earnedTokens, date: todayStr(), note: st.note.trim(),
+        source: m.source, score, xp, tokens: earnedTokens, date: todayStr(), note: noteText,
         tpl: st.upDataUrl ? "photo" : "sky"
       };
       st.completions = [rec, ...st.completions];
@@ -1545,6 +1640,7 @@ h1, h2, h3, p { margin: 0; }
       st.certUrl = await makeCertAsync(rec, st.certTpl, st.upDataUrl);
       st.result = wantsCert ? rec : null;
       st.loading = false;
+      st.verifyError = null;
       // Rotate immediately to a fresh new mission after completing one
       markMissionSeen(m.id);
       st.mission = pickMission(st.profile, m.id);
@@ -1555,10 +1651,10 @@ h1, h2, h3, p { margin: 0; }
       if (newly.length) {
         openBadgeCelebrateModal(newly);
       } else if (!wantsCert) {
-        toast(`미션 완료! +${xp}pt · 토큰 +${earnedTokens}개 (수료증 보관함에 저장됐어요)`);
+        toast(`${verdict.reason || "미션 완료!"} (+${xp}pt · 토큰 +${earnedTokens}개)`);
         setTab("today");
-      } else if (st.tokens >= 4) {
-        toast(`토큰 +${earnedTokens}개! 나만의 뱃지 제작 가능!`);
+      } else {
+        toast(`${verdict.reason || "인증 통과!"} ${st.tokens >= 4 ? "특별 뱃지 제작 가능!" : `+${xp}pt · 토큰 +${earnedTokens}개`}`);
       }
     });
   }

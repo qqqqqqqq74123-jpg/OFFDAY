@@ -538,12 +538,19 @@ def health():
     return jsonify({"ok": True, "db": "postgres" if USE_PG else "sqlite", "ai": bool(GEMINI_API_KEY)})
 
 
-def _call_gemini_json(prompt_text):
+def _call_gemini_json(prompt_text, images=None):
     if not GEMINI_API_KEY:
         return None
+    parts = [{"text": prompt_text}]
+    if images:
+        for img in images[:3]:
+            mime = img.get("mime_type", "image/jpeg")
+            b64 = img.get("data", "")
+            if mime in ("image/jpeg", "image/png", "image/webp", "image/gif") and b64:
+                parts.append({"inline_data": {"mime_type": mime, "data": b64}})
     payload = {
-        "contents": [{"parts": [{"text": prompt_text}]}],
-        "generationConfig": {"temperature": 0.7, "responseMimeType": "application/json"}
+        "contents": [{"parts": parts}],
+        "generationConfig": {"temperature": 0.4, "responseMimeType": "application/json"}
     }
     last_err = None
     for model in GEMINI_MODELS:
@@ -555,13 +562,121 @@ def _call_gemini_json(prompt_text):
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=12) as resp:
+            with urllib.request.urlopen(req, timeout=18) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             txt = data["candidates"][0]["content"]["parts"][0]["text"]
             return json.loads(txt)
         except Exception as e:
             last_err = e
     raise last_err
+
+
+@app.post("/api/ai/verify")
+def ai_verify():
+    if not _rate_ok("ai_verify", 20, 60):
+        return jsonify({"ok": False, "error": "잠시 후 다시 시도해 주세요."}), 429
+    _, auth_err = require_member()
+    if auth_err:
+        return auth_err
+    body = request.get_json(silent=True) or {}
+    title = str(body.get("title", "")).strip()[:80]
+    desc = str(body.get("desc", "")).strip()[:160]
+    cat = str(body.get("cat", "")).strip()[:20]
+    note = str(body.get("note", "")).strip()[:500]
+    is_video = bool(body.get("isVideo"))
+    raw_images = body.get("images") or []
+    parsed_images = []
+    if isinstance(raw_images, list):
+        for item in raw_images[:3]:
+            if not isinstance(item, str) or not item.startswith("data:image/"):
+                continue
+            try:
+                head, b64 = item.split(",", 1)
+                mime = head.split(":", 1)[1].split(";", 1)[0].strip().lower()
+                if mime not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
+                    continue
+                if len(b64) > 1_800_000:
+                    continue
+                parsed_images.append({"mime_type": mime, "data": b64})
+            except Exception:
+                continue
+
+    # Hard empty guard before calling AI
+    if not parsed_images and not is_video and len(note) < 8:
+        return jsonify({
+            "ok": True,
+            "passed": False,
+            "score": 0,
+            "reason": "미션 인증 사진이나 짧은 기록(8자 이상)을 먼저 남겨 주세요.",
+            "ai": False,
+        })
+
+    # Local nonsense / lazy text detector for fallback & fast reject
+    def _is_junk_text(t):
+        s = re.sub(r"[\s.,!?~^ㅋㅎㅠㅜㅇㄴㄹㄱㄷㅂㅅㅈㅊㅌㅍㅏㅓㅗㅜㅡㅣ]+", "", t)
+        if len(s) < 6:
+            return True
+        if s in ("했음", "완료", "완료함", "미션완료", "끝", "다했음", "했어요", "인증", "인증함", "성공", "패스", "테스트", "test", "done"):
+            return True
+        return False
+
+    if not parsed_images and not is_video and _is_junk_text(note):
+        return jsonify({
+            "ok": True,
+            "passed": False,
+            "score": 15,
+            "reason": "장난이거나 너무 짧은 내용이에요. 실제로 무엇을 했는지 구체적으로 적어 주세요.",
+            "ai": False,
+        })
+
+    if not GEMINI_API_KEY:
+        passed = bool(parsed_images or is_video or (len(note) >= 12 and not _is_junk_text(note)))
+        return jsonify({
+            "ok": True,
+            "passed": passed,
+            "score": 82 if passed else 20,
+            "reason": "인증 내용을 확인했어요!" if passed else "사진이나 구체적인 기록을 더 남겨 주세요.",
+            "ai": False,
+        })
+
+    photo_info = f"첨부된 인증 사진 {len(parsed_images)}장" if parsed_images else ("동영상 파일 1개 첨부됨(프레임 미분석)" if is_video else "첨부 사진 없음")
+    prompt = (
+        f"당신은 하루 미션 인증 심사자입니다. 사용자가 아래 미션을 실제로 했는지 공정하고 자연스럽게 판별하세요.\n"
+        f"- 미션 제목: {title}\n"
+        f"- 미션 설명: {desc}\n"
+        f"- 분야: {cat}\n"
+        f"- 첨부 자료: {photo_info}\n"
+        f"- 사용자 기록: {note or '(작성 안 함)'}\n\n"
+        f"판정 기준:\n"
+        f"1. 사진이 있으면 미션과 실제로 관련 있는 사진인지 확인하세요. 검은 화면, 무관한 사진, 장난/아무 사진이면 passed=false.\n"
+        f"2. 사진이 없고 글만 있을 때는 미션을 실제로 한 뒤 쓸 수 있는 구체적인 내용(행동, 느낀 점, 결과 등)이면 passed=true.\n"
+        f"3. '했음', '완료', '좋았다', '재밌었다', 'ㅋㅋ', 의미 없는 글자 반복처럼 미션을 안 하고도 쓸 수 있는 성의 없는 글이면 passed=false.\n"
+        f"4. 완벽할 필요는 없지만 실제로 시도한 흔적이 있으면 따뜻하게 passed=true를 주세요.\n"
+        f"반드시 JSON 객체 하나만 반환하세요: "
+        f'{{"passed":true 또는 false,"score":0~100 정수,"reason":"사용자에게 보여 줄 1문장 한국어 이유(친근하고 담백하게, 미통과면 다시 어떻게 인증하면 좋을지 안내)"}}'
+    )
+    try:
+        res = _call_gemini_json(prompt, images=parsed_images)
+        if not isinstance(res, dict) or "passed" not in res:
+            raise ValueError("bad_verify_output")
+        passed = bool(res.get("passed"))
+        try:
+            score = max(0, min(100, int(res.get("score", 85 if passed else 25))))
+        except (TypeError, ValueError):
+            score = 85 if passed else 25
+        reason = str(res.get("reason", "")).strip()[:120]
+        if not reason:
+            reason = "미션 인증을 확인했어요!" if passed else "미션을 했다는 흔적이 잘 안 보여요. 사진이나 구체적인 기록을 다시 올려 주세요."
+        return jsonify({"ok": True, "passed": passed, "score": score, "reason": reason, "ai": True})
+    except Exception:
+        passed = bool(parsed_images or is_video or (len(note) >= 12 and not _is_junk_text(note)))
+        return jsonify({
+            "ok": True,
+            "passed": passed,
+            "score": 80 if passed else 20,
+            "reason": "지금 AI 응답이 늦어 기본 확인으로 통과했어요!" if passed else "미션 사진이나 구체적인 기록을 다시 남겨 주세요.",
+            "ai": False,
+        })
 
 
 @app.post("/api/ai/quiz")
