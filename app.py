@@ -1,8 +1,10 @@
+import json
 import os
 import re
 import secrets
 import sqlite3
 import time
+import urllib.request
 from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -12,6 +14,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("DATA_DIR", ".")
 DB_PATH = os.path.join(DATA_DIR, "haru_quest.db")
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 USE_PG = bool(DATABASE_URL and DATABASE_URL.startswith(("postgres://", "postgresql://")))
 
 if USE_PG:
@@ -429,7 +432,109 @@ def auth_logout():
 @app.get("/api/health")
 def health():
     init_db()
-    return jsonify({"ok": True, "db": "postgres" if USE_PG else "sqlite"})
+    return jsonify({"ok": True, "db": "postgres" if USE_PG else "sqlite", "ai": bool(GEMINI_API_KEY)})
+
+
+def _call_gemini_json(prompt_text):
+    if not GEMINI_API_KEY:
+        return None
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={GEMINI_API_KEY}"
+    payload = {
+        "contents": [{"parts": [{"text": prompt_text}]}],
+        "generationConfig": {"temperature": 0.7, "responseMimeType": "application/json"}
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=18) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    txt = data["candidates"][0]["content"]["parts"][0]["text"]
+    return json.loads(txt)
+
+
+@app.post("/api/ai/quiz")
+def ai_quiz():
+    if not GEMINI_API_KEY:
+        return jsonify({"ok": False, "error": "no_ai_key"}), 503
+    body = request.get_json(silent=True) or {}
+    grade = str(body.get("grade", "중1-2")).strip()[:20]
+    subj = str(body.get("subject", "영어")).strip()[:20]
+    diff = str(body.get("difficulty", "보통")).strip()[:12]
+    scope = str(body.get("scope", "")).strip()[:80]
+    prompt = (
+        f"한국 학생을 위한 4지선다 퀴즈 1문제를 출제해 주세요.\n"
+        f"학년·학기: {grade}\n과목: {subj}\n난이도: {diff}\n"
+        f"공부 범위: {scope or '해당 학년 기본 범위'}\n"
+        f"반드시 JSON 객체 하나만 반환하세요: "
+        f'{{"q":"문제","a":["보기1","보기2","보기3","보기4"],"ans":0,"exp":"간단한 해설"}}\n'
+        f"ans는 정답 인덱스(0~3 정수)입니다. 과도하게 길지 않고 정확하고 친절한 한국어로 작성하세요."
+    )
+    try:
+        res = _call_gemini_json(prompt)
+        if not res or not res.get("q") or not isinstance(res.get("a"), list) or len(res["a"]) != 4:
+            return jsonify({"ok": False, "error": "bad_ai_output"}), 502
+        ans = int(res.get("ans", 0))
+        if ans < 0 or ans > 3:
+            ans = 0
+        return jsonify({
+            "ok": True,
+            "quiz": {
+                "q": str(res["q"]).strip(),
+                "a": [str(x).strip() for x in res["a"]],
+                "ans": ans,
+                "exp": str(res.get("exp", "")).strip(),
+                "ai": True,
+            }
+        })
+    except Exception:
+        return jsonify({"ok": False, "error": "ai_unavailable"}), 502
+
+
+@app.post("/api/ai/mission")
+def ai_mission():
+    if not GEMINI_API_KEY:
+        return jsonify({"ok": False, "error": "no_ai_key"}), 503
+    body = request.get_json(silent=True) or {}
+    cats = body.get("cats") or ["outdoor", "creative"]
+    time_pref = str(body.get("time", "medium")).strip()[:16]
+    exclude = [str(x)[:50] for x in (body.get("exclude") or [])][:20]
+    prompt = (
+        f"어린이부터 성인까지 누구나 일상에서 실천할 수 있는 건전하고 신선한 하루 미션 1개를 만들어 주세요.\n"
+        f"관심 분야: {', '.join(str(c) for c in cats)}\n선호 시간: {time_pref}\n"
+        f"다음 미션과 겹치지 않게 만드세요: {', '.join(exclude) or '없음'}\n"
+        f"반드시 JSON 객체 하나만 반환하세요: "
+        f'{{"title":"미션 제목(20자 내외)","desc":"한 줄 설명(40자 내외)","cat":"outdoor|creative|music|photo|cafe|study|social|room 중 하나","tier":"easy|normal|hard|legend 중 하나","time":"예: 15분","mins":15}}\n'
+        f"AI 티 없이 자연스럽고 담백한 한국어로 작성하세요."
+    )
+    try:
+        res = _call_gemini_json(prompt)
+        if not res or not res.get("title"):
+            return jsonify({"ok": False, "error": "bad_ai_output"}), 502
+        cat = str(res.get("cat", "creative"))
+        if cat not in ("outdoor", "creative", "music", "photo", "cafe", "study", "social", "room"):
+            cat = "creative"
+        tier = str(res.get("tier", "normal"))
+        if tier not in ("easy", "normal", "hard", "legend"):
+            tier = "normal"
+        mins = max(5, min(90, int(res.get("mins", 15))))
+        return jsonify({
+            "ok": True,
+            "mission": {
+                "id": f"ai_{int(time.time() * 1000)}",
+                "cat": cat,
+                "tier": tier,
+                "time": str(res.get("time", f"{mins}분"))[:10],
+                "mins": mins,
+                "title": str(res["title"]).strip()[:40],
+                "desc": str(res.get("desc", "")).strip()[:80],
+                "source": "ai",
+            }
+        })
+    except Exception:
+        return jsonify({"ok": False, "error": "ai_unavailable"}), 502
 
 
 @app.get("/api/load")

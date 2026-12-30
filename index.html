@@ -761,9 +761,23 @@ h1, h2, h3, p { margin: 0; }
       document.getElementById("xm").addEventListener("click", closeModal);
       document.querySelectorAll("[data-qs]").forEach(b => b.addEventListener("click", () => { subj = b.dataset.qs; drawSetup(); }));
       document.querySelectorAll("[data-qd]").forEach(b => b.addEventListener("click", () => { diff = b.dataset.qd; drawSetup(); }));
-      document.getElementById("qzStart").addEventListener("click", () => {
+      document.getElementById("qzStart").addEventListener("click", async () => {
         grade = document.getElementById("qzGrade").value;
         const scope = document.getElementById("qzScope").value.trim();
+        const subjMap = { eng: "영어", kor: "국어", math: "수학", sci: "과학·사회" };
+        const diffMap = { easy: "쉬움", normal: "보통", hard: "어려움" };
+        const btn = document.getElementById("qzStart");
+        if (btn) { btn.disabled = true; btn.textContent = "문제를 준비하고 있어요..."; }
+        try {
+          const res = await fetch("api/ai/quiz", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ grade, subject: subjMap[subj] || "영어", difficulty: diffMap[diff] || "보통", scope })
+          });
+          if (res.ok) {
+            const d = await res.json();
+            if (d.ok && d.quiz) { drawQuestion(d.quiz, grade, scope); return; }
+          }
+        } catch (_) {}
         const pool = (QUIZ_BANK[subj] && QUIZ_BANK[subj][diff]) || QUIZ_BANK.eng.normal;
         const item = pool[Math.floor(Math.random() * pool.length)];
         drawQuestion(item, grade, scope);
@@ -1238,8 +1252,23 @@ h1, h2, h3, p { margin: 0; }
         if (iw && iw.value.trim()) st.note = iw.value.trim();
         setTab("verify");
       });
-      document.getElementById("newM").addEventListener("click", () => {
+      document.getElementById("newM").addEventListener("click", async () => {
         stopTimer(); st.timerLeft = 0; st.note = "";
+        const btn = document.getElementById("newM");
+        if (btn) { btn.disabled = true; btn.textContent = "..."; }
+        try {
+          const seenTitles = (st.completions || []).map(x => x.title).concat([m.title]).slice(0, 15);
+          const res = await fetch("api/ai/mission", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ cats: st.profile.cats, time: st.profile.time, exclude: seenTitles })
+          });
+          if (res.ok) {
+            const d = await res.json();
+            if (d.ok && d.mission) {
+              st.mission = d.mission; wj(K.mission, st.mission); render(); return;
+            }
+          }
+        } catch (_) {}
         st.mission = pickMission(st.profile, m.id); wj(K.mission, st.mission); render();
       });
       document.getElementById("tmBtn").addEventListener("click", () => {
