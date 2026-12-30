@@ -623,17 +623,22 @@ def ai_mission():
     exclude = [str(x)[:50] for x in (body.get("exclude") or [])][:20]
     extra_line = f"\n직접 입력한 관심 주제(꼭 반영하세요!): {custom_topic}" if custom_topic else ""
     prompt = (
-        f"어린이부터 성인까지 누구나 일상에서 실천할 수 있는 건전하고 신선한 하루 미션 1개를 만들어 주세요.\n"
+        f"어린이부터 성인까지 누구나 안전하게 실천할 수 있고, 재미있고 실제로 삶에 도움이 되는 하루 미션 1개를 만들어 주세요.\n"
+        f"안전 규칙(필수): 밤·새벽 외출, 낯선 골목·멀리 이동, 모르는 사람에게 말 걸기, 불·칼·가위 등 위험한 도구, 높은 곳·차도·운동 위험, 술·담배·돈 쓰기, 신체에 무리가 가는 도전은 절대 금지합니다.\n"
         f"관심 분야: {', '.join(str(c) for c in cats)}{extra_line}\n선호 시간: {time_pref}\n"
         f"다음 미션과 겹치지 않게 만드세요: {', '.join(exclude) or '없음'}\n"
         f"반드시 JSON 객체 하나만 반환하세요: "
         f'{{"title":"미션 제목(20자 내외)","desc":"한 줄 설명(40자 내외)","cat":"outdoor|creative|music|photo|cafe|study|social|room 중 하나","tier":"easy|normal|hard|legend 중 하나","time":"예: 15분","mins":15}}\n'
         f"AI 티 없이 자연스럽고 담백한 한국어로 작성하세요."
     )
+    unsafe_re = re.compile(r"새벽|심야|골목|낯선|모르는\s*사람|헌팅|번호\s*따|칼|가위|불\s*쓰|가스|끓|튀기|높은\s*곳|옥상|지붕|차도|횡단|술|담배|전자담배|도박|내기|위험|굶기|단식|뛰어내|혼자\s*멀리")
     try:
         res = _call_gemini_json(prompt)
         if not res or not res.get("title"):
             return jsonify({"ok": False, "error": "bad_ai_output"}), 502
+        combined = f"{res.get('title', '')} {res.get('desc', '')}"
+        if unsafe_re.search(combined) or check_safety(combined):
+            return jsonify({"ok": False, "error": "unsafe_filtered"}), 502
         cat = str(res.get("cat", "creative"))
         if cat not in ("outdoor", "creative", "music", "photo", "cafe", "study", "social", "room"):
             cat = "creative"
