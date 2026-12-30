@@ -380,6 +380,30 @@ h1, h2, h3, p { margin: 0; }
   margin: 14px auto; animation: sp 0.8s linear infinite;
 }
 @keyframes sp { to { transform: rotate(360deg); } }
+@keyframes badgePop {
+  0% { transform: scale(0.35) rotate(-14deg); opacity: 0; }
+  58% { transform: scale(1.12) rotate(4deg); opacity: 1; }
+  78% { transform: scale(0.95) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+@keyframes glowPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(29,99,255,0.28); }
+  50% { box-shadow: 0 0 0 18px rgba(29,99,255,0); }
+}
+@keyframes confettiFall {
+  0% { transform: translateY(-24px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(180px) rotate(360deg); opacity: 0; }
+}
+.badge-pop-wrap { position: relative; overflow: hidden; text-align: center; padding: 14px 4px 4px; }
+.badge-pop-icon {
+  display: inline-grid; place-items: center; width: 108px; height: 108px;
+  border-radius: 50%; background: var(--blue-soft);
+  animation: badgePop 0.65s cubic-bezier(0.2, 1.3, 0.4, 1) both, glowPulse 1.8s ease-in-out infinite 0.5s;
+}
+.confetti-dot {
+  position: absolute; top: 0; width: 8px; height: 8px; border-radius: 2px;
+  pointer-events: none; animation: confettiFall 1.35s ease-out forwards;
+}
 .hidden { display: none !important; }
 </style>
 </head>
@@ -1437,8 +1461,8 @@ h1, h2, h3, p { margin: 0; }
         <label class="label" for="noteIn">짧은 기록</label>
         <textarea id="noteIn" class="textarea" placeholder="오늘 미션은 어땠나요?">${esc(st.note)}</textarea>
 
-        <button class="btn btn-main" style="margin-top:14px;" id="goCheck" ${(needN > 1 ? files.length >= 1 : !!st.upUrl)?"":"disabled"}>수료증 받기</button>
-        <div class="hint-box">올린 ${needN > 1 ? `사진(${files.length}장)` : "사진·영상"}과 한 줄 소감을 바탕으로 완료 수료증과 뱃지를 발급해 드려요.</div>
+        <button class="btn btn-main" style="margin-top:14px;" id="goCheck">${(needN > 1 ? files.length >= 1 : !!st.upUrl) ? "완료 & 수료증 받기" : "미션 완료하기"}</button>
+        <div class="hint-box">사진·영상 올리기는 <b>선택 사항</b>이에요. 안 올려도 바로 완료할 수 있고, 사진을 올리면 포토 수료증이 함께 만들어져요.</div>
       </div>
     `;
 
@@ -1516,15 +1540,51 @@ h1, h2, h3, p { margin: 0; }
       localStorage.setItem(K.streak, String(st.streak));
       localStorage.setItem(K.tokens, String(st.tokens));
       const newly = addBadges(rec, isVideo);
+      const wantsCert = !!(st.upDataUrl || st.upUrl);
       st.certTpl = rec.tpl;
       st.certUrl = await makeCertAsync(rec, st.certTpl, st.upDataUrl);
-      st.result = rec; st.loading = false;
+      st.result = wantsCert ? rec : null;
+      st.loading = false;
       pushLeader();
-      if (st.tokens >= 4) toast(`토큰 +${earnedTokens}개! 나만의 뱃지 제작 가능!`);
-      else if (newly.some(id => id.startsWith("s_"))) toast("시크릿 뱃지를 발견했어요!");
-      else if (newly.length) toast(`새 뱃지 ${newly.length}개 · 토큰 +${earnedTokens}개!`);
       render();
+      if (newly.length) {
+        openBadgeCelebrateModal(newly);
+      } else if (!wantsCert) {
+        toast(`미션 완료! +${xp}pt · 토큰 +${earnedTokens}개 (수료증 보관함에 저장됐어요)`);
+        setTab("today");
+      } else if (st.tokens >= 4) {
+        toast(`토큰 +${earnedTokens}개! 나만의 뱃지 제작 가능!`);
+      }
     });
+  }
+
+  function openBadgeCelebrateModal(badgeIds) {
+    const first = BADGES.find(b => b.id === badgeIds[0]);
+    if (!first) return;
+    const isSec = !!first.secret;
+    const colors = ["#1d63ff", "#60a5fa", "#f59e0b", "#10b981", "#ec4899", "#8b5cf6"];
+    const dots = Array.from({ length: 18 }, (_, i) => {
+      const left = 6 + (i * 5.2) % 88;
+      const delay = (i % 6) * 0.08;
+      return `<span class="confetti-dot" style="left:${left}%;background:${colors[i%colors.length]};animation-delay:${delay}s;"></span>`;
+    }).join("");
+    openModal(`
+      <div class="badge-pop-wrap">
+        ${dots}
+        <div class="badge-pop-icon">${iconSVG(first.tier, first.shape, 74, false)}</div>
+        <div style="margin-top:14px;font-size:12px;font-weight:800;color:${isSec?"#b45309":"var(--blue)"};letter-spacing:0.04em;">
+          ${isSec ? "시크릿 뱃지 발견!" : "새 뱃지 획득!"}
+        </div>
+        <h2 style="font-size:23px;font-weight:800;margin-top:4px;">${esc(first.name)}</h2>
+        <p style="font-size:14px;color:var(--ink-2);margin-top:6px;">${esc(first.desc)}${badgeIds.length > 1 ? ` 외 ${badgeIds.length - 1}개 더 받았어요!` : ""}</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px;">
+          <button class="btn btn-soft" id="bcClose">닫기</button>
+          <button class="btn btn-main" id="bcVault">뱃지 보관함</button>
+        </div>
+      </div>
+    `);
+    document.getElementById("bcClose").addEventListener("click", closeModal);
+    document.getElementById("bcVault").addEventListener("click", () => { closeModal(); setTab("vault"); });
   }
 
   function openShare(rec) {
@@ -2129,9 +2189,15 @@ h1, h2, h3, p { margin: 0; }
     const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     const dayCounts = {};
     (st.completions || []).forEach(r => {
-      const d = r.date || "";
-      const m = d.match(/(\d+)\s*$/);
-      if (m) { const dn = Number(m[1]); dayCounts[dn] = (dayCounts[dn] || 0) + 1; }
+      const d = String(r.date || "");
+      let dn = 0;
+      const mIso = d.match(/\d{4}[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})/);
+      const mKo = d.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+      const mEnd = d.match(/(\d{1,2})\s*$/);
+      if (mIso) { if (Number(mIso[1]) === now.getMonth() + 1) dn = Number(mIso[2]); }
+      else if (mKo) { if (Number(mKo[1]) === now.getMonth() + 1) dn = Number(mKo[2]); }
+      else if (mEnd) dn = Number(mEnd[1]);
+      if (dn >= 1 && dn <= daysInMonth) dayCounts[dn] = (dayCounts[dn] || 0) + 1;
     });
     const grassCells = Array.from({ length: daysInMonth }, (_, i) => {
       const dn = i + 1, cnt = dayCounts[dn] || 0;
@@ -2227,7 +2293,10 @@ h1, h2, h3, p { margin: 0; }
       </div>
 
       <div class="card">
-        <h2 style="font-size:18px;font-weight:800;margin-bottom:10px;">내 수료증</h2>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h2 style="font-size:18px;font-weight:800;">수료증 보관함</h2>
+          <span class="chip gray">${st.completions.length}장</span>
+        </div>
         ${st.completions.length ? st.completions.map(r => `
           <button class="hist" data-v="${esc(r.id)}">
             ${iconSVG(r.tier, "star", 36)}
@@ -2237,13 +2306,13 @@ h1, h2, h3, p { margin: 0; }
             </div>
             <span style="font-size:13px;font-weight:700;color:var(--blue);">보기</span>
           </button>
-        `).join("") : `<p style="font-size:14px;color:var(--ink-3);text-align:center;padding:14px 0;">미션을 인증하면 수료증이 여기에 쌓여요.</p>`}
+        `).join("") : `<p style="font-size:14px;color:var(--ink-3);text-align:center;padding:14px 0;">미션을 완료하면 수료증이 이곳에 쌓여요.</p>`}
       </div>
 
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <h2 style="font-size:18px;font-weight:800;">뱃지 도감</h2>
-          <span class="chip secret">시크릿 5개</span>
+          <h2 style="font-size:18px;font-weight:800;">뱃지 보관함</h2>
+          <span class="chip secret">${st.badges.length}/${BADGES.length} · 시크릿 5개</span>
         </div>
         <div class="b-grid">
           ${BADGES.map(b => {
