@@ -1263,6 +1263,7 @@ h1, h2, h3, p { margin: 0; }
             <button class="btn btn-main" style="min-height:46px;font-size:14px;background:var(--ink);box-shadow:none;" id="luckyBtn">행운의 미션 뽑기</button>
             <button class="btn btn-soft" style="min-height:46px;font-size:14px;" id="editOb">관심사 바꾸기</button>
           </div>
+          <button class="btn btn-soft" style="margin-top:9px;min-height:44px;font-size:14px;font-weight:700;" id="rouletteBtn">🎲 랜덤 미션 룰렛 돌리기</button>
           ${(!st.profile || !st.profile.age || Number(st.profile.age) <= 19) ? `
             <button class="btn btn-soft" style="margin-top:9px;min-height:44px;font-size:14px;color:var(--blue);background:var(--blue-soft);" id="studyQuizBtn">${isStudyMission(m) ? "방금 공부한 내용 퀴즈 풀기 (+3 토큰)" : "공부 퀴즈 풀고 토큰 +3개 받기"}</button>
           ` : ""}
@@ -1328,6 +1329,8 @@ h1, h2, h3, p { margin: 0; }
         toast("행운의 미션이 나왔어요!");
         render();
       });
+      const rb = document.getElementById("rouletteBtn");
+      if (rb) rb.addEventListener("click", openRouletteModal);
       const sq = document.getElementById("studyQuizBtn");
       if (sq) sq.addEventListener("click", openStudyQuizModal);
       document.getElementById("editOb").addEventListener("click", () => openInterestModal(false));
@@ -1789,6 +1792,25 @@ h1, h2, h3, p { margin: 0; }
           <button class="tab-b ${st.rankTab==="people"?"on":""}" data-rt="people">개인 랭킹</button>
           <button class="tab-b ${st.rankTab==="groups"?"on":""}" data-rt="groups">그룹 랭킹</button>
         </div>
+        ${st.rankTab === "groups" && groups.length >= 2 ? (() => {
+          const g1 = groups[0], g2 = groups[1];
+          const tot = Math.max(1, (g1.xp || 0) + (g2.xp || 0));
+          const p1 = Math.max(12, Math.min(88, Math.round(((g1.xp || 0) / tot) * 100)));
+          return `
+            <div class="card" style="padding:16px 18px;margin-bottom:12px;background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;">
+              <div style="font-size:11.5px;font-weight:700;opacity:0.8;letter-spacing:0.04em;">이번 주 그룹 대결</div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;">
+                <div><b style="font-size:15.5px;">${esc(g1.name)}</b><div style="font-size:12px;opacity:0.82;">${g1.xp} pt</div></div>
+                <span style="font-size:12px;font-weight:800;opacity:0.75;">VS</span>
+                <div style="text-align:right;"><b style="font-size:15.5px;">${esc(g2.name)}</b><div style="font-size:12px;opacity:0.82;">${g2.xp} pt</div></div>
+              </div>
+              <div style="height:10px;border-radius:999px;background:rgba(255,255,255,0.22);overflow:hidden;margin-top:10px;">
+                <div style="height:100%;width:${p1}%;background:#60a5fa;border-radius:999px;"></div>
+              </div>
+              <div style="font-size:12px;opacity:0.88;margin-top:7px;">현재 <b>${esc(g1.name)}</b> ${p1}% 리드 중! 단체 미션으로 뒤집어 보세요.</div>
+            </div>
+          `;
+        })() : ""}
         <div class="card">
           ${st.rankTab === "people" ? (leaders.length ? leaders.map((l, i) => `
             <div class="rk-row">
@@ -1854,11 +1876,14 @@ h1, h2, h3, p { margin: 0; }
               <button class="react ${my.includes("fire")?"on":""}" data-l="${esc(p.id)}" data-k="fire">응원 ${p.likes.fire||0}</button>
               <button class="react ${my.includes("spark")?"on":""}" data-l="${esc(p.id)}" data-k="spark">공감 ${p.likes.spark||0}</button>
             </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+              ${["대박!","최고예요","화이팅!","멋져요"].map(w => `<button type="button" data-stk="${esc(p.id)}|${w}" style="padding:5px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--ink-2);">${w}</button>`).join("")}
+            </div>
             <div class="cmt-area">
-              ${(p.comments||[]).length ? `<div style="font-size:11.5px;font-weight:700;color:var(--ink-3);margin-bottom:6px;">댓글 ${(p.comments||[]).length}</div>` : ""}
+              <div style="font-size:11.5px;font-weight:700;color:var(--ink-3);margin-bottom:6px;">댓글 ${(p.comments||[]).length}개</div>
               ${(p.comments||[]).map(c => `<div class="cmt-line"><b>${esc(c.who)}</b><span>${esc(c.text)}</span></div>`).join("")}
               <form class="cmt-form" data-f="${esc(p.id)}">
-                <input type="text" maxlength="100" placeholder="따뜻한 한마디 남기기" />
+                <input type="text" maxlength="100" placeholder="댓글로 따뜻한 한마디 남기기" />
                 <button type="submit">등록</button>
               </form>
             </div>
@@ -1886,6 +1911,18 @@ h1, h2, h3, p { margin: 0; }
           method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: b.dataset.k })
         });
         if (res.ok) { const d = await res.json(); applySnap(d); bumpCheer(); render(); }
+      } catch (_) {}
+    }));
+    root.querySelectorAll("[data-stk]").forEach(b => b.addEventListener("click", async () => {
+      const [pid, txt] = b.dataset.stk.split("|");
+      try {
+        const res = await fetch(`api/posts/${encodeURIComponent(pid)}/comment`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ who: st.profile.name, text: txt })
+        });
+        const d = await res.json();
+        if (!res.ok) { toast(d.error || "등록하지 못했어요."); return; }
+        applySnap(d); bumpCheer(); toast(`"${txt}" 응원 도장을 찍었어요!`); render();
       } catch (_) {}
     }));
     root.querySelectorAll("[data-f]").forEach(f => f.addEventListener("submit", async (e) => {
@@ -1972,7 +2009,136 @@ h1, h2, h3, p { margin: 0; }
     });
   }
 
+  function openRouletteModal() {
+    const isAdult = Number.isFinite(Number(st.profile && st.profile.age)) && Number(st.profile.age) >= 20;
+    const pool = MISSIONS.filter(m => !isAdult || !STUDENT_ONLY_IDS.has(m.id));
+    const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 6);
+    const colors = ["#1d63ff", "#3b82f6", "#60a5fa", "#0f172a", "#2563eb", "#93c5fd"];
+    let curAngle = 0, spinning = false, chosen = null;
+    openModal(`
+      <div class="modal-top"><strong style="font-size:18px;">랜덤 미션 룰렛</strong><button class="x-btn" id="xm">×</button></div>
+      <div style="position:relative;width:260px;height:260px;margin:10px auto;">
+        <div style="position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-top:18px solid #111827;z-index:2;"></div>
+        <canvas id="rlCanvas" width="260" height="260" style="width:260px;height:260px;display:block;border-radius:50%;"></canvas>
+      </div>
+      <p id="rlResult" style="text-align:center;font-size:14.5px;font-weight:700;color:var(--ink-2);min-height:22px;margin:6px 0 12px;">버튼을 눌러 오늘의 미션을 뽑아 보세요!</p>
+      <div style="display:grid;gap:8px;">
+        <button class="btn btn-main" id="rlSpin">룰렛 돌리기</button>
+        <button class="btn btn-soft" id="rlStart" style="display:none;">이 미션으로 시작</button>
+      </div>
+    `);
+    const c = document.getElementById("rlCanvas");
+    const ctx = c.getContext("2d");
+    const drawWheel = (ang) => {
+      const r = 124, cx = 130, cy = 130, slice = (Math.PI * 2) / shuffled.length;
+      ctx.clearRect(0, 0, 260, 260);
+      shuffled.forEach((m, i) => {
+        const a0 = ang + i * slice, a1 = a0 + slice;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, a0, a1); ctx.closePath();
+        ctx.fillStyle = colors[i % colors.length]; ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.save();
+        ctx.translate(cx, cy); ctx.rotate(a0 + slice / 2);
+        ctx.fillStyle = "#fff"; ctx.font = "700 11.5px Pretendard, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(m.title.slice(0, 9), r - 12, 4);
+        ctx.restore();
+      });
+      ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+    };
+    drawWheel(curAngle);
+    document.getElementById("xm").addEventListener("click", closeModal);
+    document.getElementById("rlSpin").addEventListener("click", () => {
+      if (spinning) return;
+      spinning = true;
+      const spinBtn = document.getElementById("rlSpin");
+      const startBtn = document.getElementById("rlStart");
+      spinBtn.disabled = true; startBtn.style.display = "none";
+      const total = Math.PI * 2 * (5 + Math.random() * 2);
+      const start = curAngle, t0 = performance.now(), dur = 2600;
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / dur);
+        const ease = 1 - Math.pow(1 - p, 3);
+        curAngle = start + total * ease;
+        drawWheel(curAngle);
+        if (p < 1) { requestAnimationFrame(step); return; }
+        spinning = false; spinBtn.disabled = false;
+        const norm = (Math.PI * 1.5 - curAngle % (Math.PI * 2) + Math.PI * 4) % (Math.PI * 2);
+        const idx = Math.floor(norm / ((Math.PI * 2) / shuffled.length)) % shuffled.length;
+        chosen = shuffled[idx];
+        document.getElementById("rlResult").textContent = `당첨: ${chosen.title}`;
+        startBtn.style.display = "flex";
+      };
+      requestAnimationFrame(step);
+    });
+    document.getElementById("rlStart").addEventListener("click", () => {
+      if (!chosen) return;
+      markMissionSeen(chosen.id);
+      st.mission = { ...chosen, source: "roulette" };
+      wj(K.mission, st.mission);
+      closeModal(); setTab("today"); toast("룰렛 미션이 설정됐어요!");
+    });
+  }
+
+  function makeMonthlyReportUrl() {
+    const now = new Date();
+    const yr = now.getFullYear(), mo = now.getMonth() + 1;
+    const list = st.completions || [];
+    const total = list.length;
+    const catCount = {};
+    list.forEach(r => { catCount[r.cat] = (catCount[r.cat] || 0) + 1; });
+    const topCatId = Object.keys(catCount).sort((a, b) => catCount[b] - catCount[a])[0];
+    const topCat = topCatId ? catName(topCatId) : "아직 없음";
+    const c = document.createElement("canvas");
+    c.width = 720; c.height = 900;
+    const x = c.getContext("2d");
+    const g = x.createLinearGradient(0, 0, 720, 900);
+    g.addColorStop(0, "#0f172a"); g.addColorStop(1, "#1d63ff");
+    x.fillStyle = g; x.fillRect(0, 0, 720, 900);
+    x.fillStyle = "rgba(255,255,255,0.12)";
+    x.beginPath(); x.roundRect(56, 76, 608, 748, 36); x.fill();
+    x.fillStyle = "rgba(255,255,255,0.75)"; x.font = "700 22px Barlow Condensed, Pretendard, sans-serif";
+    x.textAlign = "center"; x.fillText(`OFFDAY · ${yr}년 ${mo}월 리포트`, 360, 152);
+    x.fillStyle = "#fff"; x.font = "800 46px Pretendard, sans-serif";
+    x.fillText(`${(st.profile && st.profile.name) || "참여자"}님의 한 달`, 360, 224);
+    const boxes = [
+      ["총 완료", `${total}회`],
+      ["누적 포인트", `${st.xp} pt`],
+      ["최장 연속", `${st.streak}일`],
+      ["대표 분야", topCat]
+    ];
+    boxes.forEach((b, i) => {
+      const col = i % 2, row = Math.floor(i / 2);
+      const bx = 104 + col * 268, by = 304 + row * 176;
+      x.fillStyle = "rgba(255,255,255,0.16)";
+      x.beginPath(); x.roundRect(bx, by, 244, 150, 24); x.fill();
+      x.fillStyle = "rgba(255,255,255,0.72)"; x.font = "600 20px Pretendard, sans-serif";
+      x.fillText(b[0], bx + 122, by + 56);
+      x.fillStyle = "#fff"; x.font = "800 34px Pretendard, sans-serif";
+      x.fillText(b[1], bx + 122, by + 108);
+    });
+    x.fillStyle = "rgba(255,255,255,0.85)"; x.font = "600 21px Pretendard, sans-serif";
+    x.fillText("작은 미션이 모여 나만의 리듬이 됐어요", 360, 728);
+    x.fillStyle = "rgba(255,255,255,0.55)"; x.font = "600 17px Pretendard, sans-serif";
+    x.fillText("offday-0035.onrender.com", 360, 774);
+    return c.toDataURL("image/png");
+  }
+
   function renderVault(root) {
+    const now = new Date();
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const dayCounts = {};
+    (st.completions || []).forEach(r => {
+      const d = r.date || "";
+      const m = d.match(/(\d+)\s*$/);
+      if (m) { const dn = Number(m[1]); dayCounts[dn] = (dayCounts[dn] || 0) + 1; }
+    });
+    const grassCells = Array.from({ length: daysInMonth }, (_, i) => {
+      const dn = i + 1, cnt = dayCounts[dn] || 0;
+      const bg = cnt === 0 ? "#eef2f6" : cnt === 1 ? "#bfdbfe" : cnt === 2 ? "#60a5fa" : "#1d63ff";
+      const clr = cnt >= 2 ? "#fff" : "#64748b";
+      return `<div title="${dn}일 (${cnt}회)" style="aspect-ratio:1/1;border-radius:7px;background:${bg};color:${clr};display:grid;place-items:center;font-size:10.5px;font-weight:700;">${dn}</div>`;
+    }).join("");
     const owned = new Set(st.badges);
     const lv = getLevel(st.xp);
     const secretCount = BADGES.filter(b => b.secret && owned.has(b.id)).length;
@@ -2011,6 +2177,17 @@ h1, h2, h3, p { margin: 0; }
             <span class="shop-cost">토큰 10개</span>
           </button>
         </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h2 style="font-size:18px;font-weight:800;">${now.getMonth()+1}월 잔디 캘린더</h2>
+          <span class="chip gray">${st.completions.length}회 완료</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;">
+          ${grassCells}
+        </div>
+        <button class="btn btn-soft" style="margin-top:14px;min-height:44px;font-size:14px;color:var(--blue);background:var(--blue-soft);" id="dlMonthlyReport">📜 이번 달 리포트 카드 저장</button>
       </div>
 
       <div class="card">
@@ -2083,6 +2260,16 @@ h1, h2, h3, p { margin: 0; }
         </div>
       </div>
     `;
+    const repBtn = document.getElementById("dlMonthlyReport");
+    if (repBtn) repBtn.addEventListener("click", () => {
+      const url = makeMonthlyReportUrl();
+      openModal(`
+        <div class="modal-top"><strong style="font-size:18px;">이번 달 리포트 카드</strong><button class="x-btn" id="xm">×</button></div>
+        <img src="${url}" alt="월말 리포트" style="width:100%;border-radius:18px;margin-top:10px;display:block;" />
+        <a class="btn btn-main" style="margin-top:14px;" download="offday-monthly-report.png" href="${url}">이미지로 저장하기</a>
+      `);
+      document.getElementById("xm").addEventListener("click", closeModal);
+    });
     const cbBtn = document.getElementById("craftBtn");
     if (cbBtn) cbBtn.addEventListener("click", () => openConfirmCraftModal(null));
     const skBtn = document.getElementById("buySkin");
