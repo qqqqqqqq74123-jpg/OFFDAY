@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import re
@@ -9,6 +10,38 @@ from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
+
+_RATE_BUCKETS = {}
+SESSION_TTL = 60 * 60 * 24 * 30  # 30 days
+
+
+def _client_ip():
+    fwd = request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+    return fwd or request.remote_addr or "unknown"
+
+
+def _rate_ok(name: str, limit: int, window_s: int = 60) -> bool:
+    key = f"{name}:{_client_ip()}"
+    now = time.time()
+    hits = [t for t in _RATE_BUCKETS.get(key, []) if now - t < window_s]
+    if len(hits) >= limit:
+        _RATE_BUCKETS[key] = hits
+        return False
+    hits.append(now)
+    _RATE_BUCKETS[key] = hits
+    return True
+
+
+def _hash_tok(tok: str) -> str:
+    return hashlib.sha256(tok.encode("utf-8")).hexdigest()
+
+
+@app.after_request
+def _security_headers(resp):
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    return resp
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("DATA_DIR", ".")
@@ -342,16 +375,37 @@ def build_snapshot(current_user=None):
 def current_uid(default="local_user"):
     tok = request.headers.get("X-Session", "").strip()
     if tok:
+        h = _hash_tok(tok)
+        cutoff = int(time.time()) - SESSION_TTL
         with get_conn() as conn:
-            row = conn.execute("SELECT user_id FROM sessions WHERE token=?", (tok,)).fetchone()
+            row = conn.execute(
+                "SELECT user_id, created_at FROM sessions WHERE token IN (?, ?)",
+                (h, tok),
+            ).fetchone()
             if row:
+                if row["created_at"] < cutoff:
+                    conn.execute("DELETE FROM sessions WHERE token IN (?, ?)", (h, tok))
+                    conn.commit()
+                    return None
                 return row["user_id"]
+        return None
     hdr = request.headers.get("X-User", "").strip()
-    return hdr or default
+    if hdr and hdr != "local_user":
+        return hdr
+    return default
+
+
+def require_member():
+    uid = current_uid(None)
+    if not uid:
+        return None, (jsonify({"ok": False, "code": "login_required", "error": "로그인 후 이용할 수 있어요."}), 401)
+    return uid, None
 
 
 @app.post("/api/auth/register")
 def auth_register():
+    if not _rate_ok("register", 8, 300):
+        return jsonify({"ok": False, "error": "요청이 너무 많아요. 잠시 후 다시 시도해 주세요."}), 429
     init_db()
     body = request.get_json(silent=True) or {}
     username = str(body.get("username", "")).strip().lower()
@@ -359,8 +413,8 @@ def auth_register():
     display_name = str(body.get("displayName", "")).strip()[:16] or username
     if not re.match(r"^[a-z0-9_.-]{3,20}$", username):
         return jsonify({"ok": False, "error": "아이디는 영문·숫자·밑줄 3~20자로 입력해 주세요."}), 400
-    if len(password) < 6:
-        return jsonify({"ok": False, "error": "비밀번호는 6자 이상으로 입력해 주세요."}), 400
+    if len(password) < 8 or not re.search(r"[A-Za-z]", password) or not re.search(r"\d", password):
+        return jsonify({"ok": False, "error": "비밀번호는 영문과 숫자를 포함해 8자 이상으로 입력해 주세요."}), 400
     err = check_safety(display_name)
     if err:
         return jsonify({"ok": False, "error": err}), 400
@@ -376,7 +430,7 @@ def auth_register():
             )
             conn.execute(
                 "INSERT INTO sessions (token, user_id, created_at) VALUES (?,?,?)",
-                (tok, uid, now),
+                (_hash_tok(tok), uid, now),
             )
             conn.commit()
     except (sqlite3.IntegrityError, PG_INTEGRITY):
@@ -386,6 +440,8 @@ def auth_register():
 
 @app.post("/api/auth/login")
 def auth_login():
+    if not _rate_ok("login", 12, 300):
+        return jsonify({"ok": False, "error": "로그인 시도가 너무 많아요. 잠시 후 다시 시도해 주세요."}), 429
     init_db()
     body = request.get_json(silent=True) or {}
     username = str(body.get("username", "")).strip().lower()
@@ -397,7 +453,7 @@ def auth_login():
         tok = secrets.token_urlsafe(32)
         conn.execute(
             "INSERT INTO sessions (token, user_id, created_at) VALUES (?,?,?)",
-            (tok, row["user_id"], int(time.time())),
+            (_hash_tok(tok), row["user_id"], int(time.time())),
         )
         conn.commit()
     return jsonify({"ok": True, "token": tok, "user": {"userId": row["user_id"], "username": row["username"], "displayName": row["display_name"]}})
@@ -409,15 +465,17 @@ def auth_me():
     tok = request.headers.get("X-Session", "").strip()
     if not tok:
         return jsonify({"ok": False, "user": None})
+    h = _hash_tok(tok)
+    cutoff = int(time.time()) - SESSION_TTL
     with get_conn() as conn:
         row = conn.execute(
-            """SELECT a.user_id, a.username, a.display_name
+            """SELECT a.user_id, a.username, a.display_name, s.created_at
                FROM sessions s JOIN accounts a ON s.user_id = a.user_id
-               WHERE s.token=?""",
-            (tok,),
+               WHERE s.token IN (?, ?)""",
+            (h, tok),
         ).fetchone()
-    if not row:
-        return jsonify({"ok": False, "user": None})
+        if not row or row["created_at"] < cutoff:
+            return jsonify({"ok": False, "user": None})
     return jsonify({"ok": True, "user": {"userId": row["user_id"], "username": row["username"], "displayName": row["display_name"]}})
 
 
@@ -426,8 +484,9 @@ def auth_logout():
     init_db()
     tok = request.headers.get("X-Session", "").strip()
     if tok:
+        h = _hash_tok(tok)
         with get_conn() as conn:
-            conn.execute("DELETE FROM sessions WHERE token=?", (tok,))
+            conn.execute("DELETE FROM sessions WHERE token IN (?, ?)", (h, tok))
             conn.commit()
     return jsonify({"ok": True})
 
@@ -466,6 +525,11 @@ def _call_gemini_json(prompt_text):
 
 @app.post("/api/ai/quiz")
 def ai_quiz():
+    if not _rate_ok("ai_quiz", 15, 60):
+        return jsonify({"ok": False, "error": "잠시 후 다시 시도해 주세요."}), 429
+    _, auth_err = require_member()
+    if auth_err:
+        return auth_err
     if not GEMINI_API_KEY:
         return jsonify({"ok": False, "error": "no_ai_key"}), 503
     body = request.get_json(silent=True) or {}
@@ -504,6 +568,11 @@ def ai_quiz():
 
 @app.post("/api/ai/mission")
 def ai_mission():
+    if not _rate_ok("ai_mission", 15, 60):
+        return jsonify({"ok": False, "error": "잠시 후 다시 시도해 주세요."}), 429
+    _, auth_err = require_member()
+    if auth_err:
+        return auth_err
     if not GEMINI_API_KEY:
         return jsonify({"ok": False, "error": "no_ai_key"}), 503
     body = request.get_json(silent=True) or {}
@@ -560,7 +629,9 @@ def feed():
 @app.post("/api/posts")
 def create_post():
     init_db()
-    uid = current_uid()
+    uid, auth_err = require_member()
+    if auth_err:
+        return auth_err
     body = request.get_json(silent=True) or {}
     author = str(body.get("author", "")).strip()[:20] or "참여자"
     cat = str(body.get("cat", "outdoor")).strip()[:20]
@@ -667,7 +738,9 @@ def update_leader():
 @app.post("/api/groups")
 def create_group():
     init_db()
-    uid = current_uid()
+    uid, auth_err = require_member()
+    if auth_err:
+        return auth_err
     body = request.get_json(silent=True) or {}
     name = str(body.get("name", "")).strip()[:24]
     tagline = str(body.get("tagline", "")).strip()[:60]
@@ -696,7 +769,9 @@ def create_group():
 @app.post("/api/groups/<group_id>/join")
 def toggle_join(group_id):
     init_db()
-    uid = current_uid()
+    uid, auth_err = require_member()
+    if auth_err:
+        return auth_err
     body = request.get_json(silent=True) or {}
     name = str(body.get("name", "")).strip()[:20] or "참여자"
     with get_conn() as conn:
@@ -721,7 +796,9 @@ def toggle_join(group_id):
 @app.post("/api/groups/<group_id>/messages")
 def group_message(group_id):
     init_db()
-    uid = current_uid()
+    uid, auth_err = require_member()
+    if auth_err:
+        return auth_err
     body = request.get_json(silent=True) or {}
     author = str(body.get("author", "")).strip()[:20] or "참여자"
     text = str(body.get("body", "")).strip()[:160]
@@ -744,7 +821,9 @@ def group_message(group_id):
 @app.post("/api/groups/<group_id>/missions")
 def add_group_mission(group_id):
     init_db()
-    uid = current_uid()
+    uid, auth_err = require_member()
+    if auth_err:
+        return auth_err
     body = request.get_json(silent=True) or {}
     title = str(body.get("title", "")).strip()[:60]
     goal = max(2, min(100, int(body.get("goal", 10))))
@@ -767,7 +846,9 @@ def add_group_mission(group_id):
 @app.post("/api/groups/<group_id>/missions/<mission_id>/check")
 def check_group_mission(group_id, mission_id):
     init_db()
-    uid = current_uid()
+    uid, auth_err = require_member()
+    if auth_err:
+        return auth_err
     with get_conn() as conn:
         conn.execute(
             "UPDATE group_missions SET progress = MIN(goal, progress + 1) WHERE id=? AND group_id=?",
@@ -781,7 +862,9 @@ def check_group_mission(group_id, mission_id):
 @app.post("/api/rename")
 def rename_user():
     init_db()
-    uid = current_uid()
+    uid, auth_err = require_member()
+    if auth_err:
+        return auth_err
     body = request.get_json(silent=True) or {}
     old_name = str(body.get("oldName", "")).strip()[:20]
     new_name = str(body.get("newName", "")).strip()[:20]
@@ -806,7 +889,9 @@ def rename_user():
 @app.post("/api/report")
 def report_item():
     init_db()
-    uid = current_uid()
+    uid, auth_err = require_member()
+    if auth_err:
+        return auth_err
     body = request.get_json(silent=True) or {}
     ttype = str(body.get("targetType", "")).strip()
     tid = str(body.get("targetId", "")).strip()
