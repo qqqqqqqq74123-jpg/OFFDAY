@@ -623,6 +623,7 @@ h1, h2, h3, p { margin: 0; }
     result: null,
     certTpl: "photo",
     certUrl: null,
+    certPhotoUrl: null,
     timerLeft: 0,
     timerOn: false
   };
@@ -1381,12 +1382,14 @@ h1, h2, h3, p { margin: 0; }
     }
     if (st.result) {
       const r = st.result;
-      const tpls = st.upDataUrl ? CERT_TEMPLATES : CERT_TEMPLATES.filter(x => x.id !== "photo" && x.id !== "polaroid");
+      const hasCertPhoto = !!st.certPhotoUrl;
+      const tpls = hasCertPhoto ? CERT_TEMPLATES : CERT_TEMPLATES.filter(x => x.id !== "photo" && x.id !== "polaroid");
       root.innerHTML = `
         <div class="card">
           <div style="text-align:center;">
             <span class="chip ${r.tier}">${TIERS[r.tier].name} 완료</span>
-            <h2 style="font-size:23px;font-weight:800;margin-top:9px;">수료증이 나왔어요!</h2>
+            <h2 style="font-size:23px;font-weight:800;margin-top:9px;">인증 통과! 수료증이 나왔어요</h2>
+            ${r.reason ? `<p style="font-size:13.5px;color:var(--ink-2);margin-top:6px;line-height:1.5;">${esc(r.reason)}</p>` : ""}
           </div>
           <div class="score-3">
             <div class="score-box"><b>${r.score}점</b><span>종합</span></div>
@@ -1394,6 +1397,15 @@ h1, h2, h3, p { margin: 0; }
             <div class="score-box"><b>${st.tokens}/4</b><span>제작 게이지</span></div>
           </div>
           ${st.tokens >= 4 ? `<button class="btn btn-pink" style="margin-bottom:10px;min-height:46px;font-size:14.5px;" id="craftNow">토큰 4개로 나만의 뱃지 만들기</button>` : ""}
+
+          <div class="label" style="margin:6px 0 6px;">수료증 사진 (선택)</div>
+          <div style="display:flex;gap:8px;margin-bottom:12px;">
+            <label class="btn btn-soft" style="flex:1;min-height:44px;font-size:13.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--blue);background:var(--blue-soft);">
+              <input type="file" id="certPhotoIn" accept="image/*" style="display:none;" />
+              ${hasCertPhoto ? "다른 사진으로 바꾸기" : "수료증에 사진 넣기"}
+            </label>
+            ${hasCertPhoto ? `<button type="button" class="btn btn-soft" style="min-height:44px;padding:0 16px;font-size:13.5px;color:var(--ink-2);" id="certPhotoRm">사진 빼기</button>` : ""}
+          </div>
 
           <div class="label" style="margin:6px 0 4px;">수료증 디자인 고르기</div>
           <div class="tpl-row">
@@ -1403,23 +1415,42 @@ h1, h2, h3, p { margin: 0; }
           <img class="cert-img" id="certPreview" src="${st.certUrl}" alt="수료증" />
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;">
-            <a class="btn btn-soft" download="haru-quest.png" href="${st.certUrl}" id="dlCert">사진 저장</a>
+            <a class="btn btn-soft" download="offday-cert.png" href="${st.certUrl}" id="dlCert">사진 저장</a>
             <button class="btn btn-main" id="shareBtn">커뮤에 올리기</button>
           </div>
           <button class="btn btn-soft" style="margin-top:9px;" id="doneNext">다음 미션 보기</button>
         </div>
       `;
+      const cpi = document.getElementById("certPhotoIn");
+      if (cpi) cpi.addEventListener("change", (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = async () => {
+          st.certPhotoUrl = rd.result;
+          if (st.certTpl !== "photo" && st.certTpl !== "polaroid") st.certTpl = "photo";
+          st.certUrl = await makeCertAsync(r, st.certTpl, st.certPhotoUrl);
+          render();
+        };
+        rd.readAsDataURL(f);
+      });
+      const cprm = document.getElementById("certPhotoRm");
+      if (cprm) cprm.addEventListener("click", async () => {
+        st.certPhotoUrl = null;
+        if (st.certTpl === "photo" || st.certTpl === "polaroid") st.certTpl = "sky";
+        st.certUrl = await makeCertAsync(r, st.certTpl, null);
+        render();
+      });
       root.querySelectorAll("[data-tp]").forEach(b => b.addEventListener("click", async () => {
         st.certTpl = b.dataset.tp;
-        st.certUrl = await makeCertAsync(r, st.certTpl, st.upDataUrl);
+        st.certUrl = await makeCertAsync(r, st.certTpl, st.certPhotoUrl || null);
         render();
       }));
       const cn = document.getElementById("craftNow");
-      if (cn) cn.addEventListener("click", () => openConfirmCraftModal(st.upDataUrl || null));
+      if (cn) cn.addEventListener("click", () => openConfirmCraftModal(st.certPhotoUrl || null));
       document.getElementById("shareBtn").addEventListener("click", () => openShare(r));
       document.getElementById("doneNext").addEventListener("click", () => {
-        st.result = null; st.upUrl = null; st.upDataUrl = null; st.upMeta = null; st.upFiles = []; st.note = "";
-        st.mission = pickMission(st.profile, m.id); wj(K.mission, st.mission);
+        st.result = null; st.certPhotoUrl = null; st.upUrl = null; st.upDataUrl = null; st.upMeta = null; st.upFiles = []; st.note = "";
         setTab("today");
       });
       return;
@@ -1468,8 +1499,8 @@ h1, h2, h3, p { margin: 0; }
           </div>
         ` : ""}
 
-        <button class="btn btn-main" style="margin-top:14px;" id="goCheck" ${st.loading ? "disabled" : ""}>${st.loading ? "AI가 확인하고 있어요..." : ((needN > 1 ? files.length >= 1 : !!st.upUrl) ? "AI 확인 & 수료증 받기" : "AI 확인 후 완료하기")}</button>
-        <div class="hint-box">사진·영상 올리기는 <b>선택 사항</b>이에요. AI가 올린 사진이나 짧은 기록을 보고 실제로 미션을 했는지 확인해요. 통과해야 완료되고, 사진이 없다면 구체적으로 적어 주세요.</div>
+        <button class="btn btn-main" style="margin-top:14px;" id="goCheck" ${st.loading ? "disabled" : ""}>${st.loading ? "AI가 확인하고 있어요..." : "AI 확인 후 수료증 받기"}</button>
+        <div class="hint-box">인증 영상·사진이나 글을 보내면 AI가 검사해요. 통과되면 바로 수료증을 드리고, <b>수료증 사진</b>은 다음 화면에서 넣거나 뺄 수 있어요.</div>
       </div>
     `;
 
@@ -1626,6 +1657,7 @@ h1, h2, h3, p { margin: 0; }
       const rec = {
         id: "r_"+Date.now(), name: st.profile.name, title: m.title, cat: m.cat, tier: m.tier,
         source: m.source, score, xp, tokens: earnedTokens, date: todayStr(), note: noteText,
+        reason: verdict.reason || "",
         tpl: st.upDataUrl ? "photo" : "sky"
       };
       st.completions = [rec, ...st.completions];
@@ -1635,10 +1667,11 @@ h1, h2, h3, p { margin: 0; }
       localStorage.setItem(K.streak, String(st.streak));
       localStorage.setItem(K.tokens, String(st.tokens));
       const newly = addBadges(rec, isVideo);
-      const wantsCert = !!(st.upDataUrl || st.upUrl);
-      st.certTpl = rec.tpl;
-      st.certUrl = await makeCertAsync(rec, st.certTpl, st.upDataUrl);
-      st.result = wantsCert ? rec : null;
+      // Always issue a certificate once AI passes! Photo is optional and editable on the cert screen.
+      st.certPhotoUrl = st.upDataUrl || null;
+      st.certTpl = st.certPhotoUrl ? "photo" : "sky";
+      st.certUrl = await makeCertAsync(rec, st.certTpl, st.certPhotoUrl);
+      st.result = rec;
       st.loading = false;
       st.verifyError = null;
       // Rotate immediately to a fresh new mission after completing one
@@ -1650,9 +1683,6 @@ h1, h2, h3, p { margin: 0; }
       render();
       if (newly.length) {
         openBadgeCelebrateModal(newly);
-      } else if (!wantsCert) {
-        toast(`${verdict.reason || "미션 완료!"} (+${xp}pt · 토큰 +${earnedTokens}개)`);
-        setTab("today");
       } else {
         toast(`${verdict.reason || "인증 통과!"} ${st.tokens >= 4 ? "특별 뱃지 제작 가능!" : `+${xp}pt · 토큰 +${earnedTokens}개`}`);
       }
