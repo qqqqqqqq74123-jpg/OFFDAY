@@ -76,14 +76,21 @@ def serve_index():
     return send_from_directory(BASE_DIR, "index.html")
 
 BLOCKED_WORDS = (
-    "씨발", "시발", "병신", "ㅂㅅ", "ㅅㅂ", "존나", "ㅈㄴ", "개새", "새끼", "꺼져", "죽어",
-    "자살", "자해", "섹스", "야동", "성인", "조건만남", "번개", "술친구", "담배", "마약",
-    "카톡", "카카오톡", "오픈채팅", "옵챗", "디엠", "DM", "dm", "인스타", "라인", "텔레그램",
-    "연락처", "전화번호", "번호줘", "번호 좀", "주소", "계좌", "송금", "돈 빌려", "알몸", "사진 팔"
+    "씨발", "시발", "씨팔", "시팔", "씨바", "시바", "병신", "ㅂㅅ", "ㅅㅂ", "ㅆㅂ", "ㅆㅃ",
+    "존나", "ㅈㄴ", "존맛탱" if False else "졸라", "개새", "개색", "새끼", "ㅅㄲ", "미친놈", "미친년",
+    "꺼져", "닥쳐", "죽어", "죽여", "뒤져", "디져", "ㅈㄹ", "지랄", "엠창", "느금", "니애미", "패드립",
+    "찐따", "장애인", "바보멍청", "한남", "한녀", "틀딱", "급식충", "맘충",
+    "자살", "자해", "목매", "투신", "수면제", "극단적 선택",
+    "섹스", "ㅅㅅ", "야동", "성인", "조건만남", "조건", "성매매", "번개", "술친구", "자위",
+    "야짤", "음란", "변태", "가슴", "엉덩이", "보지", "자지", "알몸", "벗은", "노출", "사진 팔",
+    "담배", "마약", "대마", "떨", "본드", "도박", "토토", "바카라", "사설",
+    "카톡", "카카오톡", "오픈채팅", "옵챗", "오픈톡", "디엠", "DM", "dm", "인스타", "라인", "텔레그램",
+    "연락처", "전화번호", "번호줘", "번호 좀", "주소", "계좌", "송금", "돈 빌려", "선입금", "사기"
 )
-PHONE_RE = re.compile(r"01[016789][-\s]?\d{3,4}[-\s]?\d{4}")
-LINK_RE = re.compile(r"(https?://|www\.|\.com\b|\.kr\b|\.net\b|t\.me/|open\.kakao)", re.I)
+PHONE_RE = re.compile(r"01[016789][-\s._]?\d{3,4}[-\s._]?\d{4}")
+LINK_RE = re.compile(r"(https?://|www\.|\.com\b|\.kr\b|\.net\b|\.io\b|t\.me/|open\.kakao|insta\.?gram)", re.I)
 AT_RE = re.compile(r"@[A-Za-z0-9._]{3,}")
+NORM_RE = re.compile(r"[\s.,_·•\-~^*!?/\\|\u200b-\u200d\ufeff]+")
 
 
 def check_safety(text: str):
@@ -92,9 +99,40 @@ def check_safety(text: str):
     low = text.lower()
     if PHONE_RE.search(text) or LINK_RE.search(text) or AT_RE.search(text):
         return "모두가 안전하게 쓸 수 있도록 연락처, 아이디, 외부 링크는 올릴 수 없어요."
+    compact = NORM_RE.sub("", low)
     for w in BLOCKED_WORDS:
-        if w.lower() in low:
-            return "모두가 편안하게 쓸 수 있도록 개인 연락·부적절한 표현은 올릴 수 없어요."
+        wl = w.lower()
+        wc = NORM_RE.sub("", wl)
+        if wl in low or (len(wc) >= 2 and wc in compact):
+            return "모두가 편안하게 쓸 수 있도록 부적절하거나 불편한 표현은 올릴 수 없어요."
+    return None
+
+
+def check_safety_ai(*texts):
+    """Rule filter first, then Gemini AI content moderation for subtle abuse/unsafe content."""
+    for t in texts:
+        err = check_safety(str(t or ""))
+        if err:
+            return err
+    joined = " / ".join(str(t or "").strip() for t in texts if str(t or "").strip())
+    if len(joined) < 2 or not GEMINI_API_KEY:
+        return None
+    prompt = (
+        "너는 초등학생부터 성인까지 함께 쓰는 건전한 하루 미션 앱 OFFDAY의 안전 검열 담당자야. "
+        "아래 사용자가 올리려는 텍스트에 욕설, 비속어(초성·우회·띄어쓰기 변형 포함), 놀림·악플·혐오·왕따, "
+        "성적 표현·그루밍·만남 유도, 자해·자살·폭력·범죄·도박·술·담배, 개인정보·외부 연락 유도·사기·광고·도배가 "
+        "조금이라도 있으면 safe=false로 차단해. "
+        "평범한 일상 응원, 미션 기록, 감탄사, 소소한 농담은 반드시 safe=true로 허용해.\n"
+        f"텍스트: {joined[:400]}\n"
+        '반드시 JSON만 반환: {"safe": true/false, "reason": "차단 시 친절하고 짧은 한국어 안내 (20자 내외)"}'
+    )
+    try:
+        res = _call_gemini_json(prompt)
+        if isinstance(res, dict) and res.get("safe") is False:
+            reason = str(res.get("reason") or "").strip()[:80]
+            return reason or "모두가 편안하게 쓸 수 있도록 내용을 다듬어 주세요."
+    except Exception:
+        pass
     return None
 
 
@@ -817,7 +855,7 @@ def create_post():
     score = max(0, min(100, int(body.get("score", 85))))
     if not title:
         return jsonify({"ok": False, "error": "미션 제목을 입력해 주세요."}), 400
-    err = check_safety(author) or check_safety(title) or check_safety(caption)
+    err = check_safety_ai(author, title, caption)
     if err:
         return jsonify({"ok": False, "error": err}), 400
     pid = f"p_{int(time.time() * 1000)}_{uid[-4:]}"
@@ -897,7 +935,7 @@ def comment_post(post_id):
     text = str(body.get("text", "")).strip()[:160]
     if not text:
         return jsonify({"ok": False, "error": "내용을 입력해 주세요."}), 400
-    err = check_safety(who) or check_safety(text)
+    err = check_safety_ai(who, text)
     if err:
         return jsonify({"ok": False, "error": err}), 400
     cid = f"c_{int(time.time() * 1000)}_{uid[-4:]}"
@@ -943,7 +981,7 @@ def create_group():
     owner_name = str(body.get("ownerName", "")).strip()[:20] or "참여자"
     if len(name) < 2:
         return jsonify({"ok": False, "error": "그룹 이름을 2자 이상 입력해 주세요."}), 400
-    err = check_safety(name) or check_safety(tagline) or check_safety(owner_name)
+    err = check_safety_ai(name, tagline, owner_name)
     if err:
         return jsonify({"ok": False, "error": err}), 400
     gid = f"g_{int(time.time() * 1000)}_{uid[-4:]}"
@@ -999,7 +1037,7 @@ def group_message(group_id):
     text = str(body.get("body", "")).strip()[:160]
     if not text:
         return jsonify({"ok": False, "error": "메시지를 입력해 주세요."}), 400
-    err = check_safety(author) or check_safety(text)
+    err = check_safety_ai(author, text)
     if err:
         return jsonify({"ok": False, "error": err}), 400
     mid = f"gm_{int(time.time() * 1000)}_{uid[-4:]}"

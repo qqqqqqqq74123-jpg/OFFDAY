@@ -6,15 +6,15 @@
 <title>OFFDAY</title>
 <style>
 :root {
-  --bg: #f4f5f7;
+  --bg: #f3f5f9;
   --surface: #ffffff;
-  --soft: #f2f4f7;
-  --ink: #111827;
-  --ink-2: #4b5563;
-  --ink-3: #8b95a1;
-  --line: rgba(17, 24, 39, 0.06);
+  --soft: #f1f4f9;
+  --ink: #0f172a;
+  --ink-2: #475569;
+  --ink-3: #8b95a5;
+  --line: rgba(15, 23, 42, 0.065);
   --blue: #1d63ff;
-  --blue-soft: #eef3ff;
+  --blue-soft: #ecf2ff;
   --mint: #0d9488;
   --mint-soft: #e6f7f5;
   --amber: #d97706;
@@ -22,9 +22,10 @@
   --violet: #6d28d9;
   --violet-soft: #f3efff;
   --pink: #111827;
-  --pink-soft: #f2f4f7;
-  --radius: 22px;
-  --shadow: 0 2px 10px rgba(17, 24, 39, 0.04);
+  --pink-soft: #f1f4f9;
+  --radius: 24px;
+  --shadow: 0 4px 20px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.14);
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
@@ -33,7 +34,7 @@
 
 html, body {
   margin: 0; padding: 0;
-  background: var(--bg);
+  background: radial-gradient(circle at top right, rgba(29,99,255,0.06), transparent 45%), var(--bg);
   color: var(--ink);
   font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -42,34 +43,42 @@ html, body {
 }
 
 button, input, textarea, select { font-family: inherit; color: inherit; }
-button { border: none; background: none; cursor: pointer; transition: transform 0.12s ease; }
+button { border: none; background: none; cursor: pointer; transition: transform 0.14s cubic-bezier(0.22,1,0.36,1), background 0.16s ease, box-shadow 0.16s ease; }
 button:active { transform: scale(0.96); }
 h1, h2, h3, p { margin: 0; }
 
 .wrap {
   max-width: 680px;
   margin: 0 auto;
-  padding: calc(var(--safe-t) + 16px) 18px calc(88px + var(--safe-b));
+  padding: calc(var(--safe-t) + 18px) 16px calc(94px + var(--safe-b));
 }
 
 .top {
-  display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding: 0 2px;
 }
 .title {
   font-family: "Barlow Condensed", "Pretendard", sans-serif;
-  font-size: 27px; font-weight: 800; letter-spacing: 0.04em; color: var(--ink); line-height: 1;
+  font-size: 29px; font-weight: 800; letter-spacing: 0.05em; color: var(--ink); line-height: 1;
 }
-.sub { font-size: 13px; color: var(--ink-3); margin-top: 2px; }
+.sub { font-size: 13px; color: var(--ink-3); margin-top: 3px; font-weight: 500; }
 .pill {
-  padding: 7px 13px; border-radius: 999px; background: var(--surface);
+  padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,0.88);
+  backdrop-filter: blur(12px);
   border: 1px solid var(--line); font-size: 13px; font-weight: 700; color: var(--blue); white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(15,23,42,0.05);
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .card {
   background: var(--surface); border: 1px solid var(--line);
-  border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow);
+  border-radius: var(--radius); padding: 21px; box-shadow: var(--shadow);
+  animation: fadeUp 0.28s cubic-bezier(0.22,1,0.36,1);
 }
-.card + .card { margin-top: 13px; }
+.card + .card { margin-top: 14px; }
 
 /* 7-day stamp bar */
 .stamp-card {
@@ -339,40 +348,56 @@ h1, h2, h3, p { margin: 0; }
 .nav {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: 0;
   width: 100%; max-width: 680px;
-  background: rgba(255,255,255,0.96); backdrop-filter: blur(12px);
-  border-top: 1px solid var(--line);
+  background: rgba(255,255,255,0.84); backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border-top: 1px solid rgba(15,23,42,0.06);
+  box-shadow: 0 -8px 28px rgba(15,23,42,0.05);
   display: grid; grid-template-columns: repeat(5, 1fr);
-  padding: 6px 6px calc(var(--safe-b) + 6px); gap: 2px; z-index: 40;
+  padding: 7px 8px calc(var(--safe-b) + 7px); gap: 4px; z-index: 40;
 }
 .nb {
+  position: relative;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  min-width: 0; min-height: 48px; padding: 4px 2px; border-radius: 12px;
+  min-width: 0; min-height: 50px; padding: 5px 2px; border-radius: 14px;
   color: var(--ink-3); font-size: 11px; font-weight: 700; white-space: nowrap;
 }
 .nb.on { color: var(--blue); background: var(--blue-soft); }
+.nb.on::after {
+  content: ""; position: absolute; bottom: 2px; width: 16px; height: 2.5px;
+  border-radius: 999px; background: var(--blue);
+}
 
 /* Modal */
+@keyframes sheetIn {
+  from { transform: translateY(28px) scale(0.98); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
 .modal-bg {
-  position: fixed; inset: 0; background: rgba(27,36,50,0.45);
+  position: fixed; inset: 0; background: rgba(15,23,42,0.42);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
   display: flex; align-items: flex-end; justify-content: center;
   padding: 16px 12px calc(var(--safe-b) + 12px); z-index: 80;
 }
 @media (min-width: 600px) { .modal-bg { align-items: center; } }
 .modal {
   width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto;
-  background: #fff; border-radius: 24px; padding: 20px;
+  background: #fff; border-radius: 26px; padding: 22px;
+  box-shadow: var(--shadow-lg);
+  animation: sheetIn 0.24s cubic-bezier(0.22,1,0.36,1);
 }
 .modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .x-btn { width: 34px; height: 34px; border-radius: 50%; background: var(--soft); font-size: 18px; color: var(--ink-2); }
 
 .toast {
-  position: fixed; left: 50%; top: calc(var(--safe-t) + 18px);
-  transform: translateX(-50%) translateY(-12px);
-  background: var(--ink); color: #fff; padding: 11px 18px; border-radius: 999px;
+  position: fixed; left: 50%; top: calc(var(--safe-t) + 16px);
+  transform: translateX(-50%) translateY(-16px) scale(0.96);
+  background: rgba(15,23,42,0.92); backdrop-filter: blur(16px);
+  color: #fff; padding: 11px 20px; border-radius: 999px;
   font-size: 13.5px; font-weight: 700; opacity: 0; pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.2s ease; z-index: 100;
+  box-shadow: 0 10px 28px rgba(15,23,42,0.22);
+  transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22,1,0.36,1); z-index: 100;
 }
-.toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.on { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
 
 .spinner {
   width: 42px; height: 42px; border-radius: 50%;
@@ -1978,21 +2003,34 @@ h1, h2, h3, p { margin: 0; }
         <span id="capCnt" style="font-size:12px;color:var(--ink-3);">${initCap.length}/300</span>
       </div>
       <textarea id="cap" class="textarea" maxlength="300" placeholder="오늘 미션을 하면서 느낀 점이나 하고 싶은 말을 자유롭게 적어 보세요!">${esc(initCap)}</textarea>
+      <div id="capErr" style="display:none;margin-top:10px;padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:13px;line-height:1.45;"></div>
       <button class="btn btn-main" style="margin-top:14px;" id="postGo">피드에 올리기</button>
     `);
     const capEl = document.getElementById("cap");
     const cntEl = document.getElementById("capCnt");
-    capEl.addEventListener("input", () => { cntEl.textContent = `${capEl.value.length}/300`; });
+    const errEl = document.getElementById("capErr");
+    const goBtn = document.getElementById("postGo");
+    capEl.addEventListener("input", () => { cntEl.textContent = `${capEl.value.length}/300`; errEl.style.display = "none"; });
     document.getElementById("xm").addEventListener("click", closeModal);
-    document.getElementById("postGo").addEventListener("click", async () => {
+    goBtn.addEventListener("click", async () => {
       const caption = capEl.value.trim() || "오늘 미션 끝냈어요!";
       const body = { author: st.profile.name, cat: rec.cat, tier: rec.tier, missionTitle: rec.title, score: rec.score, caption };
+      goBtn.disabled = true; goBtn.textContent = "안전 확인 중...";
       try {
         const res = await fetch("api/posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
         const d = await res.json();
-        if (!res.ok) { toast(d.error || "올리지 못했어요."); return; }
+        if (!res.ok) {
+          goBtn.disabled = false; goBtn.textContent = "피드에 올리기";
+          errEl.textContent = d.error || "올리지 못했어요.";
+          errEl.style.display = "block";
+          return;
+        }
         applySnap(d);
-      } catch (_) { toast("잠시 후 다시 시도해 주세요."); return; }
+      } catch (_) {
+        goBtn.disabled = false; goBtn.textContent = "피드에 올리기";
+        toast("잠시 후 다시 시도해 주세요.");
+        return;
+      }
       if (!st.badges.includes("b_share")) { st.badges = [...st.badges, "b_share"]; wj(K.badges, st.badges); }
       closeModal(); st.commSub = "feed"; st.commOnlyMine = false; setTab("comm"); toast("피드에 올렸어요!");
     });
