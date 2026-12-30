@@ -531,6 +531,7 @@ h1, h2, h3, p { margin: 0; }
     shields: "dq_shields",
     rerolls: "dq_rerolls",
     skinUnlocked: "dq_skin_unlocked",
+    seenMissions: "dq_seen_missions",
     cheer: "dq_cheer_count",
     xp: "dq_xp",
     streak: "dq_streak"
@@ -654,16 +655,43 @@ h1, h2, h3, p { margin: 0; }
     return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none">${bg}${p}</svg>`;
   }
 
+  function getSeenMissions() {
+    return new Set(rj(K.seenMissions, []));
+  }
+  function markMissionSeen(id) {
+    if (!id || id.startsWith("c_")) return;
+    const s = getSeenMissions();
+    s.add(id);
+    wj(K.seenMissions, Array.from(s));
+  }
+  function isWriteMission(m) {
+    if (!m || !m.title) return false;
+    return /쓰기|메모|적기|적어|문장|3줄|안부|설명|편지|일기|다짐|글쓰/.test(m.title + " " + (m.desc || ""));
+  }
+
   function pickMission(profile, excludeId) {
     const cats = (profile && profile.cats && profile.cats.length) ? profile.cats : ["outdoor", "creative"];
-    let pool = MISSIONS.filter(m => cats.includes(m.cat) && m.id !== excludeId);
-    if (!pool.length) pool = MISSIONS.filter(m => m.id !== excludeId);
+    const seen = getSeenMissions();
+    let base = MISSIONS.filter(m => cats.includes(m.cat) && m.id !== excludeId);
+    if (!base.length) base = MISSIONS.filter(m => m.id !== excludeId);
+    let pool = base.filter(m => !seen.has(m.id));
+    if (!pool.length) {
+      // Try all unseen missions across categories first
+      pool = MISSIONS.filter(m => !seen.has(m.id) && m.id !== excludeId);
+    }
+    if (!pool.length) {
+      // Every single mission has been seen -> reset gently
+      wj(K.seenMissions, []);
+      pool = base.length ? base : MISSIONS;
+    }
     if (profile && profile.time === "light") {
       const f = pool.filter(m => m.tier === "easy"); if (f.length) pool = f;
     } else if (profile && profile.time === "full") {
       const f = pool.filter(m => m.tier === "hard" || m.tier === "legend"); if (f.length) pool = f;
     }
-    return { ...pool[Math.floor(Math.random() * pool.length)], source: "pick" };
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    markMissionSeen(chosen.id);
+    return { ...chosen, source: "pick" };
   }
 
   function drawCover(ctx, img, x, y, w, h) {
@@ -1030,15 +1058,25 @@ h1, h2, h3, p { margin: 0; }
             </div>
           </div>
 
+          ${isWriteMission(m) ? `
+            <div style="margin-top:14px;">
+              <label class="label" for="inlineWrite" style="margin:0 0 6px;">여기서 바로 적기</label>
+              <textarea id="inlineWrite" class="textarea" style="min-height:92px;background:var(--soft);" placeholder="떠오르는 내용을 편하게 적어 보세요. 인증 화면에도 그대로 이어져요.">${esc(st.note || "")}</textarea>
+            </div>
+          ` : ""}
+
           <div class="btn-row">
             <button class="btn btn-main" id="goVer">인증하러 가기</button>
-            <button class="btn btn-soft" id="newM">바꾸기</button>
+            <button class="btn btn-soft" id="newM">다른 미션</button>
           </div>
         </div>
 
-        <div class="quick-row">
-          <button class="btn btn-pink" style="min-height:46px;font-size:14px;" id="luckyBtn">행운의 미션 뽑기</button>
-          <button class="btn btn-soft" style="min-height:46px;font-size:14px;" id="editOb">관심사 바꾸기</button>
+        <div class="card" style="padding:14px;margin-top:12px;">
+          <div style="font-size:12.5px;font-weight:700;color:var(--ink-3);margin:0 2px 9px;">미션 메뉴</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
+            <button class="btn btn-main" style="min-height:46px;font-size:14px;background:var(--ink);box-shadow:none;" id="luckyBtn">행운의 미션 뽑기</button>
+            <button class="btn btn-soft" style="min-height:46px;font-size:14px;" id="editOb">관심사 바꾸기</button>
+          </div>
         </div>
       ` : `
         <div class="card">
@@ -1060,9 +1098,14 @@ h1, h2, h3, p { margin: 0; }
     document.getElementById("mCust").addEventListener("click", () => { st.mode = "custom"; render(); });
 
     if (st.mode === "pick") {
-      document.getElementById("goVer").addEventListener("click", () => setTab("verify"));
+      const iw = document.getElementById("inlineWrite");
+      if (iw) iw.addEventListener("input", () => { st.note = iw.value; });
+      document.getElementById("goVer").addEventListener("click", () => {
+        if (iw && iw.value.trim()) st.note = iw.value.trim();
+        setTab("verify");
+      });
       document.getElementById("newM").addEventListener("click", () => {
-        stopTimer(); st.timerLeft = 0;
+        stopTimer(); st.timerLeft = 0; st.note = "";
         st.mission = pickMission(st.profile, m.id); wj(K.mission, st.mission); render();
       });
       document.getElementById("tmBtn").addEventListener("click", () => {
@@ -1070,11 +1113,15 @@ h1, h2, h3, p { margin: 0; }
         else startTimer(m.mins || 15);
       });
       document.getElementById("luckyBtn").addEventListener("click", () => {
-        stopTimer(); st.timerLeft = 0;
-        const pick = SURPRISE_MISSIONS[Math.floor(Math.random() * SURPRISE_MISSIONS.length)];
+        stopTimer(); st.timerLeft = 0; st.note = "";
+        const seen = getSeenMissions();
+        let spool = SURPRISE_MISSIONS.filter(x => !seen.has(x.id) && x.id !== m.id);
+        if (!spool.length) spool = SURPRISE_MISSIONS.filter(x => x.id !== m.id);
+        const pick = spool[Math.floor(Math.random() * spool.length)];
+        markMissionSeen(pick.id);
         st.mission = { ...pick, source: "surprise" };
         wj(K.mission, st.mission);
-        toast("행운의 미션이 나왔어요! 완료하면 시크릿 뱃지!");
+        toast("행운의 미션이 나왔어요!");
         render();
       });
       document.getElementById("editOb").addEventListener("click", () => {
