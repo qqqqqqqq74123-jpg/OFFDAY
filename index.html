@@ -1152,11 +1152,11 @@ h1, h2, h3, p { margin: 0; }
         <p style="font-size:12.5px;color:var(--ink-3);margin:4px 0 10px;">가입 없이 가볍게 구경만 먼저 해 볼 수 있어요.</p>
         <label class="label" for="obName" style="margin-top:6px;">닉네임</label>
         <input id="obName" class="input" maxlength="12" placeholder="예: 하늘, 민서" value="${esc(st.obName)}" />
-        <label class="label">관심 있는 거 (여러 개 가능)</label>
+        <label class="label">관심 분야</label>
         <div class="pick-wrap">
           ${CATS.map(c => `<button class="pick ${st.obCats.includes(c.id)?"on":""}" data-cat="${c.id}">${c.name}</button>`).join("")}
         </div>
-        <label class="label">하루에 쓸 수 있는 시간</label>
+        <label class="label">투자 시간</label>
         <div class="pick-wrap">
           ${TIMES.map(t => `<button class="pick ${st.obTime===t.id?"on":""}" data-tm="${t.id}">${t.name}</button>`).join("")}
         </div>
@@ -1253,13 +1253,13 @@ h1, h2, h3, p { margin: 0; }
           <h2 style="font-size:19px;font-weight:800;">내 미션 직접 쓰기</h2>
           <label class="label" for="ct">미션 내용</label>
           <input id="ct" class="input" maxlength="40" placeholder="예: 20분 책 읽기, 방 청소하기" />
-          <label class="label">어려운 정도 (어려울수록 멋진 뱃지!)</label>
+          <label class="label">난이도</label>
           <div class="pick-wrap">
             ${Object.values(TIERS).map(tr => `<button type="button" class="pick ${tr.id==="normal"?"on":""}" data-d="${tr.id}">${tr.name}</button>`).join("")}
           </div>
           <label class="label" for="cc">분야</label>
           <select id="cc" class="select">${CATS.map(c => `<option value="${c.id}">${c.name}</option>`).join("")}</select>
-          <button class="btn btn-main" style="margin-top:18px;" id="saveCust">이 미션으로 하기</button>
+          <button class="btn btn-main" style="margin-top:18px;" id="saveCust">미션 시작</button>
         </div>
       `}
     `;
@@ -1282,7 +1282,7 @@ h1, h2, h3, p { margin: 0; }
           const seenTitles = (st.completions || []).map(x => x.title).concat([m.title]).slice(0, 15);
           const res = await fetch("api/ai/mission", {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ cats: st.profile.cats, time: st.profile.time, exclude: seenTitles })
+            body: JSON.stringify({ cats: st.profile.cats, time: st.profile.time, customTopic: st.profile.customTopic || "", exclude: seenTitles })
           });
           if (res.ok) {
             const d = await res.json();
@@ -1311,10 +1311,7 @@ h1, h2, h3, p { margin: 0; }
       });
       const sq = document.getElementById("studyQuizBtn");
       if (sq) sq.addEventListener("click", openStudyQuizModal);
-      document.getElementById("editOb").addEventListener("click", () => {
-        st.obName = st.profile.name; st.obCats = st.profile.cats; st.obTime = st.profile.time;
-        st.profile = null; render();
-      });
+      document.getElementById("editOb").addEventListener("click", () => openInterestModal(false));
     } else {
       let tier = "normal";
       root.querySelectorAll("[data-d]").forEach(b => b.addEventListener("click", () => {
@@ -1415,8 +1412,8 @@ h1, h2, h3, p { margin: 0; }
           <button class="btn btn-soft" style="margin-top:12px;min-height:44px;font-size:14px;color:var(--blue);background:var(--blue-soft);" id="verQuizBtn">공부 확인 퀴즈 풀기 (+3 토큰)</button>
         ` : ""}
 
-        <label class="label" for="noteIn">한 줄 소감 (길게 쓰면 시크릿 뱃지!)</label>
-        <textarea id="noteIn" class="textarea" placeholder="해 보니까 어땠나요?">${esc(st.note)}</textarea>
+        <label class="label" for="noteIn">짧은 기록</label>
+        <textarea id="noteIn" class="textarea" placeholder="오늘 미션은 어땠나요?">${esc(st.note)}</textarea>
 
         <button class="btn btn-main" style="margin-top:14px;" id="goCheck" ${(needN > 1 ? files.length >= 1 : !!st.upUrl)?"":"disabled"}>수료증 받기</button>
         <div class="hint-box">올린 ${needN > 1 ? `사진(${files.length}장)` : "사진·영상"}과 한 줄 소감을 바탕으로 완료 수료증과 뱃지를 발급해 드려요.</div>
@@ -2220,14 +2217,86 @@ h1, h2, h3, p { margin: 0; }
           if (!res.ok) { toast(d.error || "다시 확인해 주세요."); return; }
           setAuthSession(d.token, d.user);
           if (d.user && d.user.displayName) {
-            st.profile = { ...(st.profile || { cats: ["outdoor"], time: "medium" }), name: d.user.displayName };
+            st.profile = { ...(st.profile || { cats: ["outdoor"], time: "medium", customTopic: "" }), name: d.user.displayName };
             wj(K.profile, st.profile);
           }
           closeModal();
           await refreshFeed();
-          toast(isReg ? "회원가입 완료! 환영해요." : "로그인됐어요!");
-          render();
+          if (isReg) {
+            toast("회원가입 완료! 관심 분야를 골라 주세요.");
+            openInterestModal(true);
+          } else {
+            toast("로그인됐어요!");
+            render();
+          }
         } catch (_) { toast("잠시 후 다시 시도해 주세요."); }
+      });
+    };
+    draw();
+  }
+
+  function openInterestModal(generateNow = false) {
+    let selCats = new Set((st.profile && st.profile.cats) || ["outdoor"]);
+    let hasOther = !!(st.profile && st.profile.customTopic);
+    let otherText = (st.profile && st.profile.customTopic) || "";
+    let selTime = (st.profile && st.profile.time) || "medium";
+    const draw = () => {
+      openModal(`
+        <div class="modal-top"><strong style="font-size:18px;">관심 분야 설정</strong><button class="x-btn" id="xm">×</button></div>
+        <label class="label">관심 분야</label>
+        <div class="pick-wrap">
+          ${CATS.map(c => `<button type="button" class="pick ${selCats.has(c.id)?"on":""}" data-ic="${c.id}">${esc(c.name)}</button>`).join("")}
+          <button type="button" class="pick ${hasOther?"on":""}" id="icOther">기타</button>
+        </div>
+        ${hasOther ? `
+          <label class="label" for="icOtherInput">직접 입력</label>
+          <input id="icOtherInput" class="input" maxlength="60" placeholder="예: 뜨개질, 일본어, 영상 편집, 배구" value="${esc(otherText)}" />
+        ` : ""}
+        <label class="label">투자 시간</label>
+        <div class="pick-wrap">
+          ${TIMES.map(t => `<button type="button" class="pick ${selTime===t.id?"on":""}" data-it="${t.id}">${esc(t.name)}</button>`).join("")}
+        </div>
+        <button class="btn btn-main" style="margin-top:18px;" id="saveInterest">${generateNow ? "맞춤 미션 받기" : "저장"}</button>
+      `);
+      document.getElementById("xm").addEventListener("click", closeModal);
+      document.querySelectorAll("[data-ic]").forEach(b => b.addEventListener("click", () => {
+        if (selCats.has(b.dataset.ic)) {
+          if (selCats.size > 1 || hasOther) selCats.delete(b.dataset.ic);
+        } else selCats.add(b.dataset.ic);
+        draw();
+      }));
+      document.getElementById("icOther").addEventListener("click", () => { hasOther = !hasOther; draw(); });
+      const oi = document.getElementById("icOtherInput");
+      if (oi) oi.addEventListener("input", () => { otherText = oi.value; });
+      document.querySelectorAll("[data-it]").forEach(b => b.addEventListener("click", () => { selTime = b.dataset.it; draw(); }));
+      document.getElementById("saveInterest").addEventListener("click", async () => {
+        const finalTopic = hasOther ? otherText.trim() : "";
+        const btn = document.getElementById("saveInterest");
+        btn.disabled = true; btn.textContent = "맞춤 미션 만드는 중...";
+        st.profile = {
+          ...(st.profile || { name: "참여자" }),
+          cats: selCats.size ? Array.from(selCats) : ["creative"],
+          time: selTime,
+          customTopic: finalTopic
+        };
+        wj(K.profile, st.profile);
+        if (generateNow || finalTopic) {
+          try {
+            const res = await fetch("api/ai/mission", {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ cats: st.profile.cats, time: st.profile.time, customTopic: finalTopic, exclude: [] })
+            });
+            if (res.ok) {
+              const d = await res.json();
+              if (d.ok && d.mission) {
+                st.mission = d.mission; wj(K.mission, st.mission);
+                closeModal(); setTab("today"); toast("관심 분야에 맞춘 미션을 준비했어요!"); return;
+              }
+            }
+          } catch (_) {}
+        }
+        st.mission = pickMission(st.profile); wj(K.mission, st.mission);
+        closeModal(); setTab("today"); toast("설정을 저장했어요!");
       });
     };
     draw();
@@ -2327,33 +2396,7 @@ h1, h2, h3, p { margin: 0; }
     });
     document.getElementById("accRename").addEventListener("click", goRn);
     document.getElementById("accRename2").addEventListener("click", goRn);
-    const openPref = () => {
-      let selCats = new Set(st.profile.cats || []);
-      let selTime = st.profile.time || "medium";
-      openModal(`
-        <div class="modal-top"><strong style="font-size:18px;">미션 설정 수정</strong><button class="x-btn" id="xm">×</button></div>
-        <label class="label">관심 분야</label>
-        <div class="pick-wrap" id="pCats">${CATS.map(c => `<button class="pick ${selCats.has(c.id)?"on":""}" data-pc="${c.id}">${esc(c.name)}</button>`).join("")}</div>
-        <label class="label">선호 시간</label>
-        <div class="pick-wrap" id="pTimes">${TIMES.map(t => `<button class="pick ${selTime===t.id?"on":""}" data-pt="${t.id}">${esc(t.name)}</button>`).join("")}</div>
-        <button class="btn btn-main" style="margin-top:16px;" id="savePref">저장</button>
-      `);
-      document.getElementById("xm").addEventListener("click", closeModal);
-      document.querySelectorAll("[data-pc]").forEach(b => b.addEventListener("click", () => {
-        if (selCats.has(b.dataset.pc)) selCats.delete(b.dataset.pc); else selCats.add(b.dataset.pc);
-        b.classList.toggle("on");
-      }));
-      document.querySelectorAll("[data-pt]").forEach(b => b.addEventListener("click", () => {
-        selTime = b.dataset.pt;
-        document.querySelectorAll("[data-pt]").forEach(x => x.classList.remove("on"));
-        b.classList.add("on");
-      }));
-      document.getElementById("savePref").addEventListener("click", () => {
-        st.profile = { ...st.profile, cats: Array.from(selCats), time: selTime };
-        wj(K.profile, st.profile);
-        closeModal(); toast("설정을 저장했어요!"); render();
-      });
-    };
+    const openPref = () => openInterestModal(false);
     document.getElementById("accEditPref").addEventListener("click", openPref);
     document.getElementById("accEditPref2").addEventListener("click", openPref);
     document.getElementById("accSafety").addEventListener("click", () => {

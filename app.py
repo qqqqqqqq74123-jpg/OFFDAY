@@ -577,11 +577,13 @@ def ai_mission():
         return jsonify({"ok": False, "error": "no_ai_key"}), 503
     body = request.get_json(silent=True) or {}
     cats = body.get("cats") or ["outdoor", "creative"]
+    custom_topic = str(body.get("customTopic", "")).strip()[:80]
     time_pref = str(body.get("time", "medium")).strip()[:16]
     exclude = [str(x)[:50] for x in (body.get("exclude") or [])][:20]
+    extra_line = f"\n직접 입력한 관심 주제(꼭 반영하세요!): {custom_topic}" if custom_topic else ""
     prompt = (
         f"어린이부터 성인까지 누구나 일상에서 실천할 수 있는 건전하고 신선한 하루 미션 1개를 만들어 주세요.\n"
-        f"관심 분야: {', '.join(str(c) for c in cats)}\n선호 시간: {time_pref}\n"
+        f"관심 분야: {', '.join(str(c) for c in cats)}{extra_line}\n선호 시간: {time_pref}\n"
         f"다음 미션과 겹치지 않게 만드세요: {', '.join(exclude) or '없음'}\n"
         f"반드시 JSON 객체 하나만 반환하세요: "
         f'{{"title":"미션 제목(20자 내외)","desc":"한 줄 설명(40자 내외)","cat":"outdoor|creative|music|photo|cafe|study|social|room 중 하나","tier":"easy|normal|hard|legend 중 하나","time":"예: 15분","mins":15}}\n'
