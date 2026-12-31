@@ -7853,7 +7853,6 @@ h1, h2, h3, p { margin: 0; }
             </div>
             ${getAvatarUrl() ? `<button type="button" id="accAvatarReset" style="margin-top:3px;padding:0;background:none;border:none;color:var(--ink-3);font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;">${getLang()==="en"?"Reset photo":getLang()==="ja"?"写真をリセット":getLang()==="zh"?"恢复默认头像":"기본 프로필로"}</button>` : ""}
           </div>
-          <button class="btn btn-soft" style="width:auto;min-height:38px;padding:0 13px;font-size:13px;border-radius:12px;" id="accRename">변경</button>
         </div>
         <div class="score-3" style="margin:16px 0 0;">
           <div class="score-box"><b>${st.tokens}</b><span>보유 토큰</span></div>
@@ -7865,7 +7864,7 @@ h1, h2, h3, p { margin: 0; }
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
           <h2 style="font-size:16px;font-weight:800;">내가 올린 피드 (${(st.posts||[]).filter(p=>p.isMine).length}건)</h2>
-          <button type="button" class="rep-btn" style="color:var(--blue);font-weight:700;" id="accMyPosts">전체 보기</button>
+          ${(st.posts||[]).filter(p=>p.isMine).length ? `<button type="button" class="rep-btn" style="color:var(--blue);font-weight:700;" id="accMyPosts">전체 보기</button>` : ""}
         </div>
         ${(st.posts||[]).filter(p=>p.isMine).length ? (st.posts||[]).filter(p=>p.isMine).slice(0, 4).map(p => `
           <div class="hist" style="cursor:default;">
@@ -7957,8 +7956,8 @@ h1, h2, h3, p { margin: 0; }
       toast(getLang()==="en"?"Reset to default avatar.":getLang()==="ja"?"デフォルトに戻しました。":getLang()==="zh"?"已恢复默认头像。":"기본 프로필로 돌아갔어요.");
       render();
     });
-    document.getElementById("accRename").addEventListener("click", goRn);
-    document.getElementById("accRename2").addEventListener("click", goRn);
+    const accRn2 = document.getElementById("accRename2");
+    if (accRn2) accRn2.addEventListener("click", goRn);
     const ltb = document.getElementById("accLevelTableBtn");
     if (ltb) ltb.addEventListener("click", openLevelTableModal);
     const amp = document.getElementById("accMyPosts");
