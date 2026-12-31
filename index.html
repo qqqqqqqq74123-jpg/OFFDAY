@@ -1066,7 +1066,18 @@ h1, h2, h3, p { margin: 0; }
     { id: "s_night",   name: "밤",        tier: "legend", desc: "21시 이후 3회 완료",  shape: "moon",   secret: true },
     { id: "s_morning", name: "아침",      tier: "hard",   desc: "09시 이전 3회 완료",  shape: "sun",    secret: true },
     { id: "s_note",    name: "메모",      tier: "normal", desc: "소감 50자 이상 3회",  shape: "book",   secret: true },
-    { id: "s_streak7", name: "일주일",    tier: "legend", desc: "7일 연속 완료",       shape: "gem",    secret: true }
+    { id: "s_streak7", name: "일주일",    tier: "legend", desc: "7일 연속 완료",       shape: "gem",    secret: true },
+    /* 10 NEW BADGES: Easy starters & Hard milestones */
+    { id: "b_streak3", name: "3일 연속",  tier: "easy",   desc: "3일 연속 완료",       shape: "flame" },
+    { id: "b_two_cat", name: "첫 탐험",   tier: "easy",   desc: "2개 분야 완료",       shape: "compass" },
+    { id: "b_walk1",   name: "첫 산책",   tier: "easy",   desc: "산책·운동 1회 완료",  shape: "leaf" },
+    { id: "b_read1",   name: "첫 영감",   tier: "easy",   desc: "취미·창작 1회 완료",  shape: "pen" },
+    { id: "b_thirty",  name: "30회",      tier: "hard",   desc: "누적 30회 완료",      shape: "trophy" },
+    { id: "b_fifty",   name: "50회",      tier: "legend", desc: "누적 50회 완료",      shape: "crown" },
+    { id: "b_streak14",name: "2주 완주",  tier: "hard",   desc: "14일 연속 완료",      shape: "gem" },
+    { id: "b_streak30",name: "한 달 습관",tier: "legend", desc: "30일 연속 완료",      shape: "star" },
+    { id: "b_all_cat", name: "올라운더",  tier: "legend", desc: "모든 8개 분야 완료",  shape: "compass" },
+    { id: "b_perf10",  name: "장인",      tier: "hard",   desc: "95점 이상 10회 달성", shape: "bolt" }
   ];
 
   const LEVELS = [
@@ -2228,6 +2239,16 @@ h1, h2, h3, p { margin: 0; }
     if (cnt(x => typeof x.hour === "number" && (x.hour >= 5 && x.hour < 9)) >= 3) add("s_morning");
     if (cnt(x => (x.note || "").length >= 50) >= 3) add("s_note");
     if (st.streak >= 7) add("s_streak7");
+    if (st.streak >= 3) add("b_streak3");
+    if (catsDone.size >= 2) add("b_two_cat");
+    if (cnt(x => x.cat === "outdoor") >= 1) add("b_walk1");
+    if (cnt(x => x.cat === "creative") >= 1) add("b_read1");
+    if (list.length >= 30) add("b_thirty");
+    if (list.length >= 50) add("b_fifty");
+    if (st.streak >= 14) add("b_streak14");
+    if (st.streak >= 30) add("b_streak30");
+    if (catsDone.size >= 8) add("b_all_cat");
+    if (cnt(x => Number(x.score) >= 95) >= 10) add("b_perf10");
 
     st.badges = Array.from(s);
     wj(K.badges, st.badges);
@@ -2708,6 +2729,15 @@ h1, h2, h3, p { margin: 0; }
       ["다른 파일로 바꾸기", "Replace File"],
       ["한정 에디션 디자인", "Limited edition templates"],
       ["오늘 미션 인증하기", "Verify Today's Mission"],
+      ["대박!", "Awesome!"],
+      ["최고예요", "The best!"],
+      ["화이팅!", "You got this!"],
+      ["멋져요", "So cool!"],
+      ["쉬운 뱃지", "Easy Badges"],
+      ["어려운 · 시크릿 뱃지", "Hard & Secret Badges"],
+      ["꾸미기", "Customize"],
+      ["♥ 하트 목록", "♥ Liked"],
+      ["내 프로필", "My Profile"],
       ["🔥 10% 희귀 도전 · 토큰 +6 · +120pt", "🔥 10% Rare Challenge · +6 Tokens · +120pt"],
       ["＋ 글 · 수료증 올리기", "＋ Share Post / Certificate"],
       ["글 · 수료증 올리기", "Share Post / Certificate"],
@@ -3130,6 +3160,15 @@ h1, h2, h3, p { margin: 0; }
       ["회 모이면 숨겨져요.", "回で非表示になります。"],
       ["다른 파일로 바꾸기", "ファイルを変更"],
       ["오늘 미션 인증하기", "今日のミッションを認証"],
+      ["대박!", "すごい！"],
+      ["최고예요", "最高です！"],
+      ["화이팅!", "ファイト！"],
+      ["멋져요", "素敵ですね！"],
+      ["쉬운 뱃지", "かんたんバッジ"],
+      ["어려운 · 시크릿 뱃지", "難関・シークレットバッジ"],
+      ["꾸미기", "カスタマイズ"],
+      ["♥ 하트 목록", "♥ いいね一覧"],
+      ["내 프로필", "マイプロフィール"],
       ["🔥 10% 희귀 도전 · 토큰 +6 · +120pt", "🔥 10% レア挑戦・トークン+6・+120pt"],
       ["＋ 글 · 수료증 올리기", "＋ 投稿・修了証をシェア"],
       ["글 · 수료증 올리기", "投稿・修了証をシェア"],
@@ -3525,6 +3564,15 @@ h1, h2, h3, p { margin: 0; }
       ["회 모이면 숨겨져요.", "次后自动隐藏。"],
       ["다른 파일로 바꾸기", "更换文件"],
       ["오늘 미션 인증하기", "验证今天的任务"],
+      ["대박!", "太棒了！"],
+      ["최고예요", "最赞！"],
+      ["화이팅!", "加油！"],
+      ["멋져요", "真厉害！"],
+      ["쉬운 뱃지", "轻松徽章"],
+      ["어려운 · 시크릿 뱃지", "挑战·隐藏徽章"],
+      ["꾸미기", "装扮"],
+      ["♥ 하트 목록", "♥ 喜欢列表"],
+      ["내 프로필", "我的主页"],
       ["🔥 10% 희귀 도전 · 토큰 +6 · +120pt", "🔥 10% 稀有挑战 · 代币+6 · +120pt"],
       ["＋ 글 · 수료증 올리기", "＋ 发布动态 / 证书"],
       ["글 · 수료증 올리기", "发布动态 / 证书"],
@@ -5003,7 +5051,6 @@ h1, h2, h3, p { margin: 0; }
     let selBanner = getMyBanner();
     openModal(`
       <div class="modal-top"><strong style="font-size:18px;">내 프로필 꾸미기</strong><button class="x-btn" id="xm">×</button></div>
-      <div style="font-size:12px;color:#0f766e;background:#ecfdf5;border:1px solid #a7f3d0;padding:8px 11px;border-radius:11px;margin:4px 0 12px;">🔒 나이와 이메일·연락처는 다른 사람에게 절대 공개되지 않아요.</div>
       <div class="label">한 줄 소개글 (최대 140자)</div>
       <textarea class="textarea" id="epBio" maxlength="140" placeholder="나를 표현하는 짧은 소개글을 적어 보세요! (연락처·링크 자동 차단)" style="min-height:84px;margin-bottom:12px;">${esc(getMyBio())}</textarea>
       <div class="label">프로필 배너 색상</div>
@@ -5070,20 +5117,19 @@ h1, h2, h3, p { margin: 0; }
         ? `<img src="${profData.avatarUrl}" alt="" style="width:66px;height:66px;border-radius:22px;object-fit:cover;border:3px solid #fff;box-shadow:0 6px 18px rgba(15,23,42,0.18);" />`
         : `<div style="width:66px;height:66px;border-radius:22px;background:#eef3fc;color:${profData.bannerColor||"#2563eb"};display:grid;place-items:center;font-size:26px;font-weight:900;border:3px solid #fff;box-shadow:0 6px 18px rgba(15,23,42,0.18);">${esc(targetName.slice(0,1))}</div>`;
       openModal(`
-        <div style="margin:-20px -20px 14px;padding:18px 20px 16px;background:linear-gradient(135deg,${esc(profData.bannerColor||"#2563eb")},#1e293b);border-radius:24px 24px 0 0;position:relative;color:#fff;">
-          <button class="x-btn" id="xm" style="position:absolute;top:14px;right:14px;background:rgba(255,255,255,0.22);color:#fff;">×</button>
-          <div style="display:flex;align-items:center;gap:13px;">
+        <div class="modal-top" style="margin-bottom:10px;"><strong style="font-size:16px;color:var(--ink-2);">프로필</strong><button class="x-btn" id="xm">×</button></div>
+        <div style="padding:14px 16px;border-radius:18px;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:14px;">
             ${avHtml}
             <div style="min-width:0;flex:1;">
-              <div style="font-size:20px;font-weight:900;letter-spacing:-0.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(profData.name)}</div>
-              <div style="font-size:12.5px;opacity:0.9;margin-top:2px;">${esc(lv.name)} · ${profData.xp || 0} pt</div>
-              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;">
-                <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,0.18);font-size:11px;font-weight:700;">🔒 나이 · 개인정보 비공개</span>
-                ${!isMe ? `<button type="button" id="upLikeBtn" style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.35);background:${profData.likedByMe?"#e11d48":"rgba(255,255,255,0.18)"};color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">${profData.likedByMe?"♥":"♡"} ${profData.likesCount||0}</button>` : `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,0.18);font-size:11px;font-weight:700;">♥ ${profData.likesCount||0}</span>`}
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <div data-no-i18n="1" style="font-size:19px;font-weight:900;letter-spacing:-0.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${esc(lv.color||"#0f172a")};">${esc(profData.name)}</div>
+                ${!isMe ? `<button type="button" id="upLikeBtn" style="display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border-radius:999px;border:1px solid ${profData.likedByMe?"#e11d48":"#e2e8f0"};background:${profData.likedByMe?"#fff1f2":"#fff"};color:${profData.likedByMe?"#e11d48":"#475569"};font-size:12px;font-weight:800;cursor:pointer;flex-shrink:0;">${profData.likedByMe?"♥":"♡"} ${profData.likesCount||0}</button>` : `<span style="display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;background:#fff;border:1px solid #e2e8f0;color:#64748b;font-size:12px;font-weight:700;flex-shrink:0;">♥ ${profData.likesCount||0}</span>`}
               </div>
+              <div style="font-size:12.5px;color:#64748b;margin-top:2px;">${esc(lv.name)} · ${profData.xp || 0} pt</div>
             </div>
           </div>
-          ${profData.bio ? `<p data-no-i18n="1" style="margin:12px 0 0;font-size:13.5px;line-height:1.5;opacity:0.95;">${esc(profData.bio)}</p>` : `<p style="margin:12px 0 0;font-size:13px;opacity:0.75;">아직 등록된 소개글이 없어요.</p>`}
+          ${profData.bio ? `<p data-no-i18n="1" style="margin:12px 0 0;font-size:13.5px;line-height:1.5;color:#334155;">${esc(profData.bio)}</p>` : `<p style="margin:12px 0 0;font-size:13px;color:#94a3b8;">아직 등록된 소개글이 없어요.</p>`}
         </div>
         ${isMe ? `<button class="btn btn-soft" id="upEditMine" style="min-height:40px;font-size:13.5px;margin-bottom:12px;width:100%;">내 프로필 꾸미기</button>` : ""}
         <div class="sub-tabs-3" style="margin-bottom:12px;">
@@ -5098,7 +5144,12 @@ h1, h2, h3, p { margin: 0; }
               : `<div style="text-align:center;color:var(--ink-3);font-size:13px;padding:24px 0;">아직 올린 게시물이 없어요.</div>`
           ) : activeTab === "badges" ? (
             badgeObjs.length
-              ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">${badgeObjs.map(b => `<div style="text-align:center;padding:10px 6px;border-radius:14px;background:var(--soft);"><div style="font-size:20px;">${esc(b.icon||"✦")}</div><div style="font-size:11.5px;font-weight:800;margin-top:4px;">${esc(b.name)}</div></div>`).join("")}</div>`
+              ? (() => {
+                  const ez = badgeObjs.filter(b => b.tier === "easy" && !b.secret);
+                  const hd = badgeObjs.filter(b => b.tier !== "easy" || b.secret);
+                  const cell = (b) => `<div style="text-align:center;padding:10px 6px;border-radius:13px;background:#f8fafc;border:1px solid #e2e8f0;"><div style="font-size:11px;font-weight:800;color:${b.tier==="easy"?"#0d9488":b.secret?"#7c3aed":"#d97706"};margin-bottom:3px;">${b.secret?"시크릿":b.tier==="easy"?"쉬움":"어려움"}</div><div style="font-size:12px;font-weight:800;color:#0f172a;">${esc(b.name)}</div></div>`;
+                  return `${ez.length ? `<div style="font-size:11.5px;font-weight:800;color:#0d9488;margin:2px 0 6px;">쉬운 뱃지 (${ez.length})</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;">${ez.map(cell).join("")}</div>` : ""}${hd.length ? `<div style="font-size:11.5px;font-weight:800;color:#d97706;margin:2px 0 6px;">어려운 · 시크릿 뱃지 (${hd.length})</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">${hd.map(cell).join("")}</div>` : ""}`;
+                })()
               : `<div style="text-align:center;color:var(--ink-3);font-size:13px;padding:24px 0;">아직 공개된 뱃지가 없어요.</div>`
           ) : (
             (profData.certs||[]).length
@@ -5226,10 +5277,15 @@ h1, h2, h3, p { margin: 0; }
     document.getElementById("xm").addEventListener("click", closeModal);
     document.getElementById("cDelP").addEventListener("click", closeModal);
     document.getElementById("dDelP").addEventListener("click", async () => {
+      // 0ms optimistic removal so post deletion feels instant
+      st.posts = (st.posts || []).filter(p => p.id !== postId);
+      closeModal();
+      render();
+      toast("게시물을 삭제했어요.");
       try {
         const res = await fetch(`api/posts/${encodeURIComponent(postId)}/delete`, { method: "POST" });
         const d = await res.json();
-        if (!res.ok) { toast(d.error || "삭제하지 못했어요."); return; }
+        if (!res.ok) { refreshFeed(true); toast(d.error || "삭제하지 못했어요."); return; }
         applySnap(d);
         closeModal();
         toast("게시물을 삭제했어요.");
@@ -5629,7 +5685,7 @@ h1, h2, h3, p { margin: 0; }
             </div>
             <div class="cmt-area">
               <div style="font-size:11.5px;font-weight:700;color:var(--ink-3);margin-bottom:6px;">댓글 ${(p.comments||[]).length}개</div>
-              ${(p.comments||[]).map(c => `<div class="cmt-line" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;"><div style="min-width:0;flex:1;"><b data-prof="${esc(c.who)}" style="cursor:pointer;">${esc(c.who)}</b><span data-no-i18n="1">${esc(c.text)}</span></div>${c.isMine ? `<button type="button" class="rep-btn" data-delc="${esc(c.id)}" style="color:#dc2626;flex-shrink:0;">삭제</button>` : ""}</div>`).join("")}
+              ${(p.comments||[]).map(c => `<div class="cmt-line" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;"><div style="min-width:0;flex:1;"><b data-prof="${esc(c.who)}" style="cursor:pointer;">${esc(c.who)}</b><span>${esc(translateStr(c.text))}</span></div>${c.isMine ? `<button type="button" class="rep-btn" data-delc="${esc(c.id)}" style="color:#dc2626;flex-shrink:0;">삭제</button>` : ""}</div>`).join("")}
               <form class="cmt-form" data-f="${esc(p.id)}">
                 <input type="text" maxlength="100" placeholder="댓글로 따뜻한 한마디 남기기" />
                 <button type="submit">등록</button>
@@ -5699,12 +5755,15 @@ h1, h2, h3, p { margin: 0; }
     root.querySelectorAll("[data-delc]").forEach(btn => btn.addEventListener("click", async (e) => {
       e.stopPropagation();
       const cid = btn.dataset.delc;
+      // 0ms optimistic removal so deletion feels instant
+      (st.posts || []).forEach(p => { if (Array.isArray(p.comments)) p.comments = p.comments.filter(c => c.id !== cid); });
+      render();
+      toast("삭제했어요.");
       try {
         const res = await fetch(`api/comments/${encodeURIComponent(cid)}/delete`, { method: "POST" });
-        const d = await res.json();
-        if (res.ok) { applySnap(d); toast("댓글·도장을 지웠어요."); render(); }
-        else toast("지우지 못했어요.");
-      } catch (_) { toast("연결을 확인해 주세요."); }
+        if (res.ok) { const d = await res.json(); applySnap(d); }
+        else { refreshFeed(true); toast("지우지 못했어요."); }
+      } catch (_) { refreshFeed(true); }
     }));
     root.querySelectorAll("[data-l]").forEach(b => b.addEventListener("click", async () => {
       const pid = b.dataset.l, kind = b.dataset.k;
@@ -6876,10 +6935,10 @@ h1, h2, h3, p { margin: 0; }
               <span style="font-size:13px;color:var(--ink-3);"><b style="color:${lv.cur.color || "var(--blue)"};">${lv.cur.name}</b> · ${st.xp} pt</span>
               <button type="button" class="lv-mini-btn" id="accLevelTableBtn">등급표</button>
             </div>
-            <div style="display:flex;gap:6px;margin-top:9px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-soft" id="accEditProf" style="width:auto;min-height:34px;padding:0 11px;font-size:12px;border-radius:10px;">내 프로필 꾸미기</button>
-              <button type="button" class="btn btn-soft" id="accLikedProf" style="width:auto;min-height:34px;padding:0 11px;font-size:12px;border-radius:10px;color:#e11d48;">♥ 하트 누른 프로필</button>
-              <button type="button" class="btn btn-soft" id="accViewMine" style="width:auto;min-height:34px;padding:0 11px;font-size:12px;border-radius:10px;">내 프로필 보기</button>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;">
+              <button type="button" class="btn btn-soft" id="accViewMine" style="min-height:36px;padding:0 4px;font-size:11.5px;border-radius:10px;white-space:nowrap;">내 프로필</button>
+              <button type="button" class="btn btn-soft" id="accEditProf" style="min-height:36px;padding:0 4px;font-size:11.5px;border-radius:10px;white-space:nowrap;">꾸미기</button>
+              <button type="button" class="btn btn-soft" id="accLikedProf" style="min-height:36px;padding:0 4px;font-size:11.5px;border-radius:10px;color:#e11d48;white-space:nowrap;">♥ 하트 목록</button>
             </div>
             ${getAvatarUrl() ? `<button type="button" id="accAvatarReset" style="margin-top:3px;padding:0;background:none;border:none;color:var(--ink-3);font-size:11.5px;font-weight:700;cursor:pointer;text-decoration:underline;">${getLang()==="en"?"Reset photo":getLang()==="ja"?"写真をリセット":getLang()==="zh"?"恢复默认头像":"기본 프로필로"}</button>` : ""}
           </div>
