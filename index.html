@@ -1890,7 +1890,7 @@ h1, h2, h3, p { margin: 0; }
 
           <div class="btn-row">
             <button class="btn btn-main" id="goVer">인증하기</button>
-            <button class="btn btn-soft" id="newM">바꾸기</button>
+            <button class="btn" id="newM" ${st.rerolls > 0 ? "" : "disabled"} style="${st.rerolls > 0 ? "background:var(--blue);color:#fff;box-shadow:0 6px 14px rgba(29,99,255,0.28);" : "background:var(--soft);color:var(--ink-3);opacity:0.55;cursor:not-allowed;"}">리롤 (${st.rerolls})</button>
           </div>
         </div>
 
@@ -1958,27 +1958,33 @@ h1, h2, h3, p { margin: 0; }
         setTab("verify");
       });
       document.getElementById("newM").addEventListener("click", async () => {
+        if (st.rerolls <= 0) {
+          toast("리롤권이 없어요. 보관함에서 토큰 1개로 충전할 수 있어요!");
+          return;
+        }
         const btn = document.getElementById("newM");
-        if (btn) { btn.disabled = true; btn.textContent = "..."; }
+        if (btn) { btn.disabled = true; btn.textContent = "뽑는 중..."; }
+        st.rerolls = Math.max(0, st.rerolls - 1);
+        localStorage.setItem(K.rerolls, String(st.rerolls));
         try {
           const seenTitles = (st.completions || []).map(x => x.title).concat(queue.map(x => x.title)).slice(0, 20);
-          const res = await fetch("api/ai/mission", {
-            method: "POST", headers: { "Content-Type": "application/json" },
+          const res = await apiFetch("api/ai/mission", {
+            method: "POST",
             body: JSON.stringify({ cats: st.profile.cats, time: st.profile.time, age: st.profile.age, customTopic: st.profile.customTopic || "", exclude: seenTitles })
           });
           if (res.ok) {
             const d = await res.json();
             if (d.ok && d.mission) {
               pushMission(d.mission, true);
-              toast("새 미션이 추가됐어요! 이전 미션은 아래에 쌓여요.");
+              toast(`리롤권 사용! 새 미션이 나왔어요 (남은 ${st.rerolls}개)`);
               render(); return;
             }
           }
         } catch (_) {}
-        const nextM = pickMission(st.profile, m.id);
-        pushMission(nextM, true);
-        toast("새 미션이 추가됐어요! 이전 미션은 아래에 쌓여요.");
-        render();
+        const fallback = pickMission(st.profile, m.id);
+        pushMission(fallback, true);
+        toast(`리롤권 사용! 새 미션이 나왔어요 (남은 ${st.rerolls}개)`);
+        render(); return;
       });
       document.getElementById("tmBtn").addEventListener("click", () => {
         if (st.timerOn) { stopTimer(); render(); }
