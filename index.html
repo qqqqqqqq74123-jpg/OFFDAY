@@ -5838,9 +5838,18 @@ h1, h2, h3, p { margin: 0; }
       const hr = Math.floor(diff / 3600);
       return { ko: `${hr}시간 전`, en: `${hr}h ago`, ja: `${hr}時間前`, zh: `${hr}小时前` }[lang] || `${hr}시간 전`;
     }
-    const loc = { ko: "ko-KR", en: "en-US", ja: "ja-JP", zh: "zh-CN" }[lang] || "ko-KR";
     try {
-      return new Intl.DateTimeFormat(loc, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(ts * 1000));
+      const d = new Date(ts * 1000);
+      if (lang === "en") {
+        return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
+      }
+      const sameYear = d.getFullYear() === new Date().getFullYear();
+      const yy = String(d.getFullYear()).slice(-2);
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mi = String(d.getMinutes()).padStart(2, "0");
+      return sameYear ? `${mm}.${dd} ${hh}:${mi}` : `${yy}.${mm}.${dd} ${hh}:${mi}`;
     } catch (_) {
       return (p && p.time) || "";
     }
@@ -5848,12 +5857,11 @@ h1, h2, h3, p { margin: 0; }
 
   function renderComm(root) {
     const subTabs = `
-      <div class="sub-tabs-3">
+      <div class="sub-tabs-3" style="margin-bottom:10px;">
         <button class="sub-t ${st.commSub==="feed"?"on":""}" data-sub="feed">피드</button>
         <button class="sub-t ${st.commSub==="groups"?"on":""}" data-sub="groups">그룹</button>
         <button class="sub-t ${st.commSub==="rank"?"on":""}" data-sub="rank">랭킹</button>
       </div>
-      <div class="safe-note">모두가 편안하게 쓰는 공간이에요. 개인 연락처·외부 링크·불쾌한 말은 자동 차단되며, 신고가 3회 모이면 숨겨져요.</div>
     `;
     const bindSub = () => {
       root.querySelectorAll("[data-sub]").forEach(b => b.addEventListener("click", () => { st.commSub = b.dataset.sub; render(); }));
@@ -6078,7 +6086,7 @@ h1, h2, h3, p { margin: 0; }
     const posts = [...filtered].sort((a, b) => st.commSort === "popular" ? totalLikes(b) - totalLikes(a) : 0);
     const cats = [{ id: "all", name: "전체" }, ...CATS];
     root.innerHTML = `${subTabs}
-      <button class="btn btn-main" id="newFeedPostBtn" style="margin-bottom:12px;min-height:46px;font-size:14.5px;width:100%;">＋ 글 · 수료증 올리기</button>
+      <button class="btn btn-main" id="newFeedPostBtn" style="margin-bottom:10px;min-height:40px;padding:9px 14px;border-radius:12px;font-size:13.5px;font-weight:700;width:100%;">＋ 글 · 수료증 올리기</button>
       <div class="comm-bar">
         <span class="comm-count">${st.commOnlyMine ? `내가 올린 글 · ${posts.length}건` : `함께하는 기록 · ${posts.length}건`}</span>
         <div class="sort-pills">
@@ -6102,7 +6110,11 @@ h1, h2, h3, p { margin: 0; }
                 ${p.isMine ? renderAvatarHtml(p.author, 36, 12, true) : `<div class="ava" style="width:36px;height:36px;border-radius:12px;background:var(--blue-soft);color:var(--blue);font-weight:800;">${esc(p.author.slice(0,1))}</div>`}
                 <div>
                   <b data-no-i18n="1" style="font-size:14.5px;letter-spacing:-0.01em;${p.isMine ? nickStyle(getLevel(st.xp).cur) : ""}">${esc(p.author)}</b>
-                  <div style="font-size:11.5px;color:var(--ink-3);">${esc(fmtPostTime(p))} · ${catName(p.cat)}</div>
+                  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:0 5px;font-size:11.5px;color:var(--ink-3);line-height:1.35;">
+                    <span style="white-space:nowrap;">${esc(fmtPostTime(p))}</span>
+                    <span style="opacity:.5;">·</span>
+                    <span style="white-space:nowrap;">${catName(p.cat)}</span>
+                  </div>
                 </div>
               </div>
               <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap;">
