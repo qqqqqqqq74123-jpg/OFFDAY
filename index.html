@@ -822,6 +822,180 @@ h1, h2, h3, p { margin: 0; }
     { id: "x8", cat: "room", tier: "easy", time: "10분", mins: 10, title: "안 쓰는 물건 딱 3개 비우기", desc: "보상 2배 행운 미션! 오래된 영수증이나 쓰레기 3개만 정리해도 개운해요." }
   ];
 
+  /* Complete 32-mission translations (en / ja / zh) */
+  const MISSION_I18N = {
+    o1: {
+      en: ["10-min walk without earphones", "Walk slowly along a familiar route and notice the sounds and air.", "10 min"],
+      ja: ["イヤホンなしで10分散歩", "いつもの道も音や空気を感じながらゆっくり歩いてみてください。", "10分"],
+      zh: ["不戴耳机散步10分钟", "沿着熟悉的路慢慢走，感受周围的声音和空气。", "10分钟"]
+    },
+    o2: {
+      en: ["20-min daytime park walk", "Take a calm, safe walk in a park or walkway during bright daylight.", "25 min"],
+      ja: ["昼間に公園を20分散歩", "明るく安全な散歩道をゆっくり歩いて気分転換しましょう。", "25分"],
+      zh: ["白天去公园散步20分钟", "在明亮安全的步道慢慢走，放松一下心情。", "25分钟"]
+    },
+    o3: {
+      en: ["Walk 5,000 steps & stretch", "Walk until lightly warmed up and finish with a 5-min stretch.", "45 min"],
+      ja: ["5,000歩歩いてストレッチ", "軽く汗ばむくらい歩いて、最後に5分体をほぐしましょう。", "45分"],
+      zh: ["走5,000步并拉伸放松", "走到微微发热，最后做5分钟拉伸结束。", "45分钟"]
+    },
+    c1: {
+      en: ["10-min free doodling", "Don't try to make it pretty—just sketch anything in front of you.", "10 min"],
+      ja: ["10分間自由にお絵かき", "うまく描こうとせず、目の前にあるものを気軽に描いてみましょう。", "10分"],
+      zh: ["自由涂鸦10分钟", "不用追求画得好看，随手画下眼前看到的东西吧。", "10分钟"]
+    },
+    c2: {
+      en: ["30 min on a personal project", "Make a little progress on art, writing, or journaling you postponed.", "30 min"],
+      ja: ["個人制作を30分進める", "絵・文章・手帳など、後回しにしていた作業を少し進めましょう。", "30分"],
+      zh: ["推进个人创作30分钟", "把一直拖着的画画、写作或手帐往前推进一点点。", "30分钟"]
+    },
+    c3: {
+      en: ["Finish one small creative piece", "Wrap up one character sheet, short story, or short video edit.", "60 min"],
+      ja: ["小さな作品を1つ完成させる", "キャラシート、短編、動画など、1つ最後まで仕上げましょう。", "60分"],
+      zh: ["完成一件小作品", "完成一张设定图、一篇短文或一条短视频剪辑。", "60分钟"]
+    },
+    m1: {
+      en: ["Listen to one brand-new song", "Skip your usual playlist and discover a song you've never heard.", "10 min"],
+      ja: ["初めての曲を1曲最後まで聴く", "いつものプレイリストから離れて新しい曲を探してみましょう。", "10分"],
+      zh: ["完整听一首没听过的歌", "离开熟悉的歌单，找一首新歌从头听到尾。", "10分钟"]
+    },
+    m2: {
+      en: ["Sing or practice one verse", "Practice a short verse of a song, instrument riff, or script line.", "25 min"],
+      ja: ["好きな曲のワンフレーズ練習", "歌や楽器、朗読などを短く練習して記録に残しましょう。", "25分"],
+      zh: ["练习喜欢的一段副歌", "跟着唱一句歌、练一小段乐器或朗读台词。", "25分钟"]
+    },
+    m3: {
+      en: ["Record a 20-sec opening intro", "Create a short podcast-style intro or voice diary greeting.", "40 min"],
+      ja: ["20秒のオープニングを録音", "ラジオや音声日記のような短いイントロを作ってみましょう。", "40分"],
+      zh: ["录制20秒开场白", "像播客或语音日记一样录一段简短的开场。", "40分钟"]
+    },
+    p1: {
+      en: ["Take 3 photos of nice light", "Capture window sunlight or desk-lamp shadows in a fresh way.", "10 min"],
+      ja: ["きれいな光の写真を3枚撮る", "窓辺やライトの光をいつもと違う視点で切り取りましょう。", "10分"],
+      zh: ["拍3张漂亮光影的照片", "用不同的角度拍下窗边阳光或台灯光影。", "10分钟"]
+    },
+    p2: {
+      en: ["Make a 15-sec video of today", "Stitch together 4–5 short clips from your day into one memory.", "25 min"],
+      ja: ["今日を15秒の動画にする", "短いシーンを4〜5個つなげて記録を残してみましょう。", "25分"],
+      zh: ["用15秒视频记录今天", "把今天4~5个小片段剪辑成一条回忆。", "25分钟"]
+    },
+    p3: {
+      en: ["Capture today in 10 photos", "Collect 10 small everyday moments and upload them together.", "20 min"],
+      ja: ["写真10枚で今日を記録", "日常の小さな瞬間を10枚集めてまとめて投稿しましょう。", "20分"],
+      zh: ["用10张照片记录今天", "收集10个日常小瞬间一起上传记录。", "20分钟"]
+    },
+    f1: {
+      en: ["Make a drink at home", "Mix tea, milk, coffee, or syrup to craft your own cup.", "10 min"],
+      ja: ["おうちでドリンクを1杯作る", "お茶・ミルク・コーヒーなどで自分だけの1杯を作りましょう。", "10分"],
+      zh: ["在家自制一杯饮品", "用茶、牛奶、咖啡或果酱调一杯属于自己的饮品。", "10分钟"]
+    },
+    f2: {
+      en: ["Plate a snack or meal nicely", "Arrange your snack or meal neatly on a plate and snap it.", "30 min"],
+      ja: ["おやつやごはんをきれいに盛る", "いつもの食事やスイーツを丁寧に盛り付けて記録しましょう。", "30分"],
+      zh: ["把点心或餐食摆盘拍照", "认真摆盘你的零食或一顿饭并记录下来。", "30分钟"]
+    },
+    s1: {
+      en: ["Read 15 min & write 3 notes", "Jot down three favorite lines or quick thoughts.", "15 min"],
+      ja: ["15分読書して3行メモ", "心に残った一文や考えたことを短く書き残しましょう。", "15分"],
+      zh: ["阅读15分钟并写3行笔记", "记下印象最深的句子或自己的小想法。", "15分钟"]
+    },
+    s2: {
+      en: ["Explain a topic in 1 minute", "Record a short clip explaining something you know like to a friend.", "60 min"],
+      ja: ["得意なことを1分で説明", "友達に教えるように分かりやすく説明する動画を残しましょう。", "60分"],
+      zh: ["用1分钟讲解一个主题", "像给朋友科普一样录一段简短讲解。", "60分钟"]
+    },
+    s3: {
+      en: ["Memorize 20 English words", "Read each word aloud and imagine one short example sentence.", "20 min"],
+      ja: ["英単語を20個覚える", "声に出して読みながら例文をイメージして覚えましょう。", "20分"],
+      zh: ["背诵20个英语单词", "大声朗读并联想一个简单例句来记忆。", "20分钟"]
+    },
+    s4: {
+      en: ["Read 1 passage & summarize", "Write a one-line main idea for each paragraph.", "40 min"],
+      ja: ["長文を1つ読んで要点整理", "段落ごとに中心となる内容を1行ずつまとめてみましょう。", "40分"],
+      zh: ["精读1篇文章并总结重点", "为每个段落写出一句核心大意。", "40分钟"]
+    },
+    s5: {
+      en: ["1-hour focused math practice", "Rewrite the solution steps for any problem you missed.", "60 min"],
+      ja: ["数学を1時間集中して解く", "間違えた問題は解き直しプロセスも書いてみましょう。", "60分"],
+      zh: ["专注练习数学1小时", "把做错的题目重新写出完整解题步骤。", "60分钟"]
+    },
+    s6: {
+      en: ["Review today's science/social notes", "Match key terms with the reasons behind them.", "30 min"],
+      ja: ["理科・社会の単元を復習", "大事な用語と理由をセットで整理してみましょう。", "30分"],
+      zh: ["复习今天的科学/社会知识点", "把重要名词和背后的原因配对整理。", "30分钟"]
+    },
+    h1: {
+      en: ["Send a quick hello to someone", "Check in warmly with a family member or friend on your mind.", "5 min"],
+      ja: ["大切な人に短い挨拶を送る", "思い浮かんだ家族や友達にひと言メッセージを送ってみましょう。", "5分"],
+      zh: ["给感谢的人发句问候", "给想到的家人或朋友发一句温暖的消息。", "5分钟"]
+    },
+    h2: {
+      en: ["15 min chatting or playing together", "Put your phone aside and share a good laugh with family or friends.", "20 min"],
+      ja: ["家族・友達と15分おしゃべり", "スマホを置いて一緒に笑う時間を作ってみましょう。", "20分"],
+      zh: ["和家人朋友聊天或玩15分钟", "放下手机，一起享受轻松愉快的时光。", "20分钟"]
+    },
+    r1: {
+      en: ["Tidy one corner of your desk", "Skip the whole room—just clear one small zone in front of you.", "10 min"],
+      ja: ["デスクの一角だけ10分片付け", "全部やらず、目の前の小さなエリアだけ整えましょう。", "10分"],
+      zh: ["整理书桌的一个角落10分钟", "不用全部收拾，只把眼前那一小块整理干净。", "10分钟"]
+    },
+    r2: {
+      en: ["Style one cozy mini corner", "Gather a lamp, book, or favorite item into a corner you love.", "45 min"],
+      ja: ["お気に入りの小コーナー作り", "ライトや本、小物を並べて気分の上がる場所を作りましょう。", "45分"],
+      zh: ["布置一个喜欢的精致小角落", "把台灯、书和小物组合出一个治愈的小空间。", "45分钟"]
+    },
+    x1: {
+      en: ["Photo the prettiest color today", "2x Lucky Mission! Find and snap one color that lifts your mood.", "5 min"],
+      ja: ["今日一番きれいな色を撮る", "報酬2倍ラッキー！気分が上がる色を1つ探して撮りましょう。", "5分"],
+      zh: ["拍下今天最漂亮的一个颜色", "双倍幸运任务！找一个让你心情变好的颜色拍下来。", "5分钟"]
+    },
+    x2: {
+      en: ["Look at the sky & take 10 breaths", "2x Lucky Mission! Pause by a window or outside and breathe slowly.", "10 min"],
+      ja: ["空を見て深呼吸を10回する", "報酬2倍ラッキー！窓辺や外で空を眺めながらひと休みしましょう。", "10分"],
+      zh: ["看天空深呼吸10次", "双倍幸运任务！在窗边或户外抬头看天空放松呼吸。", "10分钟"]
+    },
+    x3: {
+      en: ["Drink a glass of water mindfully", "2x Lucky Mission! Pour cool or warm water into a favorite cup.", "10 min"],
+      ja: ["お気に入りのカップで水を1杯", "報酬2倍ラッキー！お水やお湯をゆっくり飲んでみましょう。", "10分"],
+      zh: ["用喜欢的杯子喝一杯水", "双倍幸运任务！倒一杯温水或凉水慢慢喝完。", "10分钟"]
+    },
+    x4: {
+      en: ["Write 3 lines to future you", "2x Lucky Mission! Leave 3 encouraging lines for yourself next month.", "15 min"],
+      ja: ["未来の自分へ3行メッセージ", "報酬2倍ラッキー！1か月後の自分へ応援の3行を残しましょう。", "15分"],
+      zh: ["给未来的自己写3句话", "双倍幸运任务！给一个月后的自己留下3句鼓励。", "15分钟"]
+    },
+    x5: {
+      en: ["Snap 3 round objects around you", "2x Lucky Mission! Look closely and collect three circles in photos.", "10 min"],
+      ja: ["丸いものを3つ見つけて撮る", "報酬2倍ラッキー！身の回りから丸い形を3つ集めてみましょう。", "10分"],
+      zh: ["找3个圆形物品拍照", "双倍幸运任务！观察周围，收集3个圆形吧。", "10分钟"]
+    },
+    x6: {
+      en: ["Send a cute emoji hello", "2x Lucky Mission! Send a cheerful greeting to someone you appreciate.", "5 min"],
+      ja: ["スタンプで短いあいさつ", "報酬2倍ラッキー！感謝したい人に気軽なあいさつを送りましょう。", "5分"],
+      zh: ["发一个可爱的问候表情", "双倍幸运任务！给想起的人发个开心的招呼。", "5分钟"]
+    },
+    x7: {
+      en: ["Listen to outside sounds for 1 min", "2x Lucky Mission! Open a window and listen without earphones.", "10 min"],
+      ja: ["窓を開けて外の音を1分聴く", "報酬2倍ラッキー！イヤホンなしで風や街の音に耳を澄ましましょう。", "10分"],
+      zh: ["开窗听1分钟窗外的声音", "双倍幸运任务！不戴耳机，听听风声与周围的声音。", "10分钟"]
+    },
+    x8: {
+      en: ["Let go of 3 unused items", "2x Lucky Mission! Toss 3 old receipts or tiny pieces of clutter.", "10 min"],
+      ja: ["いらない物を3つ手放す", "報酬2倍ラッキー！古いレシートやゴミを3つ捨てるだけでスッキリ。", "10分"],
+      zh: ["清理3件不用的小东西", "双倍幸运任务！扔掉3张旧小票或杂物就超清爽。", "10分钟"]
+    }
+  };
+
+  function locMission(m) {
+    if (!m) return m;
+    const l = getLang();
+    if (l === "ko") return m;
+    const baseId = String(m.id || "").split("_")[0];
+    const trm = MISSION_I18N[baseId] && MISSION_I18N[baseId][l];
+    if (!trm) return m;
+    return { ...m, title: trm[0], desc: trm[1], time: trm[2] };
+  }
+
   function isWalkMission(m) {
     if (!m) return false;
     const txt = `${m.title || ""} ${m.desc || ""}`;
@@ -2639,12 +2813,12 @@ h1, h2, h3, p { margin: 0; }
         <div class="hero-card ${m.source === "surprise" ? "lucky" : ""}">
           ${m.source === "surprise" ? `<div class="lucky-banner">✨ LUCKY 미션 · 토큰 2배 +30pt 보너스</div>` : ""}
           <div class="m-top">
-            <span class="m-meta-txt">${catName(m.cat)} · ${t.name} · ${esc(m.time || "20분")}</span>
+            <span class="m-meta-txt">${catName(m.cat)} · ${t.name} · ${esc(locMission(m).time || "20분")}</span>
             <span class="m-tok-txt">${m.source === "surprise" ? `2× +${t.tokens * 2}` : `+${t.tokens}`}</span>
           </div>
 
-          <h1 class="m-title">${esc(m.title)}</h1>
-          <p class="m-desc">${esc(m.desc)}</p>
+          <h1 class="m-title">${esc(locMission(m).title)}</h1>
+          <p class="m-desc">${esc(locMission(m).desc)}</p>
 
           <div class="m-bar">
             <div class="m-bar-left">
@@ -2698,7 +2872,7 @@ h1, h2, h3, p { margin: 0; }
                 return `
                   <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #e6e8ec;border-radius:12px;background:#fff;">
                     <div data-qsel="${esc(q.id)}" style="flex:1;min-width:0;cursor:pointer;">
-                      <div style="font-size:13.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(q.title)}</div>
+                      <div style="font-size:13.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(locMission(q).title)}</div>
                       <div style="font-size:11.5px;color:var(--ink-2);margin-top:2px;">${catName(q.cat)} · ${qt.name}${tag}</div>
                     </div>
                     <button type="button" data-qdel="${esc(q.id)}" style="flex:0 0 auto;border:0;background:#f3f4f6;color:#6b7280;width:28px;height:28px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;">×</button>
@@ -2910,7 +3084,7 @@ h1, h2, h3, p { margin: 0; }
     root.innerHTML = `
       <div class="card">
         <div class="chip-row"><span class="chip ${m.tier}">${t.name}</span>${needN > 1 ? `<span class="chip normal">사진 ${files.length}/${needN}장</span>` : ""}</div>
-        <h2 class="m-title" style="font-size:20px;margin-top:10px;">${esc(m.title)}</h2>
+        <h2 class="m-title" style="font-size:20px;margin-top:10px;">${esc(locMission(m).title)}</h2>
 
         <label class="upload-box">
           <input type="file" id="fIn" accept="image/*,video/*" ${needN > 1 ? "multiple" : ""} />
@@ -3925,7 +4099,7 @@ h1, h2, h3, p { margin: 0; }
 
     openModal(`
       <div class="modal-top"><strong style="font-size:18px;">실시간 걸음 수 측정기</strong><button class="x-btn" id="xm">×</button></div>
-      <p style="font-size:13px;color:var(--ink-2);line-height:1.45;">${esc(m.title)}</p>
+      <p style="font-size:13px;color:var(--ink-2);line-height:1.45;">${esc(locMission(m).title)}</p>
       <div style="text-align:center;margin:18px 0 6px;">
         <div id="wkSteps" style="font-size:52px;font-weight:900;letter-spacing:-0.03em;color:var(--ink);line-height:1;">${steps.toLocaleString()}</div>
         <div style="font-size:13.5px;color:var(--ink-3);font-weight:700;margin-top:6px;">목표 ${target.toLocaleString()}보 · <span id="wkPct" style="color:var(--blue);">${Math.min(100, Math.round((steps / target) * 100))}%</span></div>
@@ -4025,7 +4199,7 @@ h1, h2, h3, p { margin: 0; }
         ctx.translate(cx, cy); ctx.rotate(a0 + slice / 2);
         ctx.fillStyle = "#ffffff"; ctx.font = "700 12px Pretendard, sans-serif";
         ctx.textAlign = "right";
-        ctx.fillText(m.title.slice(0, 9), r - 12, 4.5);
+        ctx.fillText(locMission(m).title.slice(0, 9), r - 12, 4.5);
         ctx.restore();
       });
       // Outer crisp ring & sleek center hub
