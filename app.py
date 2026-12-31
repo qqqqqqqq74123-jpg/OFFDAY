@@ -477,6 +477,24 @@ def hidden_ids(conn, target_type):
     return {r["target_id"] for r in rows}
 
 
+def _fmt_post_time(ts):
+    try:
+        ts_i = int(ts or 0)
+    except (TypeError, ValueError):
+        return "방금 전"
+    if ts_i <= 0:
+        return "방금 전"
+    diff = max(0, int(time.time()) - ts_i)
+    if diff < 60:
+        return "방금 전"
+    if diff < 3600:
+        return f"{diff // 60}분 전"
+    if diff < 18000:  # up to 5 hours
+        return f"{diff // 3600}시간 전"
+    # 5 hours or older: exact KST date & time
+    dt = datetime.datetime.utcfromtimestamp(ts_i + 9 * 3600)
+    return dt.strftime("%Y.%m.%d %H:%M")
+
 def build_snapshot(current_user=None):
     init_db()
     cache_key = current_user or "__anon__"
@@ -546,7 +564,8 @@ def build_snapshot(current_user=None):
                     "missionTitle": p["mission_title"],
                     "score": p["score"],
                     "caption": p["caption"],
-                    "time": p["label_time"],
+                    "time": _fmt_post_time(p["created_at"]),
+                    "createdAt": p["created_at"],
                     "likes": {"clap": p["clap"], "fire": p["fire"], "spark": p["spark"]},
                     "myLikes": my_react_map.get(p["id"], []),
                     "comments": cmt_map.get(p["id"], []),

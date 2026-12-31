@@ -5379,7 +5379,7 @@ h1, h2, h3, p { margin: 0; }
     `);
     document.getElementById("xm").addEventListener("click", closeModal);
     const box = document.getElementById("lpList");
-    if (!authToken) {
+    if (!localStorage.getItem("dq_session_token")) {
       box.innerHTML = '로그인하면 하트 누른 프로필을 모아 볼 수 있어요.';
       return;
     }
@@ -5439,7 +5439,7 @@ h1, h2, h3, p { margin: 0; }
       const bio = document.getElementById("epBio").value.trim().slice(0, 140);
       localStorage.setItem("dq_bio", bio);
       localStorage.setItem("dq_banner_color", selBanner);
-      if (authToken) {
+      if (localStorage.getItem("dq_session_token")) {
         try {
           const res = await fetch("api/profile", {
             method: "POST",
@@ -5526,7 +5526,7 @@ h1, h2, h3, p { margin: 0; }
       document.getElementById("xm").addEventListener("click", closeModal);
       const lb = document.getElementById("upLikeBtn");
       if (lb) lb.addEventListener("click", async () => {
-        if (!authToken) { toast("로그인 후 하트를 누를 수 있어요."); return; }
+        if (!localStorage.getItem("dq_session_token")) { toast("로그인 후 하트를 누를 수 있어요."); return; }
         profData.likedByMe = !profData.likedByMe;
         profData.likesCount = Math.max(0, (profData.likesCount || 0) + (profData.likedByMe ? 1 : -1));
         draw();
@@ -5544,6 +5544,31 @@ h1, h2, h3, p { margin: 0; }
       });
       const em = document.getElementById("upEditMine");
       if (em) em.addEventListener("click", () => openEditProfileModal());
+      document.querySelectorAll("[data-vpost]").forEach(el => el.addEventListener("click", () => {
+        const pid = el.dataset.vpost;
+        const p = (profData.posts || []).find(x => x.id === pid) || (st.posts || []).find(x => x.id === pid);
+        if (!p) return;
+        openModal(`
+          <div class="modal-top"><strong style="font-size:17px;">${esc(p.missionTitle || "게시물")}</strong><button class="x-btn" id="xm">×</button></div>
+          <div style="font-size:12px;color:var(--ink-3);margin-bottom:10px;">${esc(targetName)} · ${esc(p.time || "")}</div>
+          <p data-no-i18n="1" style="font-size:15px;line-height:1.6;color:var(--ink);white-space:pre-wrap;margin-bottom:14px;">${esc(p.caption || "")}</p>
+          <button type="button" class="btn btn-soft" id="vpBack" style="min-height:44px;">프로필로 돌아가기</button>
+        `);
+        document.getElementById("xm").addEventListener("click", closeModal);
+        document.getElementById("vpBack").addEventListener("click", () => openUserProfileModal(targetName));
+      }));
+      document.querySelectorAll("[data-vcert]").forEach(el => el.addEventListener("click", async () => {
+        const [title, tier, cat, score, tpl] = el.dataset.vcert.split("|");
+        const fakeRec = { id: "v", title, tier: tier || "normal", cat: cat || "creative", score: Number(score) || 85, date: todayStr(), tpl: tpl || "sky" };
+        const url = await makeCertAsync(fakeRec, tpl || "sky", null);
+        openModal(`
+          <div class="modal-top"><strong style="font-size:17px;">${esc(title || "수료증")}</strong><button class="x-btn" id="xm">×</button></div>
+          <img class="cert-img" src="${url}" alt="수료증" />
+          <button type="button" class="btn btn-soft" id="vcBack" style="margin-top:12px;min-height:44px;">프로필로 돌아가기</button>
+        `);
+        document.getElementById("xm").addEventListener("click", closeModal);
+        document.getElementById("vcBack").addEventListener("click", () => openUserProfileModal(targetName));
+      }));
       document.querySelectorAll("[data-upt]").forEach(b => b.addEventListener("click", () => {
         activeTab = b.dataset.upt; draw();
       }));
@@ -6136,12 +6161,13 @@ h1, h2, h3, p { margin: 0; }
       if (post) {
         post.myLikes = post.myLikes || [];
         const has = post.myLikes.includes(kind);
+        if (!post.likes) post.likes = {};
         if (has) {
           post.myLikes = post.myLikes.filter(k => k !== kind);
-          post[kind] = Math.max(0, (post[kind] || 0) - 1);
+          post.likes[kind] = Math.max(0, (post.likes[kind] || 0) - 1);
         } else {
           post.myLikes.push(kind);
-          post[kind] = (post[kind] || 0) + 1;
+          post.likes[kind] = (post.likes[kind] || 0) + 1;
         }
         render();
       }
@@ -6154,27 +6180,42 @@ h1, h2, h3, p { margin: 0; }
     }));
     root.querySelectorAll("[data-stk]").forEach(b => b.addEventListener("click", async () => {
       const [pid, txt] = b.dataset.stk.split("|");
+      const post = (st.posts || []).find(p => p.id === pid);
+      if (post) {
+        if (!Array.isArray(post.comments)) post.comments = [];
+        post.comments.push({ id: "tmp_" + Date.now(), who: st.profile.name, text: txt, isMine: true });
+        bumpCheer();
+        render();
+      }
+      toast(`"${txt}" 응원 도장을 찍었어요!`);
       try {
         const res = await fetch(`api/posts/${encodeURIComponent(pid)}/comment`, {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ who: st.profile.name, text: txt })
         });
-        const d = await res.json();
-        if (!res.ok) { toast(d.error || "등록하지 못했어요."); return; }
-        applySnap(d); bumpCheer(); toast(`"${txt}" 응원 도장을 찍었어요!`); render();
-      } catch (_) {}
+        if (res.ok) { const d = await res.json(); applySnap(d); }
+        else { refreshFeed(true); toast("등록하지 못했어요."); }
+      } catch (_) { refreshFeed(true); }
     }));
     root.querySelectorAll("[data-f]").forEach(f => f.addEventListener("submit", async (e) => {
       e.preventDefault();
+      const pid = f.dataset.f;
       const inp = f.querySelector("input"), text = inp.value.trim(); if (!text) return;
+      inp.value = "";
+      const post = (st.posts || []).find(p => p.id === pid);
+      if (post) {
+        if (!Array.isArray(post.comments)) post.comments = [];
+        post.comments.push({ id: "tmp_" + Date.now(), who: st.profile.name, text, isMine: true });
+        bumpCheer();
+        render();
+      }
       try {
-        const res = await fetch(`api/posts/${encodeURIComponent(f.dataset.f)}/comment`, {
+        const res = await fetch(`api/posts/${encodeURIComponent(pid)}/comment`, {
           method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ who: st.profile.name, text })
         });
-        const d = await res.json();
-        if (!res.ok) { toast(d.error || "등록하지 못했어요."); return; }
-        applySnap(d); bumpCheer(); render();
-      } catch (_) {}
+        if (res.ok) { const d = await res.json(); applySnap(d); }
+        else { refreshFeed(true); toast("등록하지 못했어요."); }
+      } catch (_) { refreshFeed(true); }
     }));
   }
 
