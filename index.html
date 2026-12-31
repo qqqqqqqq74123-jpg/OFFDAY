@@ -3099,23 +3099,35 @@ h1, h2, h3, p { margin: 0; }
       </div>
     `);
     const c = document.getElementById("rlCanvas");
+    const size = 260;
+    const dpr = Math.max(2, Math.min(3, window.devicePixelRatio || 2));
+    c.width = size * dpr;
+    c.height = size * dpr;
+    c.style.width = size + "px";
+    c.style.height = size + "px";
     const ctx = c.getContext("2d");
     const drawWheel = (ang) => {
-      const r = 124, cx = 130, cy = 130, slice = (Math.PI * 2) / shuffled.length;
-      ctx.clearRect(0, 0, 260, 260);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const r = 123, cx = size / 2, cy = size / 2, slice = (Math.PI * 2) / shuffled.length;
+      ctx.clearRect(0, 0, size, size);
       shuffled.forEach((m, i) => {
         const a0 = ang + i * slice, a1 = a0 + slice;
         ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, a0, a1); ctx.closePath();
         ctx.fillStyle = colors[i % colors.length]; ctx.fill();
-        ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.2; ctx.stroke();
         ctx.save();
         ctx.translate(cx, cy); ctx.rotate(a0 + slice / 2);
-        ctx.fillStyle = "#fff"; ctx.font = "700 11.5px Pretendard, sans-serif";
+        ctx.fillStyle = "#ffffff"; ctx.font = "700 12px Pretendard, sans-serif";
         ctx.textAlign = "right";
-        ctx.fillText(m.title.slice(0, 9), r - 12, 4);
+        ctx.fillText(m.title.slice(0, 9), r - 12, 4.5);
         ctx.restore();
       });
-      ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+      // Outer crisp ring & sleek center hub
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 19, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, cy, 19, 0, Math.PI * 2); ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fillStyle = "#0f172a"; ctx.fill();
     };
     drawWheel(curAngle);
     document.getElementById("xm").addEventListener("click", closeModal);
