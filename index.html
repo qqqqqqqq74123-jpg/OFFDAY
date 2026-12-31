@@ -5550,7 +5550,7 @@ h1, h2, h3, p { margin: 0; }
         if (!p) return;
         openModal(`
           <div class="modal-top"><strong style="font-size:17px;">${esc(p.missionTitle || "게시물")}</strong><button class="x-btn" id="xm">×</button></div>
-          <div style="font-size:12px;color:var(--ink-3);margin-bottom:10px;">${esc(targetName)} · ${esc(p.time || "")}</div>
+          <div style="font-size:12px;color:var(--ink-3);margin-bottom:10px;">${esc(targetName)} · ${esc(fmtPostTime(p))}</div>
           <p data-no-i18n="1" style="font-size:15px;line-height:1.6;color:var(--ink);white-space:pre-wrap;margin-bottom:14px;">${esc(p.caption || "")}</p>
           <button type="button" class="btn btn-soft" id="vpBack" style="min-height:44px;">프로필로 돌아가기</button>
         `);
@@ -5797,6 +5797,30 @@ h1, h2, h3, p { margin: 0; }
     const l = getLang();
     if (isShown) return l === "en" ? "Show original" : l === "ja" ? "原文を見る" : l === "zh" ? "查看原文" : "원문 보기";
     return l === "en" ? "Translate" : l === "ja" ? "翻訳" : l === "zh" ? "翻译" : "번역";
+  }
+
+    function fmtPostTime(p) {
+    const ts = Number(p && p.createdAt);
+    if (!ts || ts <= 0) return (p && p.time) || "";
+    const lang = getLang();
+    const diff = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+    if (diff < 60) {
+      return { ko: "방금 전", en: "Just now", ja: "たった今", zh: "刚刚" }[lang] || "방금 전";
+    }
+    if (diff < 3600) {
+      const m = Math.floor(diff / 60);
+      return { ko: `${m}분 전`, en: `${m}m ago`, ja: `${m}分前`, zh: `${m}分钟前` }[lang] || `${m}분 전`;
+    }
+    if (diff < 18000) {
+      const hr = Math.floor(diff / 3600);
+      return { ko: `${hr}시간 전`, en: `${hr}h ago`, ja: `${hr}時間前`, zh: `${hr}小时前` }[lang] || `${hr}시간 전`;
+    }
+    const loc = { ko: "ko-KR", en: "en-US", ja: "ja-JP", zh: "zh-CN" }[lang] || "ko-KR";
+    try {
+      return new Intl.DateTimeFormat(loc, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(ts * 1000));
+    } catch (_) {
+      return (p && p.time) || "";
+    }
   }
 
   function renderComm(root) {
@@ -6052,7 +6076,7 @@ h1, h2, h3, p { margin: 0; }
                 ${p.isMine ? renderAvatarHtml(p.author, 38, 13, true) : `<div class="ava" style="background:var(--blue-soft);color:var(--blue);font-weight:800;">${esc(p.author.slice(0,1))}</div>`}
                 <div>
                   <b data-no-i18n="1" style="font-size:15px;letter-spacing:-0.01em;${p.isMine ? nickStyle(getLevel(st.xp).cur) : ""}">${esc(p.author)}</b>
-                  <div style="font-size:12px;color:var(--ink-3);">${esc(p.time)} · ${catName(p.cat)}</div>
+                  <div style="font-size:12px;color:var(--ink-3);">${esc(fmtPostTime(p))} · ${catName(p.cat)}</div>
                 </div>
               </div>
               <div style="display:flex;align-items:center;gap:6px;">
@@ -7514,7 +7538,7 @@ h1, h2, h3, p { margin: 0; }
           <div class="hist" style="cursor:default;">
             <div style="flex:1;min-width:0;">
               <b style="font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.missionTitle)}</b>
-              <span style="font-size:12px;color:var(--ink-3);">${esc(p.caption).slice(0, 28)} · ${esc(p.time)}</span>
+              <span style="font-size:12px;color:var(--ink-3);">${esc(p.caption).slice(0, 28)} · ${esc(fmtPostTime(p))}</span>
             </div>
             <button type="button" class="rep-btn" style="color:#dc2626;flex-shrink:0;" data-accdelp="${esc(p.id)}">삭제</button>
           </div>
