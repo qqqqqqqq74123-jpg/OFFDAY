@@ -1,3 +1,4 @@
+import datetime
 import gzip
 import hashlib
 import json
@@ -492,7 +493,7 @@ def _fmt_post_time(ts):
     if diff < 18000:  # up to 5 hours
         return f"{diff // 3600}시간 전"
     # 5 hours or older: exact KST date & time
-    dt = datetime.datetime.utcfromtimestamp(ts_i + 9 * 3600)
+    dt = datetime.datetime.fromtimestamp(ts_i + 9 * 3600, tz=datetime.timezone.utc)
     return dt.strftime("%Y.%m.%d %H:%M")
 
 def build_snapshot(current_user=None):
