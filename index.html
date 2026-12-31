@@ -2656,6 +2656,7 @@ h1, h2, h3, p { margin: 0; }
       ["닉네임 변경", "Rename"],
       ["한 줄 소개", "Short Bio"],
       ["토큰 10개", "10 tokens"],
+      ["음악·콘텐츠", "Music · Media"],
       ["측정 멈춤", "Pause Tracking"],
       ["사진 빼기", "Remove Photo"],
       ["공부 퀴즈", "Study Quiz"],
@@ -2704,6 +2705,13 @@ h1, h2, h3, p { margin: 0; }
       ["토큰 3개", "3 tokens"],
       ["토큰 2개", "2 tokens"],
       ["토큰 1개", "1 token"],
+      ["산책·운동", "Walk · Fitness"],
+      ["취미·창작", "Hobby · Create"],
+      ["사진·기록", "Photo · Log"],
+      ["요리·카페", "Cook · Cafe"],
+      ["독서·배움", "Read · Learn"],
+      ["사람·안부", "Friends · Check-in"],
+      ["공간·정리", "Space · Tidy"],
       ["회원가입", "Sign Up"],
       ["로그아웃", "Log Out"],
       ["비밀번호", "Password"],
@@ -3037,6 +3045,7 @@ h1, h2, h3, p { margin: 0; }
       ["닉네임 변경", "ニックネーム変更"],
       ["한 줄 소개", "ひとこと紹介"],
       ["토큰 10개", "トークン10個"],
+      ["음악·콘텐츠", "音楽・動画"],
       ["측정 멈춤", "計測ストップ"],
       ["사진 빼기", "写真を外す"],
       ["공부 퀴즈", "学習クイズ"],
@@ -3071,6 +3080,13 @@ h1, h2, h3, p { margin: 0; }
       ["토큰 3개", "トークン3個"],
       ["토큰 2개", "トークン2個"],
       ["토큰 1개", "トークン1個"],
+      ["산책·운동", "散歩・運動"],
+      ["취미·창작", "趣味・創作"],
+      ["사진·기록", "写真・記録"],
+      ["요리·카페", "料理・カフェ"],
+      ["독서·배움", "読書・学び"],
+      ["사람·안부", "人・あいさつ"],
+      ["공간·정리", "空間・整理"],
       ["회원가입", "新規登録"],
       ["로그아웃", "ログアウト"],
       ["비밀번호", "パスワード"],
@@ -3397,6 +3413,7 @@ h1, h2, h3, p { margin: 0; }
       ["닉네임 변경", "修改昵称"],
       ["한 줄 소개", "一句话简介"],
       ["토큰 10개", "10个代币"],
+      ["음악·콘텐츠", "音乐·内容"],
       ["측정 멈춤", "暂停计步"],
       ["사진 빼기", "移除图片"],
       ["공부 퀴즈", "学习测验"],
@@ -3431,6 +3448,13 @@ h1, h2, h3, p { margin: 0; }
       ["토큰 3개", "3个代币"],
       ["토큰 2개", "2个代币"],
       ["토큰 1개", "1个代币"],
+      ["산책·운동", "散步·运动"],
+      ["취미·창작", "兴趣·创作"],
+      ["사진·기록", "摄影·记录"],
+      ["요리·카페", "烹饪·咖啡"],
+      ["독서·배움", "阅读·学习"],
+      ["사람·안부", "社交·问候"],
+      ["공간·정리", "空间·整理"],
       ["회원가입", "注册"],
       ["로그아웃", "退出登录"],
       ["비밀번호", "密码"],
@@ -3557,7 +3581,9 @@ h1, h2, h3, p { margin: 0; }
     let out = String(s);
     if (l === "en") {
       out = out
+        .replace(/내가 올린 피드 \((\d+)건\)/g, "My Posts ($1)")
         .replace(/내가 올린 글 · (\d+)건/g, "My posts · $1")
+        .replace(/\((\d+)건\)/g, "($1)")
         .replace(/함께하는 기록 · (\d+)건/g, "Community · $1")
         .replace(/댓글 (\d+)개/g, "$1 comments")
         .replace(/박수 (\d+)/g, "Clap $1")
@@ -3590,6 +3616,7 @@ h1, h2, h3, p { margin: 0; }
         .replace(/특별 뱃지 획득: /g, "Special badge: ");
     } else if (l === "ja") {
       out = out
+        .replace(/내가 올린 피드 \((\d+)건\)/g, "自分の投稿 ($1件)")
         .replace(/내가 올린 글 · (\d+)건/g, "自分の投稿 · $1件")
         .replace(/함께하는 기록 · (\d+)건/g, "みんなの記録 · $1件")
         .replace(/댓글 (\d+)개/g, "コメント $1件")
@@ -3623,6 +3650,7 @@ h1, h2, h3, p { margin: 0; }
         .replace(/특별 뱃지 획득: /g, "特別バッジ獲得: ");
     } else if (l === "zh") {
       out = out
+        .replace(/내가 올린 피드 \((\d+)건\)/g, "我的动态 ($1条)")
         .replace(/내가 올린 글 · (\d+)건/g, "我的动态 · $1条")
         .replace(/함께하는 기록 · (\d+)건/g, "共同记录 · $1条")
         .replace(/댓글 (\d+)개/g, "评论 $1条")
@@ -3680,6 +3708,88 @@ h1, h2, h3, p { margin: 0; }
     });
   }
 
+
+  const BADGE_I18N = {
+    en: {
+      b_first:   ["Start", "First completion (1×)"],
+      b_easy:    ["Light", "5 easy completions"],
+      b_normal:  ["Steady", "5 normal completions"],
+      b_hard:    ["Challenge", "3 hard completions"],
+      b_legend:  ["Mastery", "3 legend completions"],
+      b_custom:  ["Custom Log", "3 custom missions"],
+      b_photo:   ["Photo", "5 photo verifications"],
+      b_video:   ["Video", "3 video verifications"],
+      b_three:   ["7×", "7 total completions"],
+      b_ten:     ["20×", "20 total completions"],
+      b_share:   ["Share", "3 feed shares"],
+      b_cheer:   ["Cheer", "10 likes & comments"],
+      b_variety: ["Variety", "5 categories completed"],
+      s_lucky:   ["Lucky", "3 lucky missions"],
+      s_night:   ["Night Owl", "3 after 9 PM"],
+      s_morning: ["Early Bird", "3 before 9 AM"],
+      s_note:    ["Writer", "3 notes (50+ chars)"],
+      s_streak7: ["Full Week", "7-day streak"]
+    },
+    ja: {
+      b_first:   ["スタート", "初クリア (1回)"],
+      b_easy:    ["ライト", "かんたん5回達成"],
+      b_normal:  ["コツコツ", "ふつう5回達成"],
+      b_hard:    ["チャレンジ", "挑戦3回達成"],
+      b_legend:  ["没入", "上級3回達成"],
+      b_custom:  ["マイ記録", "自分のミッション3回"],
+      b_photo:   ["写真", "写真認証5回"],
+      b_video:   ["動画", "動画認証3回"],
+      b_three:   ["7回", "累計7回達成"],
+      b_ten:     ["20回", "累計20回達成"],
+      b_share:   ["シェア", "フィード共有3回"],
+      b_cheer:   ["応援", "共感・コメント10回"],
+      b_variety: ["多彩", "5分野クリア"],
+      s_lucky:   ["ラッキー", "ラッキー3回達成"],
+      s_night:   ["夜ふかし", "21時以降に3回"],
+      s_morning: ["朝活", "9時前に3回"],
+      s_note:    ["メモ", "50文字以上の感想3回"],
+      s_streak7: ["1週間", "7日連続クリア"]
+    },
+    zh: {
+      b_first:   ["启程", "首次完成 (1次)"],
+      b_easy:    ["轻松", "简单完成5次"],
+      b_normal:  ["坚持", "普通完成5次"],
+      b_hard:    ["挑战", "挑战完成3次"],
+      b_legend:  ["专注", "高难完成3次"],
+      b_custom:  ["自定义记录", "自建任务3次"],
+      b_photo:   ["照片", "照片验证5次"],
+      b_video:   ["视频", "视频验证3次"],
+      b_three:   ["7次", "累计完成7次"],
+      b_ten:     ["20次", "累计完成20次"],
+      b_share:   ["分享", "动态分享3次"],
+      b_cheer:   ["应援", "互动评论10次"],
+      b_variety: ["多元", "完成5个分类"],
+      s_lucky:   ["幸运", "幸运任务3次"],
+      s_night:   ["夜猫子", "21点后完成3次"],
+      s_morning: ["早鸟", "9点前完成3次"],
+      s_note:    ["记录家", "50字以上心得3次"],
+      s_streak7: ["满周", "连续7天完成"]
+    }
+  };
+  function locBadge(b) {
+    const l = getLang();
+    if (l === "ko" || !b || !BADGE_I18N[l] || !BADGE_I18N[l][b.id]) return { name: b ? b.name : "", desc: b ? b.desc : "" };
+    const t = BADGE_I18N[l][b.id];
+    return { name: t[0], desc: t[1] };
+  }
+  const CAT_I18N = {
+    en: { outdoor: "Walk · Fitness", creative: "Hobby · Create", music: "Music · Media", photo: "Photo · Log", cafe: "Cook · Cafe", study: "Read · Learn", social: "Friends · Check-in", room: "Space · Tidy" },
+    ja: { outdoor: "散歩・運動", creative: "趣味・創作", music: "音楽・動画", photo: "写真・記録", cafe: "料理・カフェ", study: "読書・学び", social: "人・あいさつ", room: "空間・整理" },
+    zh: { outdoor: "散步·运动", creative: "兴趣·创作", music: "音乐·内容", photo: "摄影·记录", cafe: "烹饪·咖啡", study: "阅读·学习", social: "社交·问候", room: "空间·整理" }
+  };
+  function locCat(catOrId) {
+    const l = getLang();
+    const id = typeof catOrId === "string" ? catOrId : (catOrId && catOrId.id);
+    if (l !== "ko" && CAT_I18N[l] && CAT_I18N[l][id]) return CAT_I18N[l][id];
+    const found = (typeof CATS !== "undefined" ? CATS : []).find(c => c.id === id);
+    return found ? found.name : (catOrId && catOrId.name ? catOrId.name : "");
+  }
+
   function render() {
     const has = !!st.profile;
     const hdr = document.getElementById("appHeader");
@@ -3702,6 +3812,8 @@ h1, h2, h3, p { margin: 0; }
     else if (st.tab === "comm") renderComm(root);
     else if (st.tab === "account") renderAccount(root);
     else renderVault(root);
+    const hdrEl = document.getElementById("appHeader");
+    if (hdrEl) applyI18nDOM(hdrEl);
     applyI18nDOM(root);
   }
 
@@ -5665,8 +5777,8 @@ h1, h2, h3, p { margin: 0; }
             return `
               <div class="b-item ${has ? "" : (lockedSec ? "secret-locked" : "off")}">
                 ${iconSVG(b.tier, b.shape, 44, lockedSec)}
-                <b>${lockedSec ? "시크릿" : b.name}</b>
-                <span>${lockedSec ? "숨겨진 조건" : b.desc}</span>
+                <b data-no-i18n="1">${lockedSec ? translateStr("시크릿") : esc(locBadge(b).name)}</b>
+                <span data-no-i18n="1">${lockedSec ? translateStr("숨겨진 조건") : esc(locBadge(b).desc)}</span>
               </div>
             `;
           }).join("")}
