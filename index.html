@@ -661,8 +661,28 @@ h1, h2, h3, p { margin: 0; }
     seenMissions: "dq_seen_missions",
     cheer: "dq_cheer_count",
     xp: "dq_xp",
-    streak: "dq_streak"
+    streak: "dq_streak",
+    dailyStampDate: "dq_daily_stamp_date"
   };
+
+  function _yesterdayStr() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}`;
+  }
+  function recordDailyStamp() {
+    const today = todayStr();
+    const last = localStorage.getItem(K.dailyStampDate) || "";
+    if (last === today) {
+      return { stamped: false, bonusTokens: 0, streak: st.streak };
+    }
+    const yest = _yesterdayStr();
+    st.streak = (last === yest) ? (st.streak + 1) : 1;
+    localStorage.setItem(K.dailyStampDate, today);
+    localStorage.setItem(K.streak, String(st.streak));
+    const bonusTokens = (st.streak > 0 && st.streak % 7 === 0) ? 10 : 0;
+    return { stamped: true, bonusTokens, streak: st.streak };
+  }
 
   const LUCKY_DAILY_LIMIT = 3;
   function getLuckyState() {
@@ -1619,7 +1639,10 @@ h1, h2, h3, p { margin: 0; }
 
     root.innerHTML = `
       <div class="stamp-card">
-        <div style="font-size:13px;font-weight:800;color:var(--ink-2);white-space:nowrap;">7일 도장</div>
+        <div style="display:flex;flex-direction:column;gap:2px;white-space:nowrap;">
+          <div style="font-size:13px;font-weight:800;color:var(--ink-2);">7일 도장</div>
+          <div style="font-size:11px;font-weight:700;color:var(--blue);">매일 1개 · +10 토큰</div>
+        </div>
         <div class="stamp-dots">
           ${[1,2,3,4,5,6,7].map(i => `<div class="s-dot ${i <= doneDays || (st.streak >= 7 && doneDays === 0) ? "done" : ""}">${i}</div>`).join("")}
         </div>
@@ -1894,7 +1917,7 @@ h1, h2, h3, p { margin: 0; }
         <label class="upload-box">
           <input type="file" id="fIn" accept="image/*,video/*" ${needN > 1 ? "multiple" : ""} />
           <strong style="font-size:16px;color:var(--blue);">${needN > 1 ? `사진 ${needN}장 올리기 (${files.length}/${needN})` : (st.upUrl ? "다른 파일로 바꾸기" : "사진이나 영상 올리기")}</strong>
-          <span style="font-size:13px;color:var(--ink-2);">${needN > 1 ? "한 번에 여러 장 고르거나 계속 추가할 수 있어요" : "사진을 올리면 그 사진으로 포토 수료증을 만들어 드려요"}</span>
+          <span style="font-size:13px;color:var(--ink-2);">${needN > 1 ? "한 번에 여러 장 고르거나 계속 추가할 수 있어요" : "올린 사진·영상은 AI가 미션 인증 확인용으로만 봐요"}</span>
         </label>
 
         ${needN > 1 && files.length ? `
@@ -1960,7 +1983,7 @@ h1, h2, h3, p { margin: 0; }
             const rd = new FileReader();
             rd.onload = () => {
               st.upFiles.push({ url: u, dataUrl: rd.result, isVideo: false, meta });
-              if (!st.upUrl) { st.upUrl = u; st.upDataUrl = rd.result; st.upMeta = meta; st.certTpl = "photo"; }
+              if (!st.upUrl) { st.upUrl = u; st.upDataUrl = rd.result; st.upMeta = meta; }
               pending -= 1; if (pending === 0) render();
             };
             rd.readAsDataURL(f);
@@ -1980,10 +2003,10 @@ h1, h2, h3, p { margin: 0; }
       st.upFiles = [{ url: st.upUrl, dataUrl: null, isVideo, meta: st.upMeta }];
       if (!isVideo) {
         const rd = new FileReader();
-        rd.onload = () => { st.upDataUrl = rd.result; st.upFiles[0].dataUrl = rd.result; st.certTpl = "photo"; render(); };
+        rd.onload = () => { st.upDataUrl = rd.result; st.upFiles[0].dataUrl = rd.result; render(); };
         rd.readAsDataURL(f);
       } else {
-        st.upDataUrl = null; st.certTpl = "sky"; render();
+        st.upDataUrl = null; render();
       }
     });
     document.getElementById("noteIn").addEventListener("input", e => { st.note = e.target.value; });
@@ -2144,10 +2167,11 @@ h1, h2, h3, p { margin: 0; }
         tpl: "ticket"
       };
       st.completions = [rec, ...st.completions];
-      st.xp += xp; st.streak += 1; st.tokens += earnedTokens;
+      const stampRes = recordDailyStamp();
+      const totalEarnedTokens = earnedTokens + (stampRes.bonusTokens || 0);
+      st.xp += xp; st.tokens += totalEarnedTokens;
       wj(K.completions, st.completions);
       localStorage.setItem(K.xp, String(st.xp));
-      localStorage.setItem(K.streak, String(st.streak));
       localStorage.setItem(K.tokens, String(st.tokens));
       const newly = addBadges(rec, isVideo);
       // Separate verification media from certificate photo: user picks cert image separately after passing
@@ -2172,6 +2196,9 @@ h1, h2, h3, p { margin: 0; }
       render();
       if (newly.length) {
         openBadgeCelebrateModal(newly);
+        if (stampRes.bonusTokens > 0) toast(`7일 연속 도장 완성! 보너스 토큰 +${stampRes.bonusTokens}개`);
+      } else if (stampRes.bonusTokens > 0) {
+        toast(`7일 연속 도장 완성! 보너스 토큰 +${stampRes.bonusTokens}개`);
       } else {
         toast(`${verdict.reason || "인증 통과!"} ${st.tokens >= 4 ? "특별 뱃지 제작 가능!" : `+${xp}pt · 토큰 +${earnedTokens}개`}`);
       }
