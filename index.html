@@ -188,30 +188,42 @@ h1, h2, h3, p { margin: 0; }
 .hero-card .btn-soft {
   background: #eef3fc; color: #3b4b68; border: none;
 }
-/* Special Golden Lucky Mission Card */
+/* Special Soft Champagne Lucky Mission Card (eye-friendly rounded typography) */
 .hero-card.lucky {
-  background: linear-gradient(150deg, #fffdf4 0%, #fff7d6 55%, #ffefc2 100%);
-  border: 1.5px solid #f59e0b;
-  box-shadow: 0 8px 26px rgba(245, 158, 11, 0.16);
+  background: linear-gradient(155deg, #fffefb 0%, #fbf5e7 58%, #f6ebd5 100%);
+  border: 1.5px solid #d9b87a;
+  box-shadow: 0 8px 24px rgba(180, 138, 72, 0.12);
+}
+.hero-card.lucky h2,
+.hero-card.lucky .m-title {
+  font-family: "Jua", "Pretendard", -apple-system, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: #3f3021;
+}
+.hero-card.lucky .m-desc,
+.hero-card.lucky p {
+  color: #6b5640;
 }
 .hero-card.lucky .m-meta-txt {
-  background: rgba(255,255,255,0.85); color: #b45309; border: 1px solid #fcd34d;
+  background: rgba(255,255,255,0.88); color: #8c6223; border: 1px solid #e6cfa0;
 }
 .hero-card.lucky .m-tok-txt {
-  background: #f59e0b; color: #fff; font-weight: 800;
+  background: #c58f3a; color: #fff; font-weight: 700;
 }
 .hero-card.lucky .m-bar {
-  background: rgba(255,255,255,0.72); border-color: #fde68a;
+  background: rgba(255,255,255,0.78); border-color: #e9d7b5;
 }
 .hero-card.lucky .btn-main {
-  background: linear-gradient(135deg, #f59e0b, #d97706);
-  box-shadow: 0 6px 16px rgba(217, 119, 6, 0.25);
+  background: linear-gradient(135deg, #c79340, #ad7828);
+  box-shadow: 0 6px 16px rgba(173, 120, 40, 0.20);
 }
 .lucky-banner {
   display: inline-flex; align-items: center; gap: 5px;
-  font-size: 11.5px; font-weight: 800; letter-spacing: 0.04em;
-  color: #92400e; background: #fde68a;
-  padding: 4px 10px; border-radius: 999px; margin-bottom: 10px;
+  font-family: "Jua", "Pretendard", -apple-system, sans-serif;
+  font-size: 13px; font-weight: 400; letter-spacing: 0.02em;
+  color: #7c5218; background: #f3e4c3; border: 1px solid #e3c994;
+  padding: 5px 12px; border-radius: 999px; margin-bottom: 10px;
 }
 .walk-btn {
   display: flex; align-items: center; justify-content: center; gap: 7px;
@@ -669,7 +681,7 @@ h1, h2, h3, p { margin: 0; }
     from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: translateY(0); }
   }
-  #view > * { animation: viewFadeIn 0.22s cubic-bezier(.22,.61,.36,1) both; }
+  #view.tab-enter > * { animation: viewFadeIn 0.22s cubic-bezier(.22,.61,.36,1) both; }
   button, .b-item, .hero-card, .card { -webkit-tap-highlight-color: transparent; }
   button:active:not(:disabled) { transform: scale(0.97); transition: transform 0.08s ease; }
   :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
@@ -2217,7 +2229,14 @@ h1, h2, h3, p { margin: 0; }
       const r = await fetch("api/feed", { cache: "no-store" });
       if (!r.ok) return;
       const d = await r.json();
-      if (Array.isArray(d.posts)) { st.posts = d.posts; st.leaders = d.leaders || []; if (st.tab === "comm") render(); }
+      if (Array.isArray(d.posts)) {
+        const sig = JSON.stringify([d.posts, d.leaders || []]);
+        const changed = sig !== window._lastFeedSig;
+        window._lastFeedSig = sig;
+        st.posts = d.posts;
+        st.leaders = d.leaders || [];
+        if (changed && st.tab === "comm") render();
+      }
     } catch (_) {}
   }
   async function pushLeader() {
@@ -2283,9 +2302,17 @@ h1, h2, h3, p { margin: 0; }
     if (t === "today" && st.tab === "verify" && st.result) {
       st.result = null; st.certPhotoUrl = null; st.verifyError = null;
     }
+    const tabChanged = st.tab !== t;
     st.tab = t; try { sessionStorage.setItem("dq_tab", t); } catch (_) {}
     if (t === "comm") refreshFeed();
-    render(); window.scrollTo({ top: 0, behavior: "smooth" });
+    render();
+    const vEl = document.getElementById("view");
+    if (vEl && tabChanged) {
+      vEl.classList.remove("tab-enter");
+      void vEl.offsetWidth;
+      vEl.classList.add("tab-enter");
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function openModal(html) {
     const box = document.getElementById("modalBox");
@@ -5296,9 +5323,9 @@ h1, h2, h3, p { margin: 0; }
         `;
       }).join("") : `
         <div class="card empty-comm">
-          <strong>${st.commOnlyMine ? "아직 올린 피드가 없어요" : (st.commCat === "all" ? "첫 번째 기록을 기다리고 있어요" : "이 분야의 기록이 아직 없어요")}</strong>
-          <p>${st.commOnlyMine ? "미션을 완료하고 수료증 화면에서\n피드에 올려 보세요." : (st.commCat === "all" ? "오늘의 미션을 끝내고 인증하면\n가장 먼저 이곳에 소개돼요." : "다른 분야를 보거나 직접 첫 기록을 남겨 보세요.")}</p>
-          <button class="btn btn-main" style="margin-top:18px;" id="goTodayC">오늘 미션 인증하기</button>
+          <strong>${st.commOnlyMine ? "아직 올린 피드가 없어요" : (st.commCat === "all" ? "첫 번째 글을 기다리고 있어요" : "이 분야의 글이 아직 없어요")}</strong>
+          <p>${st.commOnlyMine ? "받은 수료증이나 오늘의 기록을\n지금 바로 피드에 올려 보세요." : (st.commCat === "all" ? "수료증이나 오늘의 기록을\n언제든지 자유롭게 올려 보세요." : "다른 분야를 보거나 직접 첫 글을 남겨 보세요.")}</p>
+          <button class="btn btn-main" style="margin-top:18px;" id="goTodayC">글 · 수료증 올리기</button>
         </div>
       `}
     `;
@@ -5348,7 +5375,7 @@ h1, h2, h3, p { margin: 0; }
       const [tt, tid] = b.dataset.rep.split("|"); openReportModal(tt, tid);
     }));
     const gt = document.getElementById("goTodayC");
-    if (gt) gt.addEventListener("click", () => setTab("verify"));
+    if (gt) gt.addEventListener("click", () => openFreePostModal());
     root.querySelectorAll("[data-l]").forEach(b => b.addEventListener("click", async () => {
       try {
         const res = await fetch(`api/posts/${encodeURIComponent(b.dataset.l)}/react`, {
