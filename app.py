@@ -7,6 +7,7 @@ import secrets
 import sqlite3
 import threading
 import time
+import urllib.error
 import urllib.request
 from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -99,6 +100,50 @@ else:
     PG_INTEGRITY = sqlite3.IntegrityError
 
 _DB_INIT_DONE = False
+REMOTE_BACKEND = os.environ.get("OFFDAY_REMOTE_URL", "https://offday-0035.onrender.com").rstrip("/")
+USE_REMOTE_PROXY = (not USE_PG) and (not GEMINI_API_KEY) and (os.environ.get("OFFDAY_NO_PROXY") != "1")
+
+
+@app.before_request
+def _proxy_to_render_if_miniapp():
+    if not USE_REMOTE_PROXY or not request.path.startswith("/api/"):
+        return None
+    if request.headers.get("X-Offday-Proxied") == "1":
+        return None
+    url = REMOTE_BACKEND + request.path
+    if request.query_string:
+        url += "?" + request.query_string.decode("utf-8", errors="ignore")
+    headers = {
+        "X-Offday-Proxied": "1",
+        "Accept": "application/json",
+    }
+    if request.headers.get("X-Session"):
+        headers["X-Session"] = request.headers["X-Session"]
+    if request.content_type:
+        headers["Content-Type"] = request.content_type
+    data = request.get_data() if request.method in ("POST", "PUT", "PATCH", "DELETE") else None
+    req = urllib.request.Request(url, data=data, headers=headers, method=request.method)
+    timeout_s = 6 if request.path == "/api/load" else 9
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            body = resp.read()
+            return app.response_class(body, status=resp.status, mimetype=resp.headers.get_content_type() or "application/json")
+    except urllib.error.HTTPError as e:
+        body = e.read()
+        return app.response_class(body, status=e.code, mimetype="application/json")
+    except Exception as e:
+        print(f"[proxy] {request.method} {request.path} failed: {type(e).__name__}: {e}", flush=True)
+        if request.path == "/api/load":
+            return None  # Fall back to local snapshot so mini-app still opens smoothly
+        if request.path == "/api/ai/verify":
+            return jsonify({
+                "ok": True,
+                "passed": False,
+                "score": 0,
+                "reason": "AI 심사 서버 응답이 늦어지고 있어요. 잠시 후 다시 눌러 주세요.",
+                "retryable": True,
+            }), 504
+        return jsonify({"ok": False, "error": "서버 연결이 잠시 원활하지 않아요. 잠시 후 다시 시도해 주세요."}), 502
 
 
 _INDEX_CACHE = {"raw": None, "gz": None}
