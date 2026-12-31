@@ -6,26 +6,26 @@
 <title>OFFDAY</title>
 <style>
 :root {
-  --bg: #f3f5f9;
+  --bg: #f4f7fd;
   --surface: #ffffff;
-  --soft: #f1f4f9;
-  --ink: #0f172a;
-  --ink-2: #475569;
-  --ink-3: #8b95a5;
-  --line: rgba(15, 23, 42, 0.065);
-  --blue: #1d63ff;
-  --blue-soft: #ecf2ff;
+  --soft: #eef3fc;
+  --ink: #172033;
+  --ink-2: #52607a;
+  --ink-3: #8c98b0;
+  --line: rgba(37, 99, 235, 0.10);
+  --blue: #2563eb;
+  --blue-soft: #e9f1ff;
   --mint: #0d9488;
   --mint-soft: #e6f7f5;
   --amber: #d97706;
-  --amber-soft: #fef6e7;
-  --violet: #6d28d9;
-  --violet-soft: #f3efff;
-  --pink: #111827;
-  --pink-soft: #f1f4f9;
-  --radius: 16px;
-  --shadow: none;
-  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12);
+  --amber-soft: #fff5e1;
+  --violet: #7c3aed;
+  --violet-soft: #f2edff;
+  --pink: #e11d48;
+  --pink-soft: #ffeef2;
+  --radius: 22px;
+  --shadow: 0 6px 20px rgba(37, 99, 235, 0.055);
+  --shadow-lg: 0 16px 38px rgba(37, 99, 235, 0.14);
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
@@ -34,7 +34,10 @@
 
 html, body {
   margin: 0; padding: 0;
-  background: #f7f8fa;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(191, 219, 254, 0.42), transparent 42%),
+    radial-gradient(circle at 92% 4%, rgba(254, 215, 226, 0.28), transparent 36%),
+    #f4f7fd;
   color: var(--ink);
   font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -43,8 +46,8 @@ html, body {
 }
 
 button, input, textarea, select { font-family: inherit; color: inherit; }
-button { border: none; background: none; cursor: pointer; transition: transform 0.14s cubic-bezier(0.22,1,0.36,1), background 0.16s ease, box-shadow 0.16s ease; }
-button:active { transform: scale(0.96); }
+button { border: none; background: none; cursor: pointer; transition: transform 0.16s cubic-bezier(0.22,1.3,0.36,1), background 0.16s ease, box-shadow 0.16s ease; }
+button:active { transform: scale(0.95); }
 h1, h2, h3, p { margin: 0; }
 
 .wrap {
@@ -60,10 +63,11 @@ h1, h2, h3, p { margin: 0; }
   font-family: "Barlow Condensed", "Pretendard", sans-serif;
   font-size: 29px; font-weight: 800; letter-spacing: 0.05em; color: var(--ink); line-height: 1;
 }
-.sub { font-size: 13px; color: var(--ink-3); margin-top: 3px; font-weight: 500; }
+.sub { font-size: 13px; color: var(--ink-3); margin-top: 3px; font-weight: 600; }
 .pill {
-  padding: 5px 11px; border-radius: 999px; background: #ffffff;
-  border: 1px solid #e5e7eb; font-size: 12.5px; font-weight: 700; color: #374151; white-space: nowrap;
+  padding: 6px 13px; border-radius: 999px; background: #ffffff;
+  border: 1.5px solid #dbe7ff; font-size: 12.5px; font-weight: 800; color: var(--blue);
+  white-space: nowrap; box-shadow: 0 3px 10px rgba(37,99,235,0.08);
 }
 .bgm-btn {
   display: inline-flex; align-items: center; gap: 6px;
@@ -98,80 +102,84 @@ h1, h2, h3, p { margin: 0; }
 /* 7-day stamp bar */
 .stamp-card {
   display: flex; flex-direction: column; align-items: stretch; gap: 10px;
-  padding: 13px 15px; background: var(--surface); border: 1px solid var(--line);
-  border-radius: 18px; margin-bottom: 13px; box-shadow: var(--shadow);
+  padding: 14px 16px; background: var(--surface); border: 1.5px solid #e4ecfb;
+  border-radius: 22px; margin-bottom: 13px; box-shadow: var(--shadow);
   overflow: hidden;
 }
 .stamp-dots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; width: 100%; min-width: 0; }
 .s-dot {
-  width: 100%; max-width: 36px; aspect-ratio: 1 / 1; margin: 0 auto;
-  border-radius: 50%; background: var(--soft);
-  color: var(--ink-3); display: grid; place-items: center; font-size: 11px; font-weight: 800;
+  width: 100%; max-width: 38px; aspect-ratio: 1 / 1; margin: 0 auto;
+  border-radius: 50%; background: var(--soft); border: 1.5px dashed #d6e2fa;
+  color: var(--ink-3); display: grid; place-items: center; font-size: 11.5px; font-weight: 800;
 }
 .s-dot.done {
-  background: var(--blue); color: #fff;
-  box-shadow: 0 3px 8px rgba(29, 99, 255, 0.24);
+  background: linear-gradient(135deg, #3b82f6, #2563eb); border: none; color: #fff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
 }
 
 /* Segmented */
 .tabs-2 {
   display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
-  background: rgba(15, 23, 42, 0.055); padding: 4px; border-radius: 16px; margin-bottom: 14px;
+  background: rgba(37, 99, 235, 0.065); padding: 5px; border-radius: 18px; margin-bottom: 14px;
 }
 .tab-b {
-  min-height: 44px; border-radius: 12px; font-size: 14.5px; font-weight: 700; color: var(--ink-2);
+  min-height: 44px; border-radius: 14px; font-size: 14.5px; font-weight: 700; color: var(--ink-2);
 }
 .tab-b.on {
-  background: var(--surface); color: var(--ink);
-  box-shadow: 0 3px 10px rgba(15,23,42,0.09), 0 1px 2px rgba(15,23,42,0.04);
+  background: var(--surface); color: var(--blue);
+  box-shadow: 0 4px 12px rgba(37,99,235,0.10);
 }
 
-/* Mission Card — plain, quiet, scannable */
+/* Mission Card — cozy, soft, scannable */
 .hero-card {
   background: #ffffff;
   color: var(--ink);
-  border: 1px solid #e6e8ec;
-  border-radius: 18px;
-  padding: 20px;
+  border: 1.5px solid #e4ecfb;
+  border-radius: 24px;
+  padding: 22px;
+  box-shadow: var(--shadow);
 }
 .hero-card .m-top {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
 }
 .hero-card .m-meta-txt {
-  font-size: 12.5px; font-weight: 600; color: #6b7280;
+  font-size: 12.5px; font-weight: 700; color: #64748b;
+  background: #f1f5ff; padding: 5px 10px; border-radius: 999px;
 }
 .hero-card .m-tok-txt {
-  font-size: 12.5px; font-weight: 700; color: #1d63ff; white-space: nowrap;
+  font-size: 12.5px; font-weight: 800; color: #2563eb; white-space: nowrap;
+  background: #e9f1ff; padding: 5px 10px; border-radius: 999px;
 }
 .hero-card .m-title {
-  color: #111827; font-size: 21px; font-weight: 700;
-  line-height: 1.38; letter-spacing: -0.02em; margin-top: 10px;
+  color: #172033; font-size: 21px; font-weight: 800;
+  line-height: 1.38; letter-spacing: -0.02em; margin-top: 12px;
 }
 .hero-card .m-desc {
-  color: #6b7280; font-size: 14px; line-height: 1.5; margin-top: 6px;
+  color: #5c6a82; font-size: 14px; line-height: 1.55; margin-top: 6px;
 }
 .hero-card .m-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  margin-top: 16px; padding-top: 14px;
-  border-top: 1px solid #f0f1f4;
+  margin-top: 16px; padding: 11px 13px; border-radius: 16px;
+  background: #f5f8ff; border: 1px solid #e6eefc;
 }
 .hero-card .m-bar-left {
   display: flex; align-items: center; gap: 6px; min-width: 0;
-  font-size: 13px; font-weight: 600; color: #4b5563;
+  font-size: 13px; font-weight: 700; color: #3b4b68;
 }
 .hero-card .m-bar-sub {
-  font-size: 12.5px; color: #9ca3af; font-weight: 500;
+  font-size: 12px; color: #8c98b0; font-weight: 600;
 }
 .hero-card .m-bar button {
-  padding: 6px 12px; border-radius: 8px;
-  background: #f3f4f6; color: #111827;
-  font-size: 12.5px; font-weight: 600; white-space: nowrap;
+  padding: 6px 13px; border-radius: 999px;
+  background: #ffffff; color: #2563eb; border: 1px solid #d7e4fd;
+  font-size: 12.5px; font-weight: 800; white-space: nowrap;
 }
 .hero-card .btn-main {
-  background: #111827; color: #ffffff; box-shadow: none;
+  background: linear-gradient(135deg, #3b82f6, #2563eb); color: #ffffff;
+  box-shadow: 0 6px 16px rgba(37,99,235,0.22);
 }
 .hero-card .btn-soft {
-  background: #f3f4f6; color: #374151; border: none;
+  background: #eef3fc; color: #3b4b68; border: none;
 }
 .hero-card .label { color: #374151; }
 .hero-card .textarea {
@@ -212,10 +220,13 @@ h1, h2, h3, p { margin: 0; }
 /* Buttons */
 .btn {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 100%; min-height: 50px; padding: 0 18px; border-radius: 16px;
-  font-size: 15.5px; font-weight: 700; text-decoration: none;
+  width: 100%; min-height: 50px; padding: 0 18px; border-radius: 18px;
+  font-size: 15.5px; font-weight: 800; text-decoration: none;
 }
-.btn-main { background: #111827; color: #fff; box-shadow: none; }
+.btn-main {
+  background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.22);
+}
 .btn-soft { background: var(--soft); color: var(--ink); }
 .btn-pink { background: var(--pink-soft); color: var(--pink); }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -638,9 +649,24 @@ h1, h2, h3, p { margin: 0; }
 
 <div class="wrap">
   <header class="top" id="appHeader">
-    <div>
-      <div class="title" style="font-size:24px;letter-spacing:0.03em;">OFFDAY</div>
-      <div class="sub hidden" id="subText"></div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <svg width="32" height="32" viewBox="0 0 88 88" fill="none" aria-hidden="true">
+        <rect x="4" y="4" width="80" height="80" rx="24" fill="url(#hdrCompGrad)"/>
+        <circle cx="44" cy="44" r="24" stroke="rgba(255,255,255,0.9)" stroke-width="3"/>
+        <polygon points="44,23 51,44 44,41 37,44" fill="#fff"/>
+        <polygon points="44,65 51,44 44,47 37,44" fill="rgba(255,255,255,0.48)"/>
+        <circle cx="44" cy="44" r="2.8" fill="#fff"/>
+        <defs>
+          <linearGradient id="hdrCompGrad" x1="8" y1="6" x2="80" y2="82" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#60a5fa"/>
+            <stop offset="1" stop-color="#2563eb"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <div>
+        <div class="title" style="font-size:23px;letter-spacing:0.04em;">OFFDAY</div>
+        <div class="sub hidden" id="subText"></div>
+      </div>
     </div>
     <div class="pill hidden" id="streakPill">0일</div>
   </header>
