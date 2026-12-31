@@ -1068,12 +1068,7 @@ h1, h2, h3, p { margin: 0; }
     { id: "b_share",   name: "공유",      tier: "easy",   desc: "피드 공유 3회",       shape: "heart" },
     { id: "b_cheer",   name: "응원",      tier: "easy",   desc: "공감·댓글 10회",      shape: "spark" },
     { id: "b_variety", name: "다양함",    tier: "normal", desc: "5개 분야 완료",       shape: "compass" },
-    /* 5 SECRET BADGES */
-    { id: "s_lucky",   name: "행운",      tier: "legend", desc: "행운 뽑기 3회 완료",  shape: "clover", secret: true },
-    { id: "s_night",   name: "밤",        tier: "legend", desc: "21시 이후 3회 완료",  shape: "moon",   secret: true },
-    { id: "s_morning", name: "아침",      tier: "hard",   desc: "09시 이전 3회 완료",  shape: "sun",    secret: true },
-    { id: "s_note",    name: "메모",      tier: "normal", desc: "소감 50자 이상 3회",  shape: "book",   secret: true },
-    { id: "s_streak7", name: "일주일",    tier: "legend", desc: "7일 연속 완료",       shape: "gem",    secret: true },
+
     /* 10 NEW BADGES: Easy starters & Hard milestones */
     { id: "b_streak3", name: "3일 연속",  tier: "easy",   desc: "3일 연속 완료",       shape: "flame" },
     { id: "b_two_cat", name: "첫 탐험",   tier: "easy",   desc: "2개 분야 완료",       shape: "compass" },
@@ -1086,7 +1081,18 @@ h1, h2, h3, p { margin: 0; }
     { id: "b_all_cat", name: "올라운더",  tier: "legend", desc: "모든 8개 분야 완료",  shape: "compass" },
     { id: "b_perf10",  name: "장인",      tier: "hard",   desc: "95점 이상 10회 달성", shape: "bolt" },
     { id: "b_stamp7",  name: "도장 완주", tier: "normal", desc: "7일 도장 1판 완주",   shape: "clover" },
-    { id: "b_stamp21", name: "도장 3판",  tier: "legend", desc: "7일 도장 3판 완주",   shape: "crown" }
+    { id: "b_stamp21", name: "도장 3판",  tier: "legend", desc: "7일 도장 3판 완주",   shape: "crown" },
+    /* 10 SECRET BADGES (Always at the bottom) */
+    { id: "s_lucky",   name: "행운",        tier: "legend", desc: "행운 뽑기 3회 완료",   shape: "clover", secret: true },
+    { id: "s_night",   name: "밤",          tier: "legend", desc: "21시 이후 3회 완료",   shape: "moon",   secret: true },
+    { id: "s_morning", name: "아침",        tier: "hard",   desc: "09시 이전 3회 완료",   shape: "sun",    secret: true },
+    { id: "s_note",    name: "메모",        tier: "normal", desc: "소감 50자 이상 3회",   shape: "book",   secret: true },
+    { id: "s_streak7", name: "일주일",      tier: "legend", desc: "7일 연속 완료",        shape: "gem",    secret: true },
+    { id: "s_rare1",   name: "희귀 사냥꾼", tier: "legend", desc: "10% 희귀 도전 1회",    shape: "star",   secret: true },
+    { id: "s_perfect", name: "만점자",      tier: "legend", desc: "AI 점수 100점 1회",    shape: "crown",  secret: true },
+    { id: "s_weekend", name: "주말러",      tier: "normal", desc: "주말에 미션 3회 완료", shape: "sun",    secret: true },
+    { id: "s_triple",  name: "하루 3관왕",  tier: "hard",   desc: "하루에 미션 3개 완료", shape: "flame",  secret: true },
+    { id: "s_custom3", name: "연금술사",    tier: "legend", desc: "특별 뱃지 3개 제작",   shape: "gem",    secret: true }
   ];
 
   const LEVELS = [
@@ -2315,6 +2321,13 @@ h1, h2, h3, p { margin: 0; }
     if (cnt(x => Number(x.score) >= 95) >= 10) add("b_perf10");
     if (st.streak >= 7) add("b_stamp7");
     if (st.streak >= 21) add("b_stamp21");
+    if (cnt(x => x.source === "rare") >= 1) add("s_rare1");
+    if (cnt(x => Number(x.score) >= 100) >= 1) add("s_perfect");
+    if (cnt(x => { const d = new Date(x.date); return !isNaN(d) && (d.getDay() === 0 || d.getDay() === 6); }) >= 3) add("s_weekend");
+    const _byDay = {};
+    list.forEach(x => { if (x.date) _byDay[x.date] = (_byDay[x.date] || 0) + 1; });
+    if (Object.values(_byDay).some(v => v >= 3)) add("s_triple");
+    if ((st.customBadges || []).length >= 3) add("s_custom3");
 
     st.badges = Array.from(s);
     wj(K.badges, st.badges);
@@ -4167,7 +4180,12 @@ h1, h2, h3, p { margin: 0; }
       b_all_cat: ["All-Round", "All 8 categories"],
       b_perf10:  ["Master", "10 scores 95+"],
       b_stamp7:  ["7-Stamp", "1 full 7-day card"],
-      b_stamp21: ["3 Cards", "3 full 7-day cards"]
+      b_stamp21: ["3 Cards", "3 full 7-day cards"],
+      s_rare1:   ["Rare Hunter", "1 rare 10% mission"],
+      s_perfect: ["Perfect 100", "Score 100 on AI"],
+      s_weekend: ["Weekender", "3 weekend missions"],
+      s_triple:  ["Triple Day", "3 missions in 1 day"],
+      s_custom3: ["Alchemist", "Craft 3 custom badges"]
     },
     ja: {
       b_first:   ["スタート", "初クリア (1回)"],
@@ -4199,7 +4217,12 @@ h1, h2, h3, p { margin: 0; }
       b_all_cat: ["オール", "全8分野達成"],
       b_perf10:  ["達人", "95点以上10回"],
       b_stamp7:  ["スタンプ完", "7日スタンプ1枚達成"],
-      b_stamp21: ["3枚達成", "7日スタンプ3枚達成"]
+      b_stamp21: ["3枚達成", "7日スタンプ3枚達成"],
+      s_rare1:   ["レアハンター", "10%レア挑戦1回"],
+      s_perfect: ["満点", "AIスコア100点1回"],
+      s_weekend: ["週末派", "週末に3回達成"],
+      s_triple:  ["1日3冠", "1日に3回達成"],
+      s_custom3: ["錬金術師", "特別バッジ3個制作"]
     },
     zh: {
       b_first:   ["启程", "首次完成 (1次)"],
@@ -4231,7 +4254,12 @@ h1, h2, h3, p { margin: 0; }
       b_all_cat: ["全能", "完成全部8分类"],
       b_perf10:  ["匠人", "95分以上10次"],
       b_stamp7:  ["集章完成", "集满1张7天印章"],
-      b_stamp21: ["集章3张", "集满3张7天印章"]
+      b_stamp21: ["集章3张", "集满3张7天印章"],
+      s_rare1:   ["稀有猎人", "完成1次10%稀有任务"],
+      s_perfect: ["满分", "AI评分100分1次"],
+      s_weekend: ["周末玩家", "周末完成3次"],
+      s_triple:  ["单日三冠", "一天完成3个任务"],
+      s_custom3: ["炼金师", "制作3枚特别徽章"]
     }
   };
   function locBadge(b) {
@@ -5374,7 +5402,7 @@ h1, h2, h3, p { margin: 0; }
             badgeObjs.length
               ? (() => {
                   const ez = badgeObjs.filter(b => b.tier === "easy" && !b.secret);
-                  const hd = badgeObjs.filter(b => b.tier !== "easy" || b.secret);
+                  const hd = badgeObjs.filter(b => b.tier !== "easy" || b.secret).sort((a, b) => (a.secret?1:0) - (b.secret?1:0));
                   const cell = (b) => `<div style="text-align:center;padding:10px 6px;border-radius:13px;background:#f8fafc;border:1px solid #e2e8f0;"><div style="font-size:11px;font-weight:800;color:${b.tier==="easy"?"#0d9488":b.secret?"#7c3aed":"#d97706"};margin-bottom:3px;">${b.secret?"시크릿":b.tier==="easy"?"쉬움":"어려움"}</div><div style="font-size:12px;font-weight:800;color:#0f172a;">${esc(b.name)}</div></div>`;
                   return `${ez.length ? `<div style="font-size:11.5px;font-weight:800;color:#0d9488;margin:2px 0 6px;">쉬운 뱃지 (${ez.length})</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;">${ez.map(cell).join("")}</div>` : ""}${hd.length ? `<div style="font-size:11.5px;font-weight:800;color:#d97706;margin:2px 0 6px;">어려운 · 시크릿 뱃지 (${hd.length})</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">${hd.map(cell).join("")}</div>` : ""}`;
                 })()
