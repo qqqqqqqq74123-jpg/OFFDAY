@@ -6361,7 +6361,7 @@ h1, h2, h3, p { margin: 0; }
       <p style="font-size:12.5px;color:var(--blue);font-weight:700;text-align:center;margin-bottom:4px;">${isOtherOnly ? "내가 고르지 않은 새로운 분야 미션만 모았어요" : "모든 분야를 선택해서 전체 미션에서 뽑아요"}</p>
       <div style="position:relative;width:260px;height:260px;margin:10px auto;">
         <div style="position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-top:18px solid #111827;z-index:2;"></div>
-        <canvas id="rlCanvas" width="260" height="260" style="width:260px;height:260px;display:block;border-radius:50%;"></canvas>
+        <canvas id="rlCanvas" width="260" height="260" style="width:260px;height:260px;display:block;border-radius:50%;will-change:transform;transform:translateZ(0);backface-visibility:hidden;"></canvas>
       </div>
       <p id="rlResult" style="text-align:center;font-size:14.5px;font-weight:700;color:var(--ink-2);min-height:22px;margin:6px 0 12px;">버튼을 눌러 오늘의 미션을 뽑아 보세요!</p>
       <div style="display:grid;gap:8px;">
@@ -6371,7 +6371,7 @@ h1, h2, h3, p { margin: 0; }
     `);
     const c = document.getElementById("rlCanvas");
     const size = 260;
-    const dpr = Math.max(2, Math.min(3, window.devicePixelRatio || 2));
+    const dpr = 3;
     c.width = size * dpr;
     c.height = size * dpr;
     c.style.width = size + "px";
@@ -6430,22 +6430,19 @@ h1, h2, h3, p { margin: 0; }
       const spinBtn = document.getElementById("rlSpin");
       const startBtn = document.getElementById("rlStart");
       spinBtn.disabled = true; startBtn.style.display = "none";
-      const total = Math.PI * 2 * (5 + Math.random() * 2);
-      const start = curAngle, t0 = performance.now(), dur = 2600;
-      const step = (now) => {
-        const p = Math.min(1, (now - t0) / dur);
-        const ease = 1 - Math.pow(1 - p, 3);
-        curAngle = start + total * ease;
-        drawWheel(curAngle);
-        if (p < 1) { requestAnimationFrame(step); return; }
-        spinning = false; spinBtn.disabled = false;
+      const total = Math.PI * 2 * (6 + Math.random() * 2.5);
+      curAngle += total;
+      const deg = (curAngle * 180) / Math.PI;
+      c.style.transition = "transform 3.4s cubic-bezier(0.12, 0.88, 0.14, 1)";
+      c.style.transform = `translateZ(0) rotate(${deg}deg)`;
+      setTimeout(() => {
+        spinning = false; spinBtn.disabled = leftNow <= 0;
         const norm = (Math.PI * 1.5 - curAngle % (Math.PI * 2) + Math.PI * 4) % (Math.PI * 2);
         const idx = Math.floor(norm / ((Math.PI * 2) / shuffled.length)) % shuffled.length;
         chosen = shuffled[idx];
         document.getElementById("rlResult").textContent = translateStr(`당첨: ${locMission(chosen).title}`);
         startBtn.style.display = "flex";
-      };
-      requestAnimationFrame(step);
+      }, 3450);
     });
     document.getElementById("rlStart").addEventListener("click", () => {
       if (!chosen) return;
