@@ -1143,13 +1143,13 @@ h1, h2, h3, p { margin: 0; }
   ];
 
   const LEVELS = [
-    { name: "스파크",   en: "Spark",   min: 0,    color: "#64748b", bg: "#f1f5f9", desc: "첫 하루를 켜는 시작" },
-    { name: "드리프트", en: "Drift",   min: 200,  color: "#0ea5e9", bg: "#e0f2fe", desc: "가볍게 흐름을 타는 단계" },
-    { name: "플로우",   en: "Flow",    min: 600,  color: "#1d63ff", bg: "#eef4ff", desc: "하루 루틴이 자연스러운 때" },
-    { name: "프리즘",   en: "Prism",   min: 1300, color: "#6366f1", bg: "#eef2ff", desc: "나만의 결이 쌓이는 단계" },
-    { name: "노바",     en: "Nova",    min: 2400, color: "#8b5cf6", bg: "#f5f3ff", desc: "빛나게 눈에 띄는 단계" },
-    { name: "오르빗",   en: "Orbit",   min: 4000, color: "#ec4899", bg: "#fdf2f8", desc: "꾸준함이 궤도에 오른 때" },
-    { name: "이클립스", en: "Eclipse", min: 6500, color: "#0f172a", bg: "#e2e8f0", desc: "OFFDAY 최상위 등급" }
+    { name: "스파크",   en: "Spark",   min: 0,    color: "#94a3b8", bg: "#f1f5f9", desc: "첫 하루를 켜는 시작" },
+    { name: "드리프트", en: "Drift",   min: 200,  color: "#5fa8d3", bg: "#e6f4fb", desc: "가볍게 흐름을 타는 단계" },
+    { name: "플로우",   en: "Flow",    min: 600,  color: "#6b93f8", bg: "#edf2ff", desc: "하루 루틴이 자연스러운 때" },
+    { name: "프리즘",   en: "Prism",   min: 1300, color: "#8f8ce6", bg: "#f0efff", desc: "나만의 결이 쌓이는 단계" },
+    { name: "노바",     en: "Nova",    min: 2400, color: "#b084e8", bg: "#f6efff", desc: "빛나게 눈에 띄는 단계" },
+    { name: "오르빗",   en: "Orbit",   min: 4000, color: "#e588b5", bg: "#fef0f6", desc: "꾸준함이 궤도에 오른 때" },
+    { name: "이클립스", en: "Eclipse", min: 6500, color: "#9b8af0", bg: "#f3efff", desc: "OFFDAY 최상위 등급" }
   ];
 
   const K = {
@@ -6187,13 +6187,18 @@ h1, h2, h3, p { margin: 0; }
           `;
         })() : ""}
         <div class="card">
-          ${st.rankTab === "people" ? (leaders.length ? leaders.map((l, i) => `
+          ${st.rankTab === "people" ? (leaders.length ? leaders.map((l, i) => {
+            const lv = getLevel(l.xp || 0).cur;
+            return `
             <div class="rk-row" data-prof="${esc(l.name)}" style="cursor:pointer;">
               <div class="rk-no ${i<3?"top":""}">${i+1}</div>
-              <div style="flex:1;min-width:0;"><b style="font-size:15px;text-decoration:underline;text-decoration-color:rgba(37,99,235,0.22);text-underline-offset:3px;">${esc(l.name)}</b></div>
-              <span style="font-size:13.5px;font-weight:700;color:var(--blue);">${l.xp} pt</span>
-            </div>
-          `).join("") : `<div class="empty-comm"><strong>아직 랭킹 기록이 없어요</strong><p>미션을 완료하면 자동으로 올라가요.</p></div>`)
+              <div style="flex:1;min-width:0;display:flex;align-items:center;gap:6px;">
+                <b data-no-i18n="1" style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${nickStyle(lv)}">${esc(l.name)}</b>
+                <span style="font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:${lv.bg};color:${lv.color};flex-shrink:0;white-space:nowrap;">${esc(lv.name)}</span>
+              </div>
+              <span style="font-size:13.5px;font-weight:700;color:var(--blue);flex-shrink:0;">${l.xp} pt</span>
+            </div>`;
+          }).join("") : `<div class="empty-comm"><strong>아직 랭킹 기록이 없어요</strong><p>미션을 완료하면 자동으로 올라가요.</p></div>`)
           : (groups.length ? groups.map((g, i) => `
             <div class="rk-row">
               <div class="rk-no ${i<3?"top":""}">${i+1}</div>
@@ -7664,7 +7669,7 @@ h1, h2, h3, p { margin: 0; }
   function nickStyle(lvCur) {
     if (!lvCur) return "color:var(--ink);";
     if ((lvCur.min || 0) >= 6500) {
-      return "background:linear-gradient(90deg,#1d4ed8,#7c3aed,#db2777);-webkit-background-clip:text;background-clip:text;color:transparent;";
+      return "background:linear-gradient(90deg,#7ca7f9,#b594f2,#f29ec4);-webkit-background-clip:text;background-clip:text;color:transparent;";
     }
     return `color:${lvCur.color || "var(--ink)"};`;
   }
