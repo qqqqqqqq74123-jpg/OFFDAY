@@ -3176,47 +3176,218 @@ h1, h2, h3, p { margin: 0; }
     });
   }
 
-  function makeMonthlyReportUrl() {
+  const REPORT_THEMES = [
+    { id: "paper",   name: "매거진" },
+    { id: "receipt", name: "영수증" },
+    { id: "mono",    name: "블랙" },
+    { id: "sky",     name: "하늘" },
+    { id: "sunset",  name: "노을" },
+    { id: "sage",    name: "세이지" }
+  ];
+
+  function makeMonthlyReportUrl(themeId) {
+    const tid = themeId || "paper";
     const now = new Date();
     const yr = now.getFullYear(), mo = now.getMonth() + 1;
+    const moShort = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][mo - 1] || "LOG";
     const list = st.completions || [];
     const total = list.length;
     const catCount = {};
     list.forEach(r => { catCount[r.cat] = (catCount[r.cat] || 0) + 1; });
     const topCatId = Object.keys(catCount).sort((a, b) => catCount[b] - catCount[a])[0];
-    const topCat = topCatId ? catName(topCatId) : "아직 없음";
+    const topCat = topCatId ? catName(topCatId) : "-";
+    const owner = (st.profile && st.profile.name) || "참여자";
+    const lvName = getLevel(st.xp).cur.name;
+    const issueNo = `${yr}.${String(mo).padStart(2, "0")}`;
+
+    const W = 900, H = 1125;
     const c = document.createElement("canvas");
-    c.width = 720; c.height = 900;
+    c.width = W; c.height = H;
     const x = c.getContext("2d");
-    const g = x.createLinearGradient(0, 0, 720, 900);
-    g.addColorStop(0, "#0f172a"); g.addColorStop(1, "#1d63ff");
-    x.fillStyle = g; x.fillRect(0, 0, 720, 900);
-    x.fillStyle = "rgba(255,255,255,0.12)";
-    x.beginPath(); x.roundRect(56, 76, 608, 748, 36); x.fill();
-    x.fillStyle = "rgba(255,255,255,0.75)"; x.font = "700 22px Barlow Condensed, Pretendard, sans-serif";
-    x.textAlign = "center"; x.fillText(`OFFDAY · ${yr}년 ${mo}월 리포트`, 360, 152);
-    x.fillStyle = "#fff"; x.font = "800 46px Pretendard, sans-serif";
-    x.fillText(`${(st.profile && st.profile.name) || "참여자"}님의 한 달`, 360, 224);
-    const boxes = [
-      ["총 완료", `${total}회`],
-      ["누적 포인트", `${st.xp} pt`],
-      ["최장 연속", `${st.streak}일`],
+
+    if (tid === "receipt") {
+      // Thermal cafe receipt style
+      x.fillStyle = "#eceae4"; x.fillRect(0, 0, W, H);
+      const rx = 128, rw = W - 256, ry = 70, rh = H - 140;
+      x.save();
+      x.shadowColor = "rgba(0,0,0,0.1)"; x.shadowBlur = 32; x.shadowOffsetY = 14;
+      x.fillStyle = "#fcfbf7";
+      x.beginPath();
+      x.moveTo(rx, ry + 16);
+      for (let i = 0; i < rw; i += 22) {
+        x.lineTo(rx + i + 11, ry);
+        x.lineTo(rx + Math.min(rw, i + 22), ry + 16);
+      }
+      x.lineTo(rx + rw, ry + rh - 16);
+      for (let i = rw; i > 0; i -= 22) {
+        x.lineTo(rx + i - 11, ry + rh);
+        x.lineTo(rx + Math.max(0, i - 22), ry + rh - 16);
+      }
+      x.closePath(); x.fill();
+      x.restore();
+
+      const mono = "'JetBrains Mono', ui-monospace, Menlo, monospace";
+      const sans = "'Pretendard', sans-serif";
+      x.textAlign = "center";
+      x.fillStyle = "#111111";
+      x.font = `900 44px ${sans}`; x.fillText("OFFDAY", W / 2, 168);
+      x.fillStyle = "#52525b";
+      x.font = `600 18px ${mono}`; x.fillText(`MONTHLY RECORD  ·  ${issueNo}`, W / 2, 206);
+      x.fillText("------------------------------------", W / 2, 248);
+
+      const rows = [
+        ["MEMBER", owner],
+        ["TIER", lvName],
+        ["MISSIONS", `${total}`],
+        ["POINTS", `${st.xp} pt`],
+        ["STREAK", `${st.streak} days`],
+        ["TOP FOCUS", topCat]
+      ];
+      let py = 318;
+      rows.forEach(([k, v]) => {
+        x.textAlign = "left"; x.fillStyle = "#71717a"; x.font = `600 20px ${mono}`;
+        x.fillText(k, rx + 54, py);
+        x.textAlign = "right"; x.fillStyle = "#111111"; x.font = `700 24px ${sans}`;
+        x.fillText(v, rx + rw - 54, py);
+        py += 64;
+      });
+      x.textAlign = "center"; x.fillStyle = "#52525b"; x.font = `600 18px ${mono}`;
+      x.fillText("------------------------------------", W / 2, py + 12);
+      x.textAlign = "left"; x.fillStyle = "#111111"; x.font = `800 28px ${mono}`;
+      x.fillText("TOTAL DONE", rx + 54, py + 76);
+      x.textAlign = "right"; x.font = `900 46px ${sans}`;
+      x.fillText(`${total}회`, rx + rw - 54, py + 82);
+      x.textAlign = "center"; x.fillStyle = "#52525b"; x.font = `600 18px ${mono}`;
+      x.fillText("------------------------------------", W / 2, py + 126);
+
+      // Crisp barcode
+      const bx0 = rx + 110, bw = rw - 220, by0 = py + 158;
+      let seed = 17 + total * 13 + mo * 7;
+      for (let bx = 0; bx < bw; ) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const w = 2 + (seed % 5);
+        const gap = 2 + ((seed >> 4) % 4);
+        if (bx + w <= bw) { x.fillStyle = "#18181b"; x.fillRect(bx0 + bx, by0, w, 72); }
+        bx += w + gap;
+      }
+      x.fillStyle = "#71717a"; x.font = `600 15px ${mono}`;
+      x.fillText(`OD-${yr}${String(mo).padStart(2, "0")}-${String(total).padStart(4, "0")}`, W / 2, by0 + 104);
+      x.fillStyle = "#18181b"; x.font = `700 19px ${sans}`;
+      x.fillText("오늘도 충분히 잘했어요.", W / 2, by0 + 154);
+      return c.toDataURL("image/png");
+    }
+
+    // Editorial / Magazine / Minimal palettes
+    const pal = {
+      paper:  { bg1: "#faf8f3", bg2: "#f3eee3", ink: "#171717", sub: "#6b655a", line: "rgba(23,23,23,0.16)", accent: "#171717", card: "#ffffff" },
+      mono:   { bg1: "#0c0e13", bg2: "#161a24", ink: "#f8fafc", sub: "#94a3b8", line: "rgba(255,255,255,0.14)", accent: "#60a5fa", card: "rgba(255,255,255,0.06)" },
+      sky:    { bg1: "#e0f2fe", bg2: "#faf6ee", ink: "#0f2942", sub: "#4f6b85", line: "rgba(15,41,66,0.13)", accent: "#1d63ff", card: "rgba(255,255,255,0.68)" },
+      sunset: { bg1: "#ffe4e6", bg2: "#fef3c7", ink: "#3b1d1e", sub: "#7c514c", line: "rgba(59,29,30,0.13)", accent: "#e11d48", card: "rgba(255,255,255,0.62)" },
+      sage:   { bg1: "#eef3ec", bg2: "#e1eadc", ink: "#1d3024", sub: "#53695b", line: "rgba(29,48,36,0.14)", accent: "#2f6b47", card: "rgba(255,255,255,0.64)" }
+    }[tid] || { bg1: "#faf8f3", bg2: "#f3eee3", ink: "#171717", sub: "#6b655a", line: "rgba(23,23,23,0.16)", accent: "#171717", card: "#ffffff" };
+
+    const g = x.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, pal.bg1); g.addColorStop(1, pal.bg2);
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+
+    // Subtle soft accent circle on sky/sunset/sage
+    if (tid === "sky" || tid === "sunset" || tid === "sage") {
+      const orb = x.createRadialGradient(730, 210, 10, 730, 210, 260);
+      orb.addColorStop(0, tid === "sunset" ? "rgba(251,146,60,0.28)" : tid === "sky" ? "rgba(56,189,248,0.25)" : "rgba(74,222,128,0.18)");
+      orb.addColorStop(1, "rgba(255,255,255,0)");
+      x.fillStyle = orb; x.fillRect(0, 0, W, H);
+    }
+
+    const M = 76;
+    // Top editorial masthead
+    x.textAlign = "left";
+    x.fillStyle = pal.sub;
+    x.font = "800 18px 'Pretendard', sans-serif";
+    x.fillText(`OFFDAY  ·  ISSUE ${issueNo}`, M, 104);
+    x.textAlign = "right";
+    x.fillText(moShort, W - M, 104);
+
+    x.strokeStyle = pal.line; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(M, 130); x.lineTo(W - M, 130); x.stroke();
+
+    // Name & Tier title
+    x.textAlign = "left";
+    x.fillStyle = pal.ink;
+    x.font = "900 58px 'Pretendard', sans-serif";
+    x.fillText(`${owner}의 ${mo}월`, M, 224);
+    x.fillStyle = pal.sub;
+    x.font = "600 22px 'Pretendard', sans-serif";
+    x.fillText(`${lvName} 등급  ·  작은 기록의 아카이브`, M, 268);
+
+    // Hero giant number block
+    x.fillStyle = pal.card;
+    x.beginPath(); x.roundRect(M, 326, W - M * 2, 270, 32); x.fill();
+    x.strokeStyle = pal.line; x.lineWidth = 1.5;
+    x.beginPath(); x.roundRect(M, 326, W - M * 2, 270, 32); x.stroke();
+
+    x.fillStyle = pal.sub;
+    x.font = "700 20px 'Pretendard', sans-serif";
+    x.fillText("COMPLETED MISSIONS", M + 48, 392);
+    x.fillStyle = pal.accent;
+    x.font = "900 140px 'Pretendard', sans-serif";
+    x.fillText(String(total), M + 44, 540);
+    x.fillStyle = pal.sub;
+    x.font = "700 28px 'Pretendard', sans-serif";
+    x.fillText("회 완료", M + 48 + Math.max(92, String(total).length * 88), 532);
+
+    // Clean editorial 3-column stat strip
+    const stats = [
+      ["포인트", `${st.xp} pt`],
+      ["연속", `${st.streak}일`],
       ["대표 분야", topCat]
     ];
-    boxes.forEach((b, i) => {
-      const col = i % 2, row = Math.floor(i / 2);
-      const bx = 104 + col * 268, by = 304 + row * 176;
-      x.fillStyle = "rgba(255,255,255,0.16)";
-      x.beginPath(); x.roundRect(bx, by, 244, 150, 24); x.fill();
-      x.fillStyle = "rgba(255,255,255,0.72)"; x.font = "600 20px Pretendard, sans-serif";
-      x.fillText(b[0], bx + 122, by + 56);
-      x.fillStyle = "#fff"; x.font = "800 34px Pretendard, sans-serif";
-      x.fillText(b[1], bx + 122, by + 108);
+    const sy = 648;
+    x.strokeStyle = pal.line; x.lineWidth = 1.5;
+    x.beginPath(); x.moveTo(M, sy); x.lineTo(W - M, sy); x.stroke();
+    const cw = (W - M * 2) / 3;
+    stats.forEach(([k, v], i) => {
+      const lx = M + i * cw;
+      if (i > 0) {
+        x.beginPath(); x.moveTo(lx, sy + 24); x.lineTo(lx, sy + 132); x.stroke();
+      }
+      x.textAlign = "left";
+      x.fillStyle = pal.sub; x.font = "600 19px 'Pretendard', sans-serif";
+      x.fillText(k, lx + (i === 0 ? 4 : 28), sy + 58);
+      x.fillStyle = pal.ink; x.font = "800 32px 'Pretendard', sans-serif";
+      x.fillText(v, lx + (i === 0 ? 4 : 28), sy + 112);
     });
-    x.fillStyle = "rgba(255,255,255,0.85)"; x.font = "600 21px Pretendard, sans-serif";
-    x.fillText("작은 미션이 모여 나만의 리듬이 됐어요", 360, 728);
-    x.fillStyle = "rgba(255,255,255,0.55)"; x.font = "600 17px Pretendard, sans-serif";
-    x.fillText("offday-0035.onrender.com", 360, 774);
+    x.beginPath(); x.moveTo(M, sy + 156); x.lineTo(W - M, sy + 156); x.stroke();
+
+    // Mini dot rhythm visual (1 row per week-like dots)
+    const dotY = 862;
+    for (let i = 0; i < 28; i++) {
+      const col = i % 14, row = Math.floor(i / 14);
+      const dx = M + 18 + col * 54, dy = dotY + row * 40;
+      const active = i < Math.min(28, total);
+      x.beginPath(); x.arc(dx, dy, active ? 9 : 6, 0, Math.PI * 2);
+      x.fillStyle = active ? pal.accent : pal.line;
+      x.fill();
+    }
+
+    // Bottom quiet signature
+    x.textAlign = "left";
+    x.fillStyle = pal.ink; x.font = "700 22px 'Pretendard', sans-serif";
+    x.fillText("꾸준함이 쌓여 하나의 기록이 됩니다.", M, 1004);
+    x.textAlign = "left";
+    x.fillStyle = pal.sub; x.font = "600 17px 'Pretendard', sans-serif";
+    x.fillText("offday-0035.onrender.com", M, 1044);
+
+    // Minimal circular stamp seal on bottom-right
+    x.save();
+    x.translate(W - M - 48, 1018);
+    x.rotate(-0.12);
+    x.strokeStyle = pal.accent; x.lineWidth = 2.5;
+    x.beginPath(); x.arc(0, 0, 44, 0, Math.PI * 2); x.stroke();
+    x.textAlign = "center"; x.fillStyle = pal.accent;
+    x.font = "800 13px 'Pretendard', sans-serif"; x.fillText(moShort, 0, -4);
+    x.font = "800 17px 'Pretendard', sans-serif"; x.fillText(String(yr), 0, 16);
+    x.restore();
+
     return c.toDataURL("image/png");
   }
 
@@ -3369,13 +3540,24 @@ h1, h2, h3, p { margin: 0; }
     `;
     const repBtn = document.getElementById("dlMonthlyReport");
     if (repBtn) repBtn.addEventListener("click", () => {
-      const url = makeMonthlyReportUrl();
-      openModal(`
-        <div class="modal-top"><strong style="font-size:18px;">이번 달 리포트 카드</strong><button class="x-btn" id="xm">×</button></div>
-        <img src="${url}" alt="월말 리포트" style="width:100%;border-radius:18px;margin-top:10px;display:block;" />
-        <a class="btn btn-main" style="margin-top:14px;" download="offday-monthly-report.png" href="${url}">이미지로 저장하기</a>
-      `);
-      document.getElementById("xm").addEventListener("click", closeModal);
+      let curTheme = "paper";
+      const showReportModal = () => {
+        const url = makeMonthlyReportUrl(curTheme);
+        openModal(`
+          <div class="modal-top"><strong style="font-size:18px;">이번 달 리포트 카드</strong><button class="x-btn" id="xm">×</button></div>
+          <div class="tpl-row" style="margin-top:8px;">
+            ${REPORT_THEMES.map(t => `<button type="button" class="tpl-b ${curTheme===t.id?"on":""}" data-rth="${t.id}">${t.name}</button>`).join("")}
+          </div>
+          <img src="${url}" alt="월말 리포트" style="width:100%;border-radius:16px;margin-top:8px;display:block;border:1px solid var(--line);" />
+          <a class="btn btn-main" style="margin-top:12px;" download="offday-report-${curTheme}.png" href="${url}">이미지로 저장하기</a>
+        `);
+        document.getElementById("xm").addEventListener("click", closeModal);
+        document.querySelectorAll("[data-rth]").forEach(b => b.addEventListener("click", () => {
+          curTheme = b.dataset.rth;
+          showReportModal();
+        }));
+      };
+      showReportModal();
     });
     const cbBtn = document.getElementById("craftBtn");
     if (cbBtn) cbBtn.addEventListener("click", () => openConfirmCraftModal(null));
