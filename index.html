@@ -258,7 +258,7 @@ h1, h2, h3, p { margin: 0; }
 
 /* Chips */
 .chip-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-.chip { padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.chip { padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; flex-shrink: 0; display: inline-flex; align-items: center; }
 .chip.easy { background: var(--mint-soft); color: var(--mint); }
 .chip.normal { background: var(--blue-soft); color: var(--blue); }
 .chip.hard { background: var(--amber-soft); color: var(--amber); }
@@ -449,7 +449,8 @@ h1, h2, h3, p { margin: 0; }
 }
 .post + .post { margin-top: 12px; }
 .post-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.who { display: flex; align-items: center; gap: 10px; }
+.who { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.who > div { min-width: 0; }
 .ava {
   width: 38px; height: 38px; border-radius: 50%; background: var(--blue-soft); color: var(--blue);
   display: grid; place-items: center; font-weight: 800; font-size: 15px;
@@ -6104,8 +6105,8 @@ h1, h2, h3, p { margin: 0; }
                   <div style="font-size:11.5px;color:var(--ink-3);">${esc(fmtPostTime(p))} · ${catName(p.cat)}</div>
                 </div>
               </div>
-              <div style="display:flex;align-items:center;gap:6px;">
-                <span class="chip ${p.tier}" style="font-size:11px;padding:3px 7px;">${t.name}</span>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap;">
+                <span class="chip ${p.tier}" style="font-size:11px;padding:3px 9px;white-space:nowrap;">${t.name}</span>
                 ${p.isMine ? `<button class="rep-btn" style="color:#dc2626;" data-delp="${esc(p.id)}">삭제</button>` : `<button class="rep-btn" data-rep="post|${esc(p.id)}">신고</button>`}
               </div>
             </div>
