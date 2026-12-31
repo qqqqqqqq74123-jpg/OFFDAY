@@ -4631,7 +4631,7 @@ h1, h2, h3, p { margin: 0; }
           <div class="tpl-row">
             ${tpls.map(tp => {
               const locked = !!tp.skinPack && !st.skinUnlocked;
-              return `<button class="tpl-b ${st.certTpl===tp.id?"on":""}" data-tp="${tp.id}" ${locked ? 'style="opacity:0.65;border-style:dashed;"' : ""}>${locked ? "🔒 " : ""}${tp.name}</button>`;
+              return `<button class="tpl-b ${st.certTpl===tp.id?"on":""}" data-tp="${tp.id}" ${locked ? 'style="opacity:0.62;border-style:dashed;letter-spacing:0.06em;"' : ""}>${locked ? "🔒 ???" : tp.name}</button>`;
             }).join("")}
           </div>
 
