@@ -4686,8 +4686,10 @@ h1, h2, h3, p { margin: 0; }
           return;
         }
         st.certTpl = b.dataset.tp;
+        root.querySelectorAll("[data-tp]").forEach(btn => btn.classList.toggle("on", btn.dataset.tp === st.certTpl));
         st.certUrl = await makeCertAsync(r, st.certTpl, st.certPhotoUrl || null);
-        render();
+        const pv = document.getElementById("certPreview");
+        if (pv) pv.src = st.certUrl;
       }));
       const cn = document.getElementById("craftNow");
       if (cn) cn.addEventListener("click", () => openConfirmCraftModal(st.certPhotoUrl || null));
