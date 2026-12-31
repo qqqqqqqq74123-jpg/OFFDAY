@@ -454,6 +454,12 @@ def init_db():
                 badges_json TEXT DEFAULT '[]',
                 updated_at INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS profile_likes (
+                liker_id TEXT NOT NULL,
+                target_name TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                PRIMARY KEY (liker_id, target_name)
+            );
             """
         )
         conn.execute("DELETE FROM posts WHERE id LIKE 'seed_%' OR user_id LIKE 'seed_%'")
@@ -1293,6 +1299,79 @@ def save_profile():
     })
 
 
+@app.get("/api/profile/liked")
+def get_liked_profiles():
+    init_db()
+    uid, err = require_member()
+    if err:
+        return err
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT target_name, created_at FROM profile_likes WHERE liker_id = ? ORDER BY created_at DESC LIMIT 100",
+            (uid,),
+        ).fetchall()
+        out = []
+        for r in rows:
+            tname = r["target_name"]
+            prof = conn.execute(
+                "SELECT bio, banner_color, avatar_url FROM user_profiles WHERE display_name = ? LIMIT 1",
+                (tname,),
+            ).fetchone()
+            ldr = conn.execute(
+                "SELECT xp FROM leaders WHERE name = ? ORDER BY xp DESC LIMIT 1",
+                (tname,),
+            ).fetchone()
+            cnt_row = conn.execute(
+                "SELECT COUNT(*) AS c FROM profile_likes WHERE target_name = ?",
+                (tname,),
+            ).fetchone()
+            out.append({
+                "name": tname,
+                "bio": (prof["bio"] if prof else "") or "",
+                "bannerColor": (prof["banner_color"] if prof else "#2563eb") or "#2563eb",
+                "avatarUrl": (prof["avatar_url"] if prof else "") or "",
+                "xp": int(ldr["xp"]) if ldr else 0,
+                "likesCount": int(cnt_row["c"] if cnt_row else 0),
+            })
+    return jsonify({"ok": True, "profiles": out})
+
+
+@app.post("/api/profile/<path:name>/like")
+def toggle_profile_like(name):
+    init_db()
+    uid, err = require_member()
+    if err:
+        return err
+    if not _rate_ok("profile_like", 60, 60):
+        return jsonify({"ok": False, "error": "rate_limit"}), 429
+    target = str(name or "").strip()[:40]
+    if not target:
+        return jsonify({"ok": False, "error": "invalid_name"}), 400
+    with get_conn() as conn:
+        exists = conn.execute(
+            "SELECT 1 FROM profile_likes WHERE liker_id=? AND target_name=?",
+            (uid, target),
+        ).fetchone()
+        if exists:
+            conn.execute(
+                "DELETE FROM profile_likes WHERE liker_id=? AND target_name=?",
+                (uid, target),
+            )
+            liked = False
+        else:
+            conn.execute(
+                "INSERT INTO profile_likes (liker_id, target_name, created_at) VALUES (?, ?, ?)",
+                (uid, target, int(time.time())),
+            )
+            liked = True
+        cnt_row = conn.execute(
+            "SELECT COUNT(*) AS c FROM profile_likes WHERE target_name=?",
+            (target,),
+        ).fetchone()
+        conn.commit()
+    return jsonify({"ok": True, "liked": liked, "likesCount": int(cnt_row["c"] if cnt_row else 0)})
+
+
 @app.get("/api/profile/<path:name>")
 def get_public_profile(name):
     init_db()
@@ -1301,8 +1380,20 @@ def get_public_profile(name):
     target = str(name or "").strip()[:40]
     if not target:
         return jsonify({"ok": False, "error": "invalid_name"}), 400
+    viewer_uid = current_uid(None)
     with get_conn() as conn:
         hide_posts = hidden_ids(conn, "post")
+        like_cnt_row = conn.execute(
+            "SELECT COUNT(*) AS c FROM profile_likes WHERE target_name = ?",
+            (target,),
+        ).fetchone()
+        likes_count = int(like_cnt_row["c"] if like_cnt_row else 0)
+        liked_by_me = False
+        if viewer_uid:
+            liked_by_me = bool(conn.execute(
+                "SELECT 1 FROM profile_likes WHERE liker_id = ? AND target_name = ?",
+                (viewer_uid, target),
+            ).fetchone())
         prof = conn.execute(
             "SELECT display_name, bio, banner_color, avatar_url, badges_json FROM user_profiles WHERE display_name = ? LIMIT 1",
             (target,),
@@ -1361,6 +1452,8 @@ def get_public_profile(name):
             "badges": badges[:30],
             "posts": posts_out,
             "certs": certs_out,
+            "likesCount": likes_count,
+            "likedByMe": liked_by_me,
         },
     })
 
