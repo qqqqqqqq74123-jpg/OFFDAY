@@ -11,6 +11,11 @@
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 <link rel="icon" type="image/png" href="icon-192.png" />
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap" />
 <style>
 :root {
   --bg: #f4f7fd;
@@ -38,6 +43,11 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body, button, input, select, textarea {
+  font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
 
 html, body {
   margin: 0; padding: 0;
@@ -5102,7 +5112,7 @@ h1, h2, h3, p { margin: 0; }
         ${groups.length ? groups.map(g => {
           const isOpen = st.openGroupId === g.id;
           return `
-            <div class="g-card">
+            <div class="g-card" data-gsearch="${esc(((g.name||"") + " " + (g.tagline||"") + " " + (g.cat||"")).toLowerCase())}">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
                 <div style="min-width:0;">
                   <div style="display:flex;align-items:center;gap:6px;">
@@ -5165,12 +5175,40 @@ h1, h2, h3, p { margin: 0; }
       root.querySelectorAll("[data-gf]").forEach(b => b.addEventListener("click", () => { st.grpFilter = b.dataset.gf; render(); }));
       root.querySelectorAll("[data-gc]").forEach(b => b.addEventListener("click", () => { st.grpCat = b.dataset.gc; render(); }));
       const gs = document.getElementById("grpSearch");
-      if (gs) gs.addEventListener("input", () => {
-        const pos = gs.selectionStart || gs.value.length;
-        st.grpQuery = gs.value; render();
-        const next = document.getElementById("grpSearch");
-        if (next) { next.focus(); try { next.setSelectionRange(pos, pos); } catch (_) {} }
-      });
+      if (gs) {
+        const filterGrpCards = () => {
+          const q = (gs.value || "").trim().toLowerCase();
+          st.grpQuery = gs.value;
+          const cards = root.querySelectorAll(".g-card[data-gsearch]");
+          let visibleCount = 0;
+          cards.forEach(c => {
+            const hay = c.getAttribute("data-gsearch") || "";
+            const show = !q || hay.includes(q);
+            c.style.display = show ? "" : "none";
+            if (show) visibleCount += 1;
+          });
+          let emptyEl = document.getElementById("grpSearchEmpty");
+          if (cards.length > 0 && visibleCount === 0) {
+            if (!emptyEl) {
+              emptyEl = document.createElement("div");
+              emptyEl.id = "grpSearchEmpty";
+              emptyEl.className = "card empty-comm";
+              emptyEl.innerHTML = '<strong>찾는 그룹이 없어요</strong><p>다른 검색어로 찾아보거나<br/>새 그룹을 만들어 보세요.</p>';
+              root.appendChild(emptyEl);
+            }
+            emptyEl.style.display = "";
+          } else if (emptyEl) {
+            emptyEl.style.display = "none";
+          }
+        };
+        let gsComposing = false;
+        gs.addEventListener("compositionstart", () => { gsComposing = true; });
+        gs.addEventListener("compositionend", () => { gsComposing = false; filterGrpCards(); });
+        gs.addEventListener("input", () => {
+          st.grpQuery = gs.value;
+          if (!gsComposing) filterGrpCards();
+        });
+      }
       document.getElementById("newGrpBtn").addEventListener("click", openCreateGroupModal);
       root.querySelectorAll("[data-join]").forEach(b => b.addEventListener("click", async () => {
         try {
