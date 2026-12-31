@@ -1435,34 +1435,209 @@ h1, h2, h3, p { margin: 0; }
   function makeCustomBadgeImg(cb, photoUrl) {
     return new Promise((resolve) => {
       const draw = (imgObj) => {
+        const S = 640, CX = 320, CY = 266;
         const c = document.createElement("canvas");
-        c.width = 480; c.height = 480;
+        c.width = S; c.height = S;
         const x = c.getContext("2d");
-        const g = x.createLinearGradient(0, 0, 480, 480);
-        g.addColorStop(0, cb.c1); g.addColorStop(1, cb.c2);
-        x.fillStyle = "#f7faff"; x.fillRect(0, 0, 480, 480);
+
+        // 1) Velvet obsidian collector card backdrop
+        const bg = x.createRadialGradient(CX, 210, 40, CX, 320, 460);
+        bg.addColorStop(0, "#1e293b");
+        bg.addColorStop(0.55, "#0f172a");
+        bg.addColorStop(1, "#05070d");
+        x.fillStyle = bg;
+        x.beginPath(); x.roundRect(0, 0, S, S, 48); x.fill();
+
+        // Ambient colored spotlight behind medal
+        const glow = x.createRadialGradient(CX, CY, 30, CX, CY, 250);
+        glow.addColorStop(0, cb.c1 + "88");
+        glow.addColorStop(0.55, cb.c2 + "33");
+        glow.addColorStop(1, "rgba(0,0,0,0)");
+        x.fillStyle = glow;
+        x.fillRect(0, 0, S, S);
+
+        // Subtle crisp corner frame & top collector label
+        x.strokeStyle = "rgba(255,255,255,0.14)";
+        x.lineWidth = 2;
+        x.beginPath(); x.roundRect(22, 22, S - 44, S - 44, 34); x.stroke();
+
+        x.textAlign = "center";
+        x.fillStyle = "rgba(255,255,255,0.58)";
+        x.font = "800 15px 'Pretendard', sans-serif";
+        x.fillText(`OFFDAY  ·  LIMITED EDITION  ·  ${cb.serial}`, CX, 56);
+
+        // Subtle sparkle stars floating in background
+        const drawStar4 = (sx, sy, sr, col, al) => {
+          x.save(); x.translate(sx, sy); x.globalAlpha = al; x.fillStyle = col;
+          x.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const ang = (i * Math.PI) / 4 - Math.PI / 2;
+            const r = i % 2 === 0 ? sr : sr * 0.28;
+            if (i === 0) x.moveTo(Math.cos(ang) * r, Math.sin(ang) * r);
+            else x.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+          }
+          x.closePath(); x.fill(); x.restore();
+        };
+        drawStar4(104, 152, 16, "#fde68a", 0.85);
+        drawStar4(538, 134, 20, "#ffffff", 0.9);
+        drawStar4(520, 358, 12, "#fde68a", 0.7);
+        drawStar4(114, 378, 10, "#93c5fd", 0.75);
+
+        // 2) Scalloped metallic outer shadow & bezel coin
         x.save();
-        x.beginPath(); x.arc(240, 224, 152, 0, Math.PI * 2); x.fillStyle = g; x.fill();
-        x.lineWidth = 10; x.strokeStyle = "#ffffff"; x.stroke();
-        x.restore();
-        if (imgObj) {
-          x.save();
-          x.beginPath(); x.arc(240, 224, 126, 0, Math.PI * 2); x.clip();
-          drawCover(x, imgObj, 114, 98, 252, 252);
-          x.restore();
-          x.beginPath(); x.arc(240, 224, 126, 0, Math.PI * 2);
-          x.lineWidth = 6; x.strokeStyle = "rgba(255,255,255,0.9)"; x.stroke();
-        } else {
-          x.textAlign = "center"; x.fillStyle = "#fff";
-          x.font = "800 80px 'Pretendard', sans-serif";
-          x.fillText(cb.shortTitle.slice(0, 2), 240, 252);
+        x.shadowColor = "rgba(0,0,0,0.65)";
+        x.shadowBlur = 42;
+        x.shadowOffsetY = 18;
+        const rim = x.createLinearGradient(CX - 180, CY - 180, CX + 180, CY + 180);
+        rim.addColorStop(0, "#fff7d6");
+        rim.addColorStop(0.28, "#f5c869");
+        rim.addColorStop(0.55, "#ffffff");
+        rim.addColorStop(0.8, cb.c1);
+        rim.addColorStop(1, "#7c5a18");
+        x.fillStyle = rim;
+        x.beginPath();
+        const teeth = 36;
+        for (let i = 0; i < teeth * 2; i++) {
+          const ang = (i * Math.PI) / teeth - Math.PI / 2;
+          const r = i % 2 === 0 ? 186 : 176;
+          const px = CX + Math.cos(ang) * r;
+          const py = CY + Math.sin(ang) * r;
+          if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
         }
-        x.fillStyle = "#1b2432"; x.beginPath(); x.roundRect(108, 356, 264, 54, 27); x.fill();
-        x.textAlign = "center"; x.fillStyle = "#ffffff";
-        x.font = "700 22px 'Pretendard', sans-serif";
-        x.fillText(cb.name.slice(0, 11), 240, 391);
-        x.fillStyle = "#8391a6"; x.font = "700 16px 'Pretendard', sans-serif";
-        x.fillText(`${cb.owner} 전용 · ${cb.serial}`, 240, 444);
+        x.closePath(); x.fill();
+        x.restore();
+
+        // Dark recessed groove ring
+        x.fillStyle = "#0b1120";
+        x.beginPath(); x.arc(CX, CY, 166, 0, Math.PI * 2); x.fill();
+
+        // Precision engraved dial ticks
+        x.save();
+        x.translate(CX, CY);
+        for (let i = 0; i < 60; i++) {
+          const ang = (i / 60) * Math.PI * 2;
+          const big = i % 5 === 0;
+          x.strokeStyle = big ? "rgba(253,230,138,0.85)" : "rgba(255,255,255,0.25)";
+          x.lineWidth = big ? 2.6 : 1.3;
+          x.beginPath();
+          x.moveTo(Math.cos(ang) * (big ? 150 : 155), Math.sin(ang) * (big ? 150 : 155));
+          x.lineTo(Math.cos(ang) * 161, Math.sin(ang) * 161);
+          x.stroke();
+        }
+        x.restore();
+
+        // 3) Inner jewel-tone gradient face
+        const face = x.createLinearGradient(CX - 140, CY - 140, CX + 140, CY + 140);
+        face.addColorStop(0, cb.c1);
+        face.addColorStop(0.5, cb.c2);
+        face.addColorStop(1, "#0f172a");
+        x.save();
+        x.beginPath(); x.arc(CX, CY, 144, 0, Math.PI * 2); x.fillStyle = face; x.fill();
+        x.clip();
+
+        // Subtle sunburst rays inside the coin
+        x.save();
+        x.translate(CX, CY);
+        for (let i = 0; i < 16; i++) {
+          x.rotate((Math.PI * 2) / 16);
+          x.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0)";
+          x.beginPath(); x.moveTo(0, 0); x.lineTo(-22, -160); x.lineTo(22, -160); x.closePath(); x.fill();
+        }
+        x.restore();
+
+        if (imgObj) {
+          drawCover(x, imgObj, CX - 144, CY - 144, 288, 288);
+          const vig = x.createRadialGradient(CX, CY, 82, CX, CY, 146);
+          vig.addColorStop(0, "rgba(0,0,0,0)");
+          vig.addColorStop(1, "rgba(5,7,13,0.48)");
+          x.fillStyle = vig; x.fillRect(CX - 144, CY - 144, 288, 288);
+        } else {
+          // Faceted diamond prism outline
+          x.strokeStyle = "rgba(255,255,255,0.28)";
+          x.lineWidth = 2;
+          x.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const ang = (i * Math.PI) / 4 - Math.PI / 8;
+            const px = CX + Math.cos(ang) * 110;
+            const py = CY + Math.sin(ang) * 110;
+            if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
+          }
+          x.closePath(); x.stroke();
+
+          // Top crown star
+          drawStar4(CX, CY - 78, 18, "#fde68a", 0.95);
+
+          // Metallic embossed initials
+          const mg = x.createLinearGradient(CX, CY - 45, CX, CY + 50);
+          mg.addColorStop(0, "#ffffff");
+          mg.addColorStop(0.55, "#f8fafc");
+          mg.addColorStop(1, "#cbd5e1");
+          x.textAlign = "center";
+          x.shadowColor = "rgba(0,0,0,0.45)";
+          x.shadowBlur = 16;
+          x.fillStyle = mg;
+          x.font = "900 92px 'Pretendard', sans-serif";
+          x.fillText(cb.shortTitle.slice(0, 2), CX, CY + 36);
+          x.shadowBlur = 0;
+
+          // Subtle engraved bottom bar inside medal
+          x.fillStyle = "rgba(255,255,255,0.8)";
+          x.font = "800 13px 'Pretendard', sans-serif";
+          x.fillText("AUTHENTIC BADGE", CX, CY + 78);
+        }
+
+        // Iridescent holographic diagonal gloss streak
+        const holo = x.createLinearGradient(CX - 150, CY - 150, CX + 150, CY + 150);
+        holo.addColorStop(0, "rgba(255,255,255,0.28)");
+        holo.addColorStop(0.26, "rgba(255,255,255,0.03)");
+        holo.addColorStop(0.45, "rgba(255,255,255,0.22)");
+        holo.addColorStop(0.54, "rgba(255,255,255,0)");
+        holo.addColorStop(1, "rgba(255,255,255,0.08)");
+        x.fillStyle = holo;
+        x.fillRect(CX - 150, CY - 150, 300, 300);
+
+        // Top glass specular arc
+        const gloss = x.createLinearGradient(CX, CY - 144, CX, CY - 10);
+        gloss.addColorStop(0, "rgba(255,255,255,0.34)");
+        gloss.addColorStop(1, "rgba(255,255,255,0)");
+        x.fillStyle = gloss;
+        x.beginPath(); x.ellipse(CX, CY - 66, 118, 62, 0, 0, Math.PI * 2); x.fill();
+        x.restore();
+
+        // Double metallic inner ring
+        x.strokeStyle = "rgba(253,230,138,0.85)";
+        x.lineWidth = 4;
+        x.beginPath(); x.arc(CX, CY, 144, 0, Math.PI * 2); x.stroke();
+        x.strokeStyle = "rgba(255,255,255,0.55)";
+        x.lineWidth = 1.5;
+        x.beginPath(); x.arc(CX, CY, 138, 0, Math.PI * 2); x.stroke();
+
+        // 4) Collector ribbon nameplate at bottom
+        const pw = 428, ph = 82, px = CX - pw / 2, py = 468;
+        const pbg = x.createLinearGradient(px, py, px + pw, py + ph);
+        pbg.addColorStop(0, "rgba(255,255,255,0.14)");
+        pbg.addColorStop(0.5, "rgba(255,255,255,0.08)");
+        pbg.addColorStop(1, "rgba(255,255,255,0.14)");
+        x.fillStyle = pbg;
+        x.beginPath(); x.roundRect(px, py, pw, ph, 22); x.fill();
+        x.strokeStyle = "rgba(253,230,138,0.65)";
+        x.lineWidth = 2;
+        x.beginPath(); x.roundRect(px, py, pw, ph, 22); x.stroke();
+
+        x.textAlign = "center";
+        x.fillStyle = "#ffffff";
+        x.font = "800 30px 'Pretendard', sans-serif";
+        x.fillText(cb.name.slice(0, 12), CX, py + 43);
+
+        x.fillStyle = "#fde68a";
+        x.font = "700 15px 'Pretendard', sans-serif";
+        x.fillText(`${cb.owner} 전용 에디션  ·  ${cb.date}`, CX, py + 67);
+
+        // Micro footer
+        x.fillStyle = "rgba(255,255,255,0.42)";
+        x.font = "700 13px 'Pretendard', sans-serif";
+        x.fillText("VERIFIED COLLECTIBLE  ·  OFFDAY ARCHIVE", CX, 594);
+
         resolve(c.toDataURL("image/png"));
       };
       if (photoUrl) {
@@ -1475,11 +1650,11 @@ h1, h2, h3, p { margin: 0; }
     if (st.tokens < 4) { toast("토큰이 4개 필요해요!"); return null; }
     const last = st.completions[0] || { title: "나만의 기록", cat: "creative", tier: "normal", date: todayStr() };
     const palettes = [
-      ["#1d63ff", "#0d9488"],
-      ["#111827", "#1d63ff"],
-      ["#0d9488", "#2563eb"],
-      ["#4f46e5", "#1d63ff"],
-      ["#1e293b", "#475569"]
+      ["#3b82f6", "#7c3aed"], // Iridescent Sapphire
+      ["#ec4899", "#f59e0b"], // Rose Gold Sunset
+      ["#10b981", "#0284c7"], // Aurora Emerald
+      ["#8b5cf6", "#06b6d4"], // Amethyst Chrome
+      ["#eab308", "#334155"]  // Obsidian Gold
     ];
     const p = palettes[st.customBadges.length % palettes.length];
     const catWords = { outdoor: "바람", creative: "영감", music: "멜로디", photo: "장면", cafe: "온기", study: "기록", social: "마음", room: "공간" };
@@ -3044,7 +3219,6 @@ h1, h2, h3, p { margin: 0; }
           <b style="font-size:18px;">보유 토큰 · ${st.tokens}개</b>
           <span style="font-size:13px;color:var(--blue);font-weight:700;">보호권 ${st.shields} · 리롤 ${st.rerolls}</span>
         </div>
-        <div class="lv-bar-bg"><div class="lv-bar-fill" style="width:${tokPct}%;background:linear-gradient(90deg,#111827,#1d63ff);"></div></div>
         <div class="shop-grid">
           <button class="shop-item" id="craftBtn" ${st.tokens>=4?"":"disabled"}>
             <b>특별 뱃지 제작</b>
@@ -3091,23 +3265,26 @@ h1, h2, h3, p { margin: 0; }
           <span class="chip gray">${st.customBadges.length}개</span>
         </div>
         ${st.customBadges.length ? `
-          <div class="b-grid" style="grid-template-columns:repeat(2,1fr);margin-top:12px;">
+          <div class="b-grid" style="grid-template-columns:repeat(2,1fr);margin-top:12px;gap:10px;">
             ${st.customBadges.map(cb => `
-              <button class="b-item" data-cb="${esc(cb.id)}" style="background:var(--soft);">
-                <img src="${cb.img}" alt="${esc(cb.name)}" style="width:92px;height:92px;border-radius:18px;object-fit:cover;" />
-                <b>${esc(cb.name)}</b>
-                <span>${esc(cb.serial)} · ${esc(cb.date)}</span>
+              <button class="b-item" data-cb="${esc(cb.id)}" style="background:#0b1120;border:1px solid rgba(253,230,138,0.28);padding:10px;border-radius:18px;box-shadow:0 10px 22px rgba(15,23,42,0.18);">
+                <img src="${cb.img}" alt="${esc(cb.name)}" style="width:100%;aspect-ratio:1/1;border-radius:12px;object-fit:cover;display:block;" />
+                <b style="color:#fff;margin-top:8px;">${esc(cb.name)}</b>
+                <span style="color:#fde68a;font-size:11px;">${esc(cb.serial)} · ${esc(cb.date)}</span>
               </button>
             `).join("")}
           </div>
         ` : `
-          <p style="font-size:13.5px;color:var(--ink-3);margin-top:10px;line-height:1.5;">아직 만든 특별 뱃지가 없어요.<br/>토큰 4개를 모아 나만의 뱃지를 만들고, 저장해서 커뮤니티에 자랑해 보세요.</p>
+          <p style="font-size:13.5px;color:var(--ink-3);margin-top:10px;line-height:1.5;">아직 만든 특별 뱃지가 없어요.<br/>토큰 4개를 모아 홀로그램 한정판 뱃지를 만들고, 저장해서 커뮤니티에 자랑해 보세요.</p>
         `}
       </div>
 
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:baseline;">
-          <b style="font-size:18px;">${lv.cur.name}</b>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <b style="font-size:18px;color:${lv.cur.color || "var(--ink)"};">${lv.cur.name}</b>
+            <button type="button" class="lv-mini-btn" id="vaultLevelTableBtn" style="margin-left:0;">등급표</button>
+          </div>
           <span style="font-size:13px;color:var(--blue);font-weight:700;">${st.xp} 포인트</span>
         </div>
         <div class="lv-bar-bg"><div class="lv-bar-fill" style="width:${lv.pct}%"></div></div>
@@ -3190,6 +3367,8 @@ h1, h2, h3, p { margin: 0; }
     }));
     const rnBtn = document.getElementById("buyRename");
     if (rnBtn) rnBtn.addEventListener("click", openRenameModal);
+    const vlt = document.getElementById("vaultLevelTableBtn");
+    if (vlt) vlt.addEventListener("click", openLevelTableModal);
     root.querySelectorAll("[data-cb]").forEach(btn => btn.addEventListener("click", () => {
       const cb = st.customBadges.find(x => x.id === btn.dataset.cb);
       if (cb) openCustomBadgeModal(cb);
