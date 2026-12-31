@@ -1,4 +1,4 @@
-const CACHE = "offday-pwa-v1";
+const CACHE = "offday-pwa-v2";
 const ASSETS = ["/manifest.json", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
