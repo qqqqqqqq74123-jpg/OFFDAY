@@ -2083,6 +2083,76 @@ h1, h2, h3, p { margin: 0; }
           x.fillText(`${rec.date}   ·   ${t.name} 단계   ·   +${rec.tokens || 1} TOKEN`, 88, 540);
           drawSeal(x, 800, 534, 54, t.color, "#f8fafc", rec.score);
         }
+        // Mission-signature overlay layer: preserved across ALL themes & skins!
+        (() => {
+          const isDark = (tpl === "cyber" || tpl === "obsidian" || tpl === "mono");
+          const ink = isDark ? "#ffffff" : ((rec && rec.certTheme && /^#[0-9a-fA-F]{6}$/.test(rec.certTheme.primary || "")) ? rec.certTheme.primary : (t.color || "#2563eb"));
+          const subInk = isDark ? "#fde68a" : ((rec && rec.certTheme && /^#[0-9a-fA-F]{6}$/.test(rec.certTheme.secondary || "")) ? rec.certTheme.secondary : ink);
+          const mTxt = `${(rec && rec.title) || ""} ${(rec && rec.cat) || ""}`.toLowerCase();
+          let sd = (_fp || 123456789) >>> 0;
+          const rnd = () => { sd ^= sd << 13; sd ^= sd >>> 17; sd ^= sd << 5; return ((sd >>> 0) / 4294967296); };
+          x.save();
+          x.strokeStyle = ink; x.fillStyle = ink;
+          if (/산책|걷|야외|공원|하늘|자연|outdoor|walk|sky|park|leaf/.test(mTxt)) {
+            x.globalAlpha = isDark ? 0.16 : 0.09;
+            x.lineWidth = 2.2;
+            for (let k = 0; k < 3; k++) {
+              x.beginPath();
+              x.moveTo(0, 610 + k * 20);
+              x.bezierCurveTo(260, 560 + k * 14 + rnd() * 20, 640, 645 - k * 10, 960, 595 + k * 18);
+              x.stroke();
+            }
+            drawFourStar(x, 860 + (rnd() * 30 - 15), 110 + (rnd() * 24 - 12), 14, subInk, isDark ? 0.35 : 0.25);
+          } else if (/음악|노래|녹음|음성|듣|멜로디|music|song|audio|voice|record/.test(mTxt)) {
+            x.globalAlpha = isDark ? 0.18 : 0.11;
+            x.lineWidth = 2;
+            for (let k = 0; k < 2; k++) {
+              x.beginPath();
+              for (let px = 40; px <= 920; px += 8) {
+                const py = 626 + Math.sin((px / 28) + k * 1.6 + rnd() * 0.4) * (9 + k * 5);
+                if (px === 40) x.moveTo(px, py); else x.lineTo(px, py);
+              }
+              x.stroke();
+            }
+          } else if (/공부|독서|책|글|메모|기록|정리|study|book|read|write|note/.test(mTxt)) {
+            x.globalAlpha = isDark ? 0.16 : 0.10;
+            for (let r = 0; r < 4; r++) {
+              for (let col = 0; col < 5; col++) {
+                x.beginPath(); x.arc(72 + col * 14, 590 + r * 14, 1.8, 0, Math.PI * 2); x.fill();
+              }
+            }
+          } else if (/그림|창작|사진|취미|그리|creative|art|photo|draw/.test(mTxt)) {
+            x.globalAlpha = isDark ? 0.22 : 0.13;
+            x.fillStyle = subInk;
+            for (let k = 0; k < 3; k++) {
+              const bx = 760 + rnd() * 140, by = 60 + rnd() * 120, br = 10 + rnd() * 16;
+              x.beginPath(); x.moveTo(bx, by - br); x.lineTo(bx + br, by); x.lineTo(bx, by + br); x.lineTo(bx - br, by); x.closePath(); x.fill();
+            }
+          } else {
+            x.globalAlpha = isDark ? 0.18 : 0.11;
+            const cxM = 845, cyM = 128;
+            for (let k = 0; k < 6; k++) {
+              const ang = (k * Math.PI) / 3 + rnd() * 0.4;
+              x.beginPath();
+              x.ellipse(cxM + Math.cos(ang) * 18, cyM + Math.sin(ang) * 18, 12, 5, ang, 0, Math.PI * 2);
+              x.stroke();
+            }
+          }
+          const pts = Array.from({ length: 4 }, () => ({ px: 82 + rnd() * 180, py: 586 + rnd() * 54 }));
+          x.globalAlpha = isDark ? 0.28 : 0.16;
+          x.strokeStyle = subInk; x.lineWidth = 1.2;
+          x.beginPath();
+          pts.forEach((pt, idx) => { if (idx === 0) x.moveTo(pt.px, pt.py); else x.lineTo(pt.px, pt.py); });
+          x.stroke();
+          x.fillStyle = ink;
+          pts.forEach(pt => { x.beginPath(); x.arc(pt.px, pt.py, 2.8, 0, Math.PI * 2); x.fill(); });
+          x.globalAlpha = isDark ? 0.42 : 0.34;
+          x.textAlign = "right";
+          x.fillStyle = ink;
+          x.font = "700 12px 'JetBrains Mono', monospace";
+          x.fillText(`UNIQUE ${_fpSerial}  ·  ${String(rec.name || "").slice(0, 8)}`, 908, 654);
+          x.restore();
+        })();
         resolve(c.toDataURL("image/png"));
       };
 
@@ -2113,25 +2183,44 @@ h1, h2, h3, p { margin: 0; }
         x.fillStyle = bg;
         x.beginPath(); x.roundRect(0, 0, S, S, 48); x.fill();
 
-        // Ambient colored spotlight behind medal
-        const glow = x.createRadialGradient(CX, CY, 30, CX, CY, 250);
-        glow.addColorStop(0, cb.c1 + "88");
-        glow.addColorStop(0.55, cb.c2 + "33");
+        // Seeded unique PRNG per custom badge so every single badge is one-of-a-kind
+        const _bSeedStr = `${cb.artSeed || ""}|${cb.serial || ""}|${cb.name || ""}|${cb.owner || ""}|${cb.date || ""}`;
+        let _bs = 2166136261;
+        for (let i = 0; i < _bSeedStr.length; i++) { _bs ^= _bSeedStr.charCodeAt(i); _bs = Math.imul(_bs, 16777619) >>> 0; }
+        const bRnd = () => { _bs ^= _bs << 13; _bs ^= _bs >>> 17; _bs ^= _bs << 5; return ((_bs >>> 0) / 4294967296); };
+        const _sheenAng = bRnd() * Math.PI * 2;
+        const _rimStyle = Math.floor(bRnd() * 4);
+
+        const _gx = CX + Math.cos(_sheenAng) * 34;
+        const _gy = CY + Math.sin(_sheenAng) * 28;
+        const glow = x.createRadialGradient(_gx, _gy, 26, CX, CY, 265);
+        glow.addColorStop(0, cb.c1 + "99");
+        glow.addColorStop(0.5, cb.c2 + "44");
         glow.addColorStop(1, "rgba(0,0,0,0)");
         x.fillStyle = glow;
         x.fillRect(0, 0, S, S);
 
-        // Subtle crisp corner frame & top collector label
-        x.strokeStyle = "rgba(255,255,255,0.14)";
+        x.save();
+        x.strokeStyle = cb.c2 + "33";
+        x.lineWidth = 1.5;
+        for (let k = 0; k < 3; k++) {
+          x.setLineDash([4 + Math.floor(bRnd() * 10), 6 + Math.floor(bRnd() * 10)]);
+          x.beginPath();
+          x.arc(CX, CY, 198 + k * 24, bRnd() * Math.PI, Math.PI * 2);
+          x.stroke();
+        }
+        x.setLineDash([]);
+        x.restore();
+
+        x.strokeStyle = "rgba(255,255,255,0.16)";
         x.lineWidth = 2;
         x.beginPath(); x.roundRect(22, 22, S - 44, S - 44, 34); x.stroke();
 
         x.textAlign = "center";
-        x.fillStyle = "rgba(255,255,255,0.58)";
+        x.fillStyle = "rgba(255,255,255,0.62)";
         x.font = "800 15px 'Pretendard', sans-serif";
-        x.fillText(`OFFDAY  ·  LIMITED EDITION  ·  ${cb.serial}`, CX, 56);
+        x.fillText(`OFFDAY  ·  ONE-OF-ONE  ·  ${cb.serial}`, CX, 56);
 
-        // Subtle sparkle stars floating in background
         const drawStar4 = (sx, sy, sr, col, al) => {
           x.save(); x.translate(sx, sy); x.globalAlpha = al; x.fillStyle = col;
           x.beginPath();
@@ -2143,17 +2232,21 @@ h1, h2, h3, p { margin: 0; }
           }
           x.closePath(); x.fill(); x.restore();
         };
-        drawStar4(104, 152, 16, "#fde68a", 0.85);
-        drawStar4(538, 134, 20, "#ffffff", 0.9);
-        drawStar4(520, 358, 12, "#fde68a", 0.7);
-        drawStar4(114, 378, 10, "#93c5fd", 0.75);
+        const _starCols = ["#fde68a", "#ffffff", cb.c2, "#c4b5fd", "#fbcfe8"];
+        for (let k = 0; k < 6; k++) {
+          const sa = (k / 6) * Math.PI * 2 + bRnd() * 0.5;
+          const sd = 205 + bRnd() * 48;
+          drawStar4(CX + Math.cos(sa) * sd, CY + Math.sin(sa) * sd, 8 + bRnd() * 14, _starCols[Math.floor(bRnd() * _starCols.length)], 0.55 + bRnd() * 0.4);
+        }
 
-        // 2) Scalloped metallic outer shadow & bezel coin
         x.save();
         x.shadowColor = "rgba(0,0,0,0.65)";
         x.shadowBlur = 42;
         x.shadowOffsetY = 18;
-        const rim = x.createLinearGradient(CX - 180, CY - 180, CX + 180, CY + 180);
+        const rim = x.createLinearGradient(
+          CX - Math.cos(_sheenAng) * 185, CY - Math.sin(_sheenAng) * 185,
+          CX + Math.cos(_sheenAng) * 185, CY + Math.sin(_sheenAng) * 185
+        );
         rim.addColorStop(0, "#fff7d6");
         rim.addColorStop(0.28, "#f5c869");
         rim.addColorStop(0.55, "#ffffff");
@@ -2161,7 +2254,7 @@ h1, h2, h3, p { margin: 0; }
         rim.addColorStop(1, "#7c5a18");
         x.fillStyle = rim;
         x.beginPath();
-        const teeth = 36;
+        const teeth = _rimStyle === 0 ? 36 : (_rimStyle === 1 ? 16 : (_rimStyle === 2 ? 28 : 48));
         for (let i = 0; i < teeth * 2; i++) {
           const ang = (i * Math.PI) / teeth - Math.PI / 2;
           const r = i % 2 === 0 ? 186 : 176;
@@ -2335,6 +2428,7 @@ h1, h2, h3, p { margin: 0; }
       owner: st.profile.name,
       date: todayStr(),
       serial,
+      artSeed: Math.floor(Math.random() * 1e9) + "_" + Date.now(),
       shortTitle: (opts.shortTitle || defaultShort).trim().slice(0, 2),
       c1: p[0],
       c2: p[1],
