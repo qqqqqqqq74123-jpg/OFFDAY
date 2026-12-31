@@ -2742,13 +2742,13 @@ h1, h2, h3, p { margin: 0; }
   /* Comprehensive full-app exact/phrase translator for en / ja / zh */
   const PHRASE_MAP = {
     en: [
-      ["모두가 편안하게 쓰는 공간이에요. 개인 연락처·외부 링크·불쾌한 말은 자동 차단되며, 신고가 3회 모이면 숨겨져요.", "A safe, friendly space for everyone. Personal info, links, and abusive words are auto-blocked; 3 reports hide content."],
+      ["모두가 편안하게 쓰는 공간이에요. 개인 연락처·외부 링크·불쾌한 말은 자동 차단되며, AI가 실시간으로 확인해 위반이면 즉시 삭제해요.", "A safe, friendly space for everyone. Personal info, links, and abusive words are auto-blocked, and AI removes violations immediately."],
       ["휴대폰 움직임 센서로 실제 걸음만 자동으로 세어요. 시작을 누르고 폰을 든 채 걸어 보세요.", "Counts real steps using your phone's motion sensor. Tap Start and walk with your phone."],
       ["이 기기에 저장된 프로필·완료 기록·토큰·뱃지가 초기화돼요. 먼저 백업해 두시는 걸 권해요.", "Resets profile, history, tokens, and badges on this device. Back up first!"],
       ["올린 사진·영상(또는 글)이 미션과 맞는지 AI가 꼼꼼히 확인해요. 통과하면 다음 화면에서", "AI carefully checks if your photo, video, or note matches the mission. Once passed, on the next screen you can pick a"],
       ["오늘 미션은 어땠나요? (사진 없이 기록만 적을 땐 어떻게 했는지 구체적으로 적어 주세요)", "How did today's mission go? (If text-only, describe specifically what you did.)"],
       ["이 기기나 브라우저에서는 모션 센서를 지원하지 않아요. 휴대폰 브라우저로 열어 주세요.", "Motion sensor isn't supported on this browser. Please open on a mobile browser."],
-      ["불편하거나 안전하지 않은 내용을 알려 주세요. 신고가 3회 모이면 자동으로 숨겨져요.", "Let us know if something feels unsafe. Content is hidden automatically after 3 reports."],
+      ["불편하거나 안전하지 않은 내용을 알려 주세요. AI가 바로 확인해 위반이면 즉시 삭제해요.", "Let us know if something feels unsafe. AI reviews it immediately and removes violations right away."],
       ["토큰 4개를 모아 홀로그램 한정판 뱃지를 만들고, 저장해서 커뮤니티에 자랑해 보세요.", "Collect 4 tokens to craft a limited holographic badge and share it in the feed."],
       ["모션 권한이 필요해요. 브라우저 설정에서 '동작 및 방향 접근'을 허용해 주세요.", "Motion permission required. Enable Motion & Orientation in browser settings."],
       ["미션 인증 사진·영상이나 구체적인 기록(8자 이상)을 먼저 남겨 주세요!", "Upload a photo/video or write at least 8 characters first!"],
@@ -2772,7 +2772,7 @@ h1, h2, h3, p { margin: 0; }
       ["1. 전화번호·아이디·외부 링크는 올릴 수 없어요.", "1. Phone numbers, handles, and external links are not allowed."],
       ["✨ LUCKY 미션 · 토큰 +1 · +30pt 보너스", "✨ LUCKY Mission · +1 Token +30pt Bonus"],
       ["아직 단체 미션이 없어요. 첫 미션을 올려 보세요.", "No group missions yet. Add the first one!"],
-      ["3. 신고가 3회 모인 글·대화는 바로 숨겨져요.", "3. Posts or chats with 3 reports are hidden immediately."],
+      ["3. AI가 신고된 글·대화를 즉시 판별해 위반이면 바로 삭제해요.", "3. AI immediately reviews reported posts/chats and removes violations right away."],
       ["다른 분야를 보거나 직접 첫 기록을 남겨 보세요.", "Explore other categories or share the first post."],
       ["한 번에 여러 장 고르거나 계속 추가할 수 있어요", "Pick multiple photos at once or keep adding more"],
       ["토큰 4개를 이용해서 특별 뱃지를 만들겠습니까?", "Use 4 tokens to craft a special badge?"],
@@ -2782,7 +2782,7 @@ h1, h2, h3, p { margin: 0; }
       ["회원가입 또는 로그인 후 이용할 수 있어요!", "Please sign up or log in first!"],
       ["아이디 또는 비밀번호를 다시 확인해 주세요.", "Please check your ID and password."],
       ["예: 15 (다른 사람에게 공개되지 않아요)", "e.g., 15 (kept private)"],
-      ["신고가 3회 모인 글·대화는 바로 숨겨져요.", "Posts or messages with 3 reports are hidden automatically."],
+      ["AI가 신고된 글·대화를 즉시 판별해 위반이면 바로 삭제해요.", "AI immediately reviews reported posts/chats and removes violations right away."],
       ["모든 분야를 선택해서 전체 미션에서 뽑아요", "Drawing from all categories"],
       ["토큰 10개를 사용해서 닉네임을 바꿀까요?", "Use 10 tokens to change your nickname?"],
       ["그룹을 만들고 단체 미션을 함께해 보세요.", "Create a group and tackle missions together."],
@@ -3231,12 +3231,12 @@ h1, h2, h3, p { margin: 0; }
       ["회", "×"],
     ],
     ja: [
-      ["모두가 편안하게 쓰는 공간이에요. 개인 연락처·외부 링크·불쾌한 말은 자동 차단되며, 신고가 3회 모이면 숨겨져요.", "みんなが安心して使える場所です。連絡先・外部リンク・不快な言葉は自動ブロックされ、通報3件で非表示になります。"],
+      ["모두가 편안하게 쓰는 공간이에요. 개인 연락처·외부 링크·불쾌한 말은 자동 차단되며, AI가 실시간으로 확인해 위반이면 즉시 삭제해요.", "みんなが安心して使える場所です。連絡先・外部リンク・不快な言葉は自動ブロックされ、AIが違反を即時削除します。"],
       ["이 기기에 저장된 프로필·완료 기록·토큰·뱃지가 초기화돼요. 먼저 백업해 두시는 걸 권해요.", "この端末のプロフィール・記録・トークン・バッジを初期化します。"],
       ["올린 사진·영상(또는 글)이 미션과 맞는지 AI가 꼼꼼히 확인해요. 통과하면 다음 화면에서", "アップロードした写真・動画（またはメモ）をAIが丁寧に確認します。通過後に次の画面で"],
       ["오늘 미션은 어땠나요? (사진 없이 기록만 적을 땐 어떻게 했는지 구체적으로 적어 주세요)", "今日のミッションはどうでしたか？（文章のみの場合は具体的に書いてください）"],
       ["이 기기나 브라우저에서는 모션 센서를 지원하지 않아요. 휴대폰 브라우저로 열어 주세요.", "この端末・ブラウザはモーションセンサー非対応です。スマホのブラウザで開いてください。"],
-      ["불편하거나 안전하지 않은 내용을 알려 주세요. 신고가 3회 모이면 자동으로 숨겨져요.", "不快または危険な内容をお知らせください。通報が3件集まると自動で非表示になります。"],
+      ["불편하거나 안전하지 않은 내용을 알려 주세요. AI가 바로 확인해 위반이면 즉시 삭제해요.", "不快または危険な内容をお知らせください。AIがすぐに確認し、違反があれば即時削除します。"],
       ["토큰 4개를 모아 홀로그램 한정판 뱃지를 만들고, 저장해서 커뮤니티에 자랑해 보세요.", "トークン4個でホログラム限定バッジを作って、みんなに自慢しよう。"],
       ["모션 권한이 필요해요. 브라우저 설정에서 '동작 및 방향 접근'을 허용해 주세요.", "モーション権限が必要です。ブラウザ設定で「モーションと方向へのアクセス」を許可してください。"],
       ["미션 인증 사진·영상이나 구체적인 기록(8자 이상)을 먼저 남겨 주세요!", "写真・動画または8文字以上の記録を先に入力してください！"],
@@ -3259,7 +3259,7 @@ h1, h2, h3, p { margin: 0; }
       ["1. 전화번호·아이디·외부 링크는 올릴 수 없어요.", "1. 電話番号・ID・外部リンクは投稿できません。"],
       ["✨ LUCKY 미션 · 토큰 +1 · +30pt 보너스", "✨ LUCKYミッション・トークン+1 +30pt"],
       ["아직 단체 미션이 없어요. 첫 미션을 올려 보세요.", "団体ミッションはまだありません。最初の一つを追加しよう。"],
-      ["3. 신고가 3회 모인 글·대화는 바로 숨겨져요.", "3. 通報が3件集まった投稿・チャットは自動で非表示になります。"],
+      ["3. AI가 신고된 글·대화를 즉시 판별해 위반이면 바로 삭제해요.", "3. AIが通報された投稿・チャットをすぐ確認し、違反があれば即時削除します。"],
       ["다른 분야를 보거나 직접 첫 기록을 남겨 보세요.", "他の分野を見るか最初の記録を残してみましょう。"],
       ["한 번에 여러 장 고르거나 계속 추가할 수 있어요", "複数枚をまとめて選ぶか、続けて追加できます"],
       ["토큰 4개를 이용해서 특별 뱃지를 만들겠습니까?", "トークン4個を使って特別バッジを作りますか？"],
@@ -3269,7 +3269,7 @@ h1, h2, h3, p { margin: 0; }
       ["회원가입 또는 로그인 후 이용할 수 있어요!", "新規登録またはログイン後に利用できます！"],
       ["아이디 또는 비밀번호를 다시 확인해 주세요.", "IDまたはパスワードを確認してください。"],
       ["예: 15 (다른 사람에게 공개되지 않아요)", "例：15（他ユーザーには非公開）"],
-      ["신고가 3회 모인 글·대화는 바로 숨겨져요.", "通報が3回集まった投稿・会話は自動で非表示になります。"],
+      ["AI가 신고된 글·대화를 즉시 판별해 위반이면 바로 삭제해요.", "AIが通報された投稿・チャットをすぐ確認し、違反があれば即時削除します。"],
       ["토큰 10개를 사용해서 닉네임을 바꿀까요?", "トークン10個を使ってニックネームを変更しますか？"],
       ["그룹을 만들고 단체 미션을 함께해 보세요.", "グループを作って団体ミッションを楽しもう。"],
       ["회원가입 완료! 관심 분야를 골라 주세요.", "登録完了！興味のある分野を選んでください。"],
@@ -3686,12 +3686,12 @@ h1, h2, h3, p { margin: 0; }
       ["회", "回"],
     ],
     zh: [
-      ["모두가 편안하게 쓰는 공간이에요. 개인 연락처·외부 링크·불쾌한 말은 자동 차단되며, 신고가 3회 모이면 숨겨져요.", "这是大家安心使用的空间。个人信息、外链和不当言论会自动拦截，举报3次自动隐藏。"],
+      ["모두가 편안하게 쓰는 공간이에요. 개인 연락처·외부 링크·불쾌한 말은 자동 차단되며, AI가 실시간으로 확인해 위반이면 즉시 삭제해요.", "这是大家安心使用的空间。个人信息、外链和不当言论会自动拦截，AI会实时审核并立即删除违规内容。"],
       ["이 기기에 저장된 프로필·완료 기록·토큰·뱃지가 초기화돼요. 먼저 백업해 두시는 걸 권해요.", "将清空本机的资料、记录、代币和徽章，建议先备份。"],
       ["올린 사진·영상(또는 글)이 미션과 맞는지 AI가 꼼꼼히 확인해요. 통과하면 다음 화면에서", "AI 会仔细检查你上传的照片/视频/文字是否符合任务。通过后可在下一页选择"],
       ["오늘 미션은 어땠나요? (사진 없이 기록만 적을 땐 어떻게 했는지 구체적으로 적어 주세요)", "今天的任务怎么样？（纯文字记录请具体写明完成了什么）"],
       ["이 기기나 브라우저에서는 모션 센서를 지원하지 않아요. 휴대폰 브라우저로 열어 주세요.", "当前浏览器不支持运动传感器，请用手机浏览器打开。"],
-      ["불편하거나 안전하지 않은 내용을 알려 주세요. 신고가 3회 모이면 자동으로 숨겨져요.", "请告诉我们令人不适或不安全的内容。举报满3次会自动隐藏。"],
+      ["불편하거나 안전하지 않은 내용을 알려 주세요. AI가 바로 확인해 위반이면 즉시 삭제해요.", "请告诉我们令人不适或不安全的内容。AI会立即审核并删除违规内容。"],
       ["토큰 4개를 모아 홀로그램 한정판 뱃지를 만들고, 저장해서 커뮤니티에 자랑해 보세요.", "收集4个代币制作全息限定徽章，保存并分享到社区吧。"],
       ["모션 권한이 필요해요. 브라우저 설정에서 '동작 및 방향 접근'을 허용해 주세요.", "需要动作权限，请在浏览器设置中允许动作与方向访问。"],
       ["미션 인증 사진·영상이나 구체적인 기록(8자 이상)을 먼저 남겨 주세요!", "请先上传照片/视频或填写至少8个字的记录！"],
@@ -3714,7 +3714,7 @@ h1, h2, h3, p { margin: 0; }
       ["1. 전화번호·아이디·외부 링크는 올릴 수 없어요.", "1. 不能发布电话号码、账号或外部链接。"],
       ["✨ LUCKY 미션 · 토큰 +1 · +30pt 보너스", "✨ 幸运任务 · 代币+1 +30pt"],
       ["아직 단체 미션이 없어요. 첫 미션을 올려 보세요.", "还没有小组任务，快来添加第一个吧！"],
-      ["3. 신고가 3회 모인 글·대화는 바로 숨겨져요.", "3. 被举报3次的动态或聊天会自动隐藏。"],
+      ["3. AI가 신고된 글·대화를 즉시 판별해 위반이면 바로 삭제해요.", "3. AI会立即审核被举报的动态或聊天，违规内容会立刻删除。"],
       ["다른 분야를 보거나 직접 첫 기록을 남겨 보세요.", "去看看其他领域或发布第一条记录吧。"],
       ["한 번에 여러 장 고르거나 계속 추가할 수 있어요", "可一次选择多张或继续添加"],
       ["토큰 4개를 이용해서 특별 뱃지를 만들겠습니까?", "要消耗4个代币制作特别徽章吗？"],
@@ -3724,7 +3724,7 @@ h1, h2, h3, p { margin: 0; }
       ["회원가입 또는 로그인 후 이용할 수 있어요!", "请先注册或登录后使用！"],
       ["아이디 또는 비밀번호를 다시 확인해 주세요.", "请检查账号或密码。"],
       ["예: 15 (다른 사람에게 공개되지 않아요)", "例如：15（不对外公开）"],
-      ["신고가 3회 모인 글·대화는 바로 숨겨져요.", "被举报3次的帖子或对话会自动隐藏。"],
+      ["AI가 신고된 글·대화를 즉시 판별해 위반이면 바로 삭제해요.", "AI会立即审核被举报的帖子或对话，违规内容会立刻删除。"],
       ["토큰 10개를 사용해서 닉네임을 바꿀까요?", "要消耗10个代币修改昵称吗？"],
       ["그룹을 만들고 단체 미션을 함께해 보세요.", "创建小组一起完成团队任务吧。"],
       ["회원가입 완료! 관심 분야를 골라 주세요.", "注册成功！请选择兴趣领域。"],
@@ -5811,32 +5811,70 @@ h1, h2, h3, p { margin: 0; }
   }
 
   function openReportModal(targetType, targetId) {
+    const reasons = [
+      "욕설·비하·혐오",
+      "개인정보·연락처 노출",
+      "외부 링크·유도",
+      "광고·스팸·도배",
+      "선정적·폭력적 내용",
+      "허위·장난 인증",
+      "사칭·도용",
+      "기타 (직접 입력)"
+    ];
     openModal(`
       <div class="modal-top"><strong style="font-size:18px;">신고하기</strong><button class="x-btn" id="xm">×</button></div>
-      <p style="font-size:14px;color:var(--ink-2);margin:10px 0 14px;line-height:1.5;">불편하거나 안전하지 않은 내용을 알려 주세요. 신고가 3회 모이면 자동으로 숨겨져요.</p>
-      <div class="pick-wrap" id="repReasons" style="margin-bottom:16px;">
-        <button class="pick on" data-rr="연락처·외부 링크">연락처·외부 링크</button>
-        <button class="pick" data-rr="불쾌한 말·욕설">불쾌한 말·욕설</button>
-        <button class="pick" data-rr="광고·도배">광고·도배</button>
-        <button class="pick" data-rr="기타 불편">기타 불편</button>
+      <p style="font-size:13.5px;color:var(--ink-2);margin:8px 0 12px;line-height:1.5;">신고하면 <b>AI가 사유와 실제 내용을 바로 비교</b>해서 위반이면 즉시 삭제하고, 오신고면 유지해요.</p>
+      <div class="pick-wrap" id="repReasons" style="margin-bottom:12px;">
+        ${reasons.map((r, i) => `<button type="button" class="pick ${i===0?"on":""}" data-rr="${esc(r)}">${esc(r)}</button>`).join("")}
+      </div>
+      <div id="repDetailWrap" style="display:none;margin-bottom:12px;">
+        <textarea class="textarea" id="repDetail" maxlength="150" placeholder="신고 사유를 구체적으로 적어 주세요." style="min-height:76px;"></textarea>
       </div>
       <button class="btn btn-main" id="doRep">신고 보내기</button>
     `);
-    let reason = "연락처·외부 링크";
+    let reason = reasons[0];
+    const detailWrap = document.getElementById("repDetailWrap");
+    const detailEl = document.getElementById("repDetail");
     document.getElementById("xm").addEventListener("click", closeModal);
     document.querySelectorAll("[data-rr]").forEach(b => b.addEventListener("click", () => {
       document.querySelectorAll("[data-rr]").forEach(x => x.classList.remove("on"));
-      b.classList.add("on"); reason = b.dataset.rr;
+      b.classList.add("on");
+      reason = b.dataset.rr;
+      const isOther = reason === "기타 (직접 입력)";
+      detailWrap.style.display = isOther ? "block" : "none";
+      if (isOther && detailEl) detailEl.focus();
     }));
     document.getElementById("doRep").addEventListener("click", async () => {
+      const isOther = reason === "기타 (직접 입력)";
+      const detail = isOther && detailEl ? detailEl.value.trim() : "";
+      if (isOther && detail.length < 3) {
+        toast("기타 신고 사유를 3자 이상 적어 주세요.");
+        if (detailEl) detailEl.focus();
+        return;
+      }
+      const btn = document.getElementById("doRep");
+      if (btn) { btn.disabled = true; btn.textContent = "AI가 내용을 확인하고 있어요..."; }
       try {
         const res = await fetch("api/report", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ targetType, targetId, reason })
+          body: JSON.stringify({ targetType, targetId, reason, detail })
         });
         const d = await res.json();
-        if (res.ok) { applySnap(d); toast("신고가 접수됐어요. 고마워요!"); }
-      } catch (_) {}
+        if (res.ok) {
+          applySnap(d);
+          if (d.aiVerdict === "remove" || d.aiRemoved) {
+            toast(`AI 확인 완료 · 즉시 삭제했어요 (${d.aiExplanation || "규정 위반"})`);
+          } else if (d.aiVerdict === "keep") {
+            toast(`AI 확인 완료 · 위반 내용이 없어 유지했어요 (${d.aiExplanation || "정상 게시물"})`);
+          } else {
+            toast(d.aiExplanation || "신고가 접수됐어요. 고마워요!");
+          }
+        } else {
+          toast(d.error || "신고를 보내지 못했어요.");
+        }
+      } catch (_) {
+        toast("네트워크 오류로 신고하지 못했어요.");
+      }
       closeModal(); render();
     });
   }
@@ -7839,7 +7877,7 @@ h1, h2, h3, p { margin: 0; }
         <p style="font-size:14.5px;color:var(--ink-2);line-height:1.65;margin-top:10px;">
           1. 전화번호·아이디·외부 링크는 올릴 수 없어요.<br/>
           2. 욕설이나 불편한 말은 자동으로 차단돼요.<br/>
-          3. 신고가 3회 모인 글·대화는 바로 숨겨져요.<br/>
+          3. AI가 신고된 글·대화를 즉시 판별해 위반이면 바로 삭제해요.<br/>
           4. 모든 나이대가 편안하게 응원하는 공간을 함께 지켜요.
         </p>
         <button class="btn btn-main" style="margin-top:16px;" id="okSf">확인</button>
@@ -7950,6 +7988,72 @@ h1, h2, h3, p { margin: 0; }
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !location.hostname.includes("pickle")) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
+
+  // Pull-to-refresh at the top of the screen (smooth native feel, skips when modal open or typing)
+  (function initPullToRefresh() {
+    let startY = 0, pulling = false, dist = 0, refreshing = false;
+    const THRESH = 72;
+    const ind = document.createElement("div");
+    ind.id = "ptrInd";
+    ind.setAttribute("aria-hidden", "true");
+    ind.style.cssText = "position:fixed;top:0;left:50%;transform:translate(-50%,-56px);z-index:999;width:38px;height:38px;border-radius:999px;background:#fff;box-shadow:0 6px 20px rgba(15,23,42,0.16);display:flex;align-items:center;justify-content:center;font-size:16px;color:#2563eb;pointer-events:none;transition:transform .2s ease,opacity .2s ease;opacity:0;";
+    ind.textContent = "↓";
+    document.body.appendChild(ind);
+
+    const isBlocked = () => {
+      const m = document.getElementById("modalBack");
+      if (m && m.classList.contains("on")) return true;
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA")) return true;
+      return false;
+    };
+    const scrollTopNow = () => window.scrollY || document.documentElement.scrollTop || 0;
+
+    document.addEventListener("touchstart", (e) => {
+      if (refreshing || isBlocked() || scrollTopNow() > 2 || !e.touches || e.touches.length !== 1) {
+        pulling = false; return;
+      }
+      startY = e.touches[0].clientY;
+      dist = 0;
+      pulling = true;
+      ind.style.transition = "none";
+    }, { passive: true });
+
+    document.addEventListener("touchmove", (e) => {
+      if (!pulling || refreshing || !e.touches || e.touches.length !== 1) return;
+      const dy = e.touches[0].clientY - startY;
+      if (dy <= 6 || scrollTopNow() > 2) { dist = 0; return; }
+      dist = Math.min(110, dy * 0.55);
+      const y = -48 + dist * 0.95;
+      ind.style.opacity = String(Math.min(1, dist / 45));
+      ind.style.transform = `translate(-50%, ${y}px) rotate(${Math.round(dist * 2.2)}deg)`;
+      ind.textContent = dist >= THRESH * 0.72 ? "↻" : "↓";
+    }, { passive: true });
+
+    document.addEventListener("touchend", async () => {
+      if (!pulling) return;
+      pulling = false;
+      ind.style.transition = "transform .22s ease, opacity .22s ease";
+      if (dist >= THRESH * 0.72 && !refreshing) {
+        refreshing = true;
+        ind.style.opacity = "1";
+        ind.style.transform = "translate(-50%, 16px)";
+        ind.textContent = "⟳";
+        try {
+          await refreshFeed(true);
+          toast("새로고침했어요!");
+        } catch (_) {}
+        setTimeout(() => {
+          ind.style.opacity = "0";
+          ind.style.transform = "translate(-50%, -56px)";
+          refreshing = false;
+        }, 260);
+      } else {
+        ind.style.opacity = "0";
+        ind.style.transform = "translate(-50%, -56px)";
+      }
+    }, { passive: true });
+  })();
 
   document.querySelectorAll(".nb").forEach(b => b.addEventListener("click", () => setTab(b.dataset.t)));
   render();

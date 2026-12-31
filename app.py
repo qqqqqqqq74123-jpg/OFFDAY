@@ -264,13 +264,62 @@ def check_safety_ai(*texts):
         '반드시 JSON만 반환: {"safe": true/false, "reason": "차단 시 친절하고 짧은 한국어 안내 (20자 내외)"}'
     )
     try:
-        res = _call_gemini_json(prompt, temperature=0.95)
-        if isinstance(res, dict) and res.get("safe") is False:
-            reason = str(res.get("reason") or "").strip()[:80]
-            return reason or "모두가 편안하게 쓸 수 있도록 내용을 다듬어 주세요."
+        res = _call_gemini_json(prompt, temperature=0.05, timeout_s=14)
+        if isinstance(res, dict):
+            safe_val = res.get("safe")
+            if safe_val is False or (isinstance(safe_val, str) and safe_val.strip().lower() == "false"):
+                reason = str(res.get("reason") or "").strip()[:80]
+                return reason or "모두가 편안하게 쓸 수 있도록 내용을 다듬어 주세요."
     except Exception:
         pass
     return None
+
+
+def _ai_review_report(target_type, content_text, reason_text):
+    """Review a reported post/message against the reporter's reason.
+    Returns dict: {"verdict": "remove"|"keep"|"pending", "violation": bool, "confidence": int, "explanation": str}
+    """
+    rule_err = check_safety(str(content_text or ""))
+    if rule_err:
+        return {
+            "verdict": "remove",
+            "violation": True,
+            "confidence": 100,
+            "explanation": rule_err,
+        }
+    if not GEMINI_API_KEY:
+        return {"verdict": "pending", "violation": False, "confidence": 0, "explanation": "신고가 접수되었어요."}
+    kind_label = "피드 게시물" if target_type == "post" else "그룹 채팅 메시지"
+    prompt = (
+        f"당신은 건전한 하루 미션 앱 OFFDAY의 실시간 AI 보안·신고 심사관입니다.\n"
+        f"아래 신고된 {kind_label}의 실제 내용과 신고 사유를 비교해 **진짜 위반인지, 오신고/장난 신고인지** 엄격하고 공정하게 판별하세요.\n"
+        f"[신고 사유]: {reason_text[:200]}\n"
+        f"[신고된 내용]: {content_text[:600]}\n\n"
+        f"[판별 기준]\n"
+        f"- 욕설·비속어(초성·우회 포함)·혐오·왕따·비하, 개인정보·연락처 노출, 외부 링크·만남 유도, 광고·스팸·도배, 선정적·폭력적·자해 내용, 사칭, 명백한 장난·허위 도배 → violation=true, verdict=\"remove\", confidence=75~100\n"
+        f"- 평범한 일상 기록, 긍정적인 응원, 무해한 감탄, 사소한 오타 등 문제가 없는 정상 글이 억울하게 신고됨 → violation=false, verdict=\"keep\", confidence=70~100\n"
+        f"반드시 JSON 객체 하나만 반환하세요:\n"
+        f'{{"violation":true 또는 false,"verdict":"remove" 또는 "keep","confidence":0~100 정수,"explanation":"판별 이유 한 문장(한국어, 40자 내외)"}}'
+    )
+    try:
+        res = _call_gemini_json(prompt, temperature=0.05, timeout_s=16)
+        if not isinstance(res, dict):
+            return {"verdict": "pending", "violation": False, "confidence": 0, "explanation": "신고가 접수되었어요."}
+        v = res.get("violation")
+        is_viol = (v is True) or (isinstance(v, str) and v.strip().lower() == "true")
+        verdict = str(res.get("verdict", "")).strip().lower()
+        try:
+            conf = max(0, min(100, int(float(res.get("confidence", 0)))))
+        except Exception:
+            conf = 0
+        expl = str(res.get("explanation") or "").strip()[:100]
+        if is_viol and verdict == "remove" and conf >= 70:
+            return {"verdict": "remove", "violation": True, "confidence": conf, "explanation": expl or "규정 위반으로 즉시 삭제했어요."}
+        if not is_viol and conf >= 60:
+            return {"verdict": "keep", "violation": False, "confidence": conf, "explanation": expl or "위반 내용이 없어 유지했어요."}
+        return {"verdict": "pending", "violation": is_viol, "confidence": conf, "explanation": expl or "신고가 접수되었어요."}
+    except Exception:
+        return {"verdict": "pending", "violation": False, "confidence": 0, "explanation": "신고가 접수되었어요."}
 
 
 class _PGConn:
@@ -1745,14 +1794,56 @@ def report_item():
     ttype = str(body.get("targetType", "")).strip()
     tid = str(body.get("targetId", "")).strip()
     reason = str(body.get("reason", "부적절한 내용")).strip()[:60]
+    detail = str(body.get("detail", "")).strip()[:160]
+    full_reason = f"{reason}: {detail}" if detail else reason
     if ttype not in ("post", "gmsg") or not tid:
         return jsonify({"ok": False, "error": "잘못된 요청이에요."}), 400
-    rid = f"rp_{int(time.time() * 1000)}_{uid[-4:]}"
+
+    # Fetch target content so AI can verify report vs actual text immediately
+    content_text = ""
     with get_conn() as conn:
+        if ttype == "post":
+            prow = conn.execute("SELECT author, mission_title, caption FROM posts WHERE id=?", (tid,)).fetchone()
+            if not prow:
+                return jsonify({"ok": False, "error": "이미 삭제되었거나 없는 게시물이에요."}), 404
+            content_text = f"작성자: {prow['author']} / 미션: {prow['mission_title']} / 본문: {prow['caption']}"
+        else:
+            mrow = conn.execute("SELECT author, body FROM group_messages WHERE id=?", (tid,)).fetchone()
+            if not mrow:
+                return jsonify({"ok": False, "error": "이미 삭제되었거나 없는 메시지이에요."}), 404
+            content_text = f"작성자: {mrow['author']} / 내용: {mrow['body']}"
+
+        rid = f"rp_{int(time.time() * 1000)}_{uid[-4:]}"
         conn.execute(
             "INSERT OR IGNORE INTO reports (id, target_type, target_id, reporter_id, reason, created_at) VALUES (?,?,?,?,?,?)",
-            (rid, ttype, tid, uid, reason, int(time.time())),
+            (rid, ttype, tid, uid, full_reason[:200], int(time.time())),
         )
         conn.commit()
+
+    review = _ai_review_report(ttype, content_text, full_reason)
+    removed = False
+    if review["verdict"] == "remove":
+        with get_conn() as conn:
+            if ttype == "post":
+                conn.execute("DELETE FROM comments WHERE post_id=?", (tid,))
+                conn.execute("DELETE FROM post_reactions WHERE post_id=?", (tid,))
+                conn.execute("DELETE FROM posts WHERE id=?", (tid,))
+            else:
+                conn.execute("DELETE FROM group_messages WHERE id=?", (tid,))
+            conn.commit()
+        removed = True
+    elif review["verdict"] == "keep":
+        # Avoid letting false reports auto-hide harmless content by clearing this report row
+        with get_conn() as conn:
+            conn.execute("DELETE FROM reports WHERE id=?", (rid,))
+            conn.commit()
+
     _clear_snap_cache()
-    return jsonify({"ok": True, **build_snapshot(uid)})
+    return jsonify({
+        "ok": True,
+        "aiVerdict": review["verdict"],
+        "aiRemoved": removed,
+        "aiExplanation": review["explanation"],
+        "aiConfidence": review["confidence"],
+        **build_snapshot(uid),
+    })
