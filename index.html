@@ -2235,8 +2235,8 @@ h1, h2, h3, p { margin: 0; }
       secData: "앱 · 언어 · 데이터",
       langTitle: "언어 / Language",
       pwaInstall: "웹앱 다운로드 / 홈 화면에 설치",
-      pwaClear: "웹앱 캐시 삭제 (오프라인 저장 정리)",
-      pwaClearDone: "웹앱 캐시를 깔끔하게 지웠어요!",
+      pwaClear: "웹앱 지우기 (캐시·오프라인 삭제)",
+      pwaClearDone: "웹앱 데이터를 지웠어요! 홈 화면 아이콘도 삭제하려면 안내를 확인해 주세요.",
       btnBackup: "내 기록 백업 (JSON)", btnSafety: "커뮤니티 안전 약속", btnReset: "기기 기록 초기화"
     },
     en: {
@@ -2260,8 +2260,8 @@ h1, h2, h3, p { margin: 0; }
       secData: "App · Language · Data",
       langTitle: "Language",
       pwaInstall: "Download Web App / Install",
-      pwaClear: "Clear Web App Cache",
-      pwaClearDone: "Web app cache cleared!",
+      pwaClear: "Remove Web App (Clear Offline Data)",
+      pwaClearDone: "Web app data removed!",
       btnBackup: "Backup Data (JSON)", btnSafety: "Safety Guidelines", btnReset: "Reset Device Data"
     },
     ja: {
@@ -2285,8 +2285,8 @@ h1, h2, h3, p { margin: 0; }
       secData: "アプリ・言語・データ",
       langTitle: "言語 / Language",
       pwaInstall: "Webアプリをインストール",
-      pwaClear: "Webアプリキャッシュを削除",
-      pwaClearDone: "キャッシュを削除しました！",
+      pwaClear: "Webアプリを削除 (キャッシュ消去)",
+      pwaClearDone: "Webアプリデータを削除しました！",
       btnBackup: "記録をバックアップ (JSON)", btnSafety: "コミュニティの約束", btnReset: "端末データを初期化"
     },
     zh: {
@@ -2310,8 +2310,8 @@ h1, h2, h3, p { margin: 0; }
       secData: "应用 · 语言 · 数据",
       langTitle: "语言 / Language",
       pwaInstall: "下载网页应用 / 安装",
-      pwaClear: "清除网页应用缓存",
-      pwaClearDone: "已清除缓存！",
+      pwaClear: "删除网页应用 (清除离线数据)",
+      pwaClearDone: "已清除网页应用数据！",
       btnBackup: "备份数据 (JSON)", btnSafety: "社区安全公约", btnReset: "重置本地数据"
     }
   };
@@ -2332,6 +2332,70 @@ h1, h2, h3, p { margin: 0; }
     render();
   }
   document.documentElement.lang = getLang();
+
+  function isInstalledPwa() {
+    try {
+      const standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+      if (standalone) {
+        try { localStorage.setItem("dq_pwa_installed", "1"); } catch (_) {}
+        return true;
+      }
+      return localStorage.getItem("dq_pwa_installed") === "1";
+    } catch (_) {
+      return false;
+    }
+  }
+  window.addEventListener("appinstalled", () => {
+    try { localStorage.setItem("dq_pwa_installed", "1"); } catch (_) {}
+    window._deferredPwaPrompt = null;
+    try { render(); } catch (_) {}
+  });
+  async function clearPwaData() {
+    try {
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      }
+      if ("serviceWorker" in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(r => r.unregister()));
+      }
+      localStorage.removeItem("dq_pwa_installed");
+    } catch (_) {}
+  }
+  function openPwaRemoveModal() {
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const l = getLang();
+    const title = l === "en" ? "Remove OFFDAY Web App" : l === "ja" ? "OFFDAY Webアプリ削除" : l === "zh" ? "删除 OFFDAY 网页应用" : "OFFDAY 웹앱 지우기";
+    const desc = l === "en"
+      ? (isIOS
+          ? "Clearing offline app data here removes cached files and resets install status. To remove the icon from your iPhone Home Screen: long-press icon → Edit Home Screen → tap <b>-</b> → Delete Bookmark."
+          : "Clearing offline app data here removes cached files. To uninstall completely: long-press the app icon → Uninstall.")
+      : l === "ja"
+      ? (isIOS
+          ? "オフラインデータとキャッシュを削除します。ホーム画面のアイコンも消すには、アイコンを長押し → ホーム画面を編集 → 左上の <b>-</b> を押してください。"
+          : "オフラインデータを削除します。完全に消すにはアイコンを長押し → アンインストールしてください。")
+      : l === "zh"
+      ? (isIOS
+          ? "将清除离线缓存并重置安装状态。如需删除桌面图标：长按图标 → 编辑主屏幕 → 点击左上角 <b>-</b>。"
+          : "将清除离线数据。如需彻底卸载：长按图标 → 卸载。")
+      : (isIOS
+          ? "아래 버튼을 누르면 오프라인 캐시·서비스 워커를 지우고 설치 상태를 초기화해요.<br/><br/>홈 화면 아이콘까지 지우려면: <b>아이콘 길게 누르기 → 홈 화면 편집 → 왼쪽 위 - → 북마크 삭제</b>"
+          : "아래 버튼을 누르면 오프라인 캐시·서비스 워커를 지우고 설치 상태를 초기화해요.<br/><br/>홈 화면 아이콘까지 지우려면: <b>아이콘 길게 누르기 → 설치 제거</b>");
+    const btnLbl = l === "en" ? "Clear & Reset Install Status" : l === "ja" ? "データを削除してリセット" : l === "zh" ? "清除并重置状态" : "웹앱 데이터 지우기";
+    openModal(`
+      <div class="modal-top"><strong style="font-size:18px;">${title}</strong><button class="x-btn" id="xm">×</button></div>
+      <div style="font-size:13.5px;color:var(--ink-2);line-height:1.6;background:var(--soft);padding:14px;border-radius:14px;margin:10px 0 14px;">${desc}</div>
+      <button class="btn btn-main" style="background:#dc2626;" id="confirmRmPwa">${btnLbl}</button>
+    `);
+    document.getElementById("xm").addEventListener("click", closeModal);
+    document.getElementById("confirmRmPwa").addEventListener("click", async () => {
+      await clearPwaData();
+      closeModal();
+      toast(tr("pwaClearDone"));
+      render();
+    });
+  }
 
   function openPwaInstallModal() {
     if (window._deferredPwaPrompt) {
@@ -2804,7 +2868,9 @@ h1, h2, h3, p { margin: 0; }
         <div class="start-actions">
           <button class="btn btn-main" style="min-height:52px;font-size:16px;border-radius:16px;" id="obSignup">${tr("obSignup")}</button>
           <button class="btn btn-soft" style="min-height:48px;font-size:14.5px;border-radius:16px;background:#fff;border:1px solid var(--line);" id="obLogin">${tr("obLogin")}</button>
-          <button class="btn btn-soft" style="min-height:42px;font-size:13px;border-radius:14px;background:var(--blue-soft);color:var(--blue);" id="obInstall">${tr("obInstall")}</button>
+          ${isInstalledPwa()
+            ? `<button class="btn btn-soft" style="min-height:42px;font-size:13px;border-radius:14px;background:#fef2f2;color:#dc2626;" id="obRemove">${tr("pwaClear")}</button>`
+            : `<button class="btn btn-soft" style="min-height:42px;font-size:13px;border-radius:14px;background:var(--blue-soft);color:var(--blue);" id="obInstall">${tr("obInstall")}</button>`}
         </div>
       </div>
     `;
@@ -2815,6 +2881,8 @@ h1, h2, h3, p { margin: 0; }
     if (olg) olg.addEventListener("click", () => openAuthModal("login"));
     const oin = document.getElementById("obInstall");
     if (oin) oin.addEventListener("click", openPwaInstallModal);
+    const orm = document.getElementById("obRemove");
+    if (orm) orm.addEventListener("click", openPwaRemoveModal);
   }
 
   function renderToday(root) {
@@ -5038,8 +5106,9 @@ h1, h2, h3, p { margin: 0; }
             ${LANG_OPTS.map(o => `<button type="button" data-alang="${o.id}" style="min-height:38px;border-radius:12px;font-size:13px;font-weight:700;${getLang()===o.id?"background:var(--blue);color:#fff;":"background:var(--soft);color:var(--ink-2);"}">${o.label}</button>`).join("")}
           </div>
         </div>
-        <button class="btn btn-soft" style="margin-bottom:8px;min-height:46px;font-size:14.5px;background:var(--blue-soft);color:var(--blue);" id="accInstallPwa">${tr("pwaInstall")}</button>
-        <button class="btn btn-soft" style="margin-bottom:8px;min-height:46px;font-size:14.5px;" id="accClearPwa">${tr("pwaClear")}</button>
+        ${isInstalledPwa()
+          ? `<button class="btn btn-soft" style="margin-bottom:8px;min-height:46px;font-size:14.5px;background:#fef2f2;color:#dc2626;" id="accClearPwa">${tr("pwaClear")}</button>`
+          : `<button class="btn btn-soft" style="margin-bottom:8px;min-height:46px;font-size:14.5px;background:var(--blue-soft);color:var(--blue);" id="accInstallPwa">${tr("pwaInstall")}</button>`}
         <a class="btn btn-soft" style="margin-bottom:8px;min-height:46px;font-size:14.5px;" download="offday-backup.json" href="${backupUrl}">${tr("btnBackup")}</a>
         <button class="btn btn-soft" style="margin-bottom:8px;min-height:46px;font-size:14.5px;" id="accSafety">${tr("btnSafety")}</button>
         <button class="btn btn-soft" style="min-height:46px;font-size:14.5px;color:#dc2626;" id="accReset">${tr("btnReset")}</button>
@@ -5048,19 +5117,7 @@ h1, h2, h3, p { margin: 0; }
     document.querySelectorAll("[data-alang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.alang)));
     const goRn = () => openRenameModal();
     const clrBtn = document.getElementById("accClearPwa");
-    if (clrBtn) clrBtn.addEventListener("click", async () => {
-      try {
-        if ("caches" in window) {
-          const keys = await caches.keys();
-          await Promise.all(keys.map(k => caches.delete(k)));
-        }
-        if ("serviceWorker" in navigator) {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map(r => r.unregister()));
-        }
-      } catch (_) {}
-      toast(tr("pwaClearDone"));
-    });
+    if (clrBtn) clrBtn.addEventListener("click", openPwaRemoveModal);
     const pwaBtn = document.getElementById("accInstallPwa");
     if (pwaBtn) pwaBtn.addEventListener("click", openPwaInstallModal);
     const lgBtn = document.getElementById("accLogin");
