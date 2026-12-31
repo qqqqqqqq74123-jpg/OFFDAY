@@ -842,23 +842,25 @@ def ai_verify():
         photo_info = "첨부 사진/영상 없음 (글로만 인증)"
 
     prompt = (
-        f"당신은 하루 미션 인증의 엄격하고 공정한 심사관입니다. "
-        f"사용자가 아무 사진이나 아무 글로 통과하지 못하도록 **실제로 이 미션을 수행했는지** 정확히 판별하세요.\n"
-        f"IMPORTANT OUTPUT LANGUAGE: Write the JSON fields `reason` and `observed` strictly in {lang_name}.\n\n"
+        f"당신은 하루 미션 앱 OFFDAY의 공정하고 똑똑한 AI 심사관이자 맞춤 수료증 디자이너입니다. "
+        f"진짜로 미션을 해낸 사람은 억울하게 떨어뜨리지 않고, 대충 찍은 무관한 사진이나 장난·복사 글은 정확히 걸러 내세요.\n"
+        f"IMPORTANT OUTPUT LANGUAGE: Write `reason`, `observed`, `certTheme.badgeText`, and `certTheme.tagline` strictly in {lang_name}. Keep `certTheme.sealText` as 1-2 short uppercase English words.\n\n"
         f"[미션 정보]\n"
         f"- 미션 제목: {title}\n"
         f"- 미션 설명: {desc}\n"
         f"- 분야: {cat}\n"
+        f"- 요구 사진 수: {req_photos}장\n"
         f"- 첨부 자료: {photo_info}\n"
         f"- 사용자 기록: {note or '(작성 안 함)'}\n\n"
-        f"[필수 판정 규칙]\n"
-        f"1. 첨부 이미지(또는 영상 프레임)가 있다면, 먼저 이미지에 **실제로 보이는 사물·장소·행동**을 그대로 `observed`에 적으세요.\n"
-        f"2. 이미지가 미션 제목·설명과 **직접적으로 관련**이 없으면(예: 책/공부 미션인데 음식·풍경·동물·게임 화면·셀카·빈 책상, 산책 미션인데 침대·실내·모니터, 정리 미션인데 어질러진 방·무관한 물건, 검은 화면, 흔들려 식별 불가, 의미 없는 캡처/밈) 반드시 `matched: false`, `passed: false`, `score: 0~45`를 주세요.\n"
-        f"3. 사진 없이 글만 있을 때는 미션 제목의 키워드를 대충 반복했거나('산책했음', '공부 완료', '재밌었다', '오늘 미션 끝', 'ㅋㅋ', 'asdf' 등) 아무나 지어낼 수 있는 뻔한 문장이면 반드시 `matched: false`, `passed: false`, `score: 0~55`를 주세요.\n"
-        f"4. 실제 미션 수행 장면·결과물·구체적인 행동/감각/장소/시간 디테일이 확실히 일치할 때만 `matched: true`, `passed: true`, `score: 70~100`을 주세요.\n"
-        f"5. 애매하거나 확인이 안 되면 절대 봐주지 말고 `passed: false`로 판정하고, 어떤 사진이나 내용을 올려야 통과되는지 `reason`에 친절하고 명확하게 1문장으로 안내하세요.\n\n"
+        f"[정확·공정 판정 규칙]\n"
+        f"1. 먼저 첨부 이미지/영상 프레임(또는 글)에서 **실제로 확인되는 사물·장소·행동·핵심 디테일**을 객관적으로 `observed`에 1줄로 적으세요.\n"
+        f"2. 사진이 여러 장일 때는 **모든 장을 함께 보고** 요구 수({req_photos}장)와 미션 취지에 맞는지 확인하세요. 완전히 똑같은 사진 반복이나 무관한 사진 섞기는 감점/미통과 처리하세요.\n"
+        f"3. **확실히 무관하거나 무성의한 인증은 엄격하게 미통과(`matched:false, passed:false, score:0~50`)**: 검은 화면, 심하게 흔들려 식별 불가, 밈/스톡 이미지/게임 화면, 미션과 전혀 다른 물건·장소, 또는 사진 없이 '했음/완료/재밌었다/오늘 미션 끝/ㅋㅋ/asdf'처럼 대충 반복한 글.\n"
+        f"4. **실제 수행의 자연스러운 간접 증거는 공정하게 인정**: 산책/걷기(야외 풍경, 하늘, 신발, 산책로, 걸음수/만보기 캡처), 음악 듣기(재생 화면, 이어폰, 감상 포인트), 그림/글쓰기(스케치북, 메모, 태블릿, 펜), 정리/청소(정돈된 책상·방), 공부(노트, 책, 문제 풀이), 스트레칭/휴식(매트, 물컵, 구체적인 감각·시간 기록). 실제 수행과 자연스럽게 이어지면 `matched:true, passed:true, score:70~100`을 주세요.\n"
+        f"5. `reason`은 **왜 통과했는지**(실제로 본 장면/적은 디테일 언급) 또는 **왜 통과되지 않았는지**(부족한 점과 무엇을 올리면 통과할지) 한눈에 이해되게 1문장으로 친절하고 구체적으로 쓰세요.\n"
+        f"6. `passed`가 `true`일 때는 이 미션의 분위기·계절·분야·색감에 **딱 어울리는 수료증 디자인 테마(`certTheme`)**도 직접 설계해 주세요. (예: 산책/자연=숲·하늘 톤, 음악/밤=딥 블루·바이올렛, 창작/그림=코랄·앰버, 공부/집중=인디고·슬레이트, 휴식/차=세이지·크림)\n\n"
         f"반드시 JSON 객체 하나만 반환하세요:\n"
-        f'{{"observed":"이미지나 글에서 실제로 확인된 내용 한 줄","matched":true 또는 false,"passed":true 또는 false,"score":0~100 정수,"reason":"사용자에게 보여 줄 1문장 한국어 판정 이유(미통과면 왜 안 맞는지와 다시 올릴 것 안내)"}}'
+        f'{{"observed":"실제로 확인된 내용 한 줄","matched":true 또는 false,"passed":true 또는 false,"score":0~100 정수,"reason":"통과/미통과 이유 1문장","certTheme":{{"badgeText":"미션 맞춤 짧은 타이틀(10자 이내)","tagline":"미션에 어울리는 감성 한 줄 칭찬(22자 이내)","primary":"#진한메인HEX","secondary":"#보조HEX","bg":"#밝은배경HEX","sealText":"UPPERCASE 1-2 WORDS"}}}}'
     )
     try:
         res = _call_gemini_json(prompt, images=parsed_images, temperature=0.1, timeout_s=18)
@@ -882,6 +884,19 @@ def ai_verify():
         reason = str(res.get("reason", "")).strip()[:140]
         if not reason:
             reason = "미션 수행 내용을 확인했어요!" if passed else "올린 내용과 미션이 잘 맞지 않아요. 미션과 직접 관련된 사진이나 구체적인 기록을 올려 주세요."
+        def _clean_hex(v, fallback):
+            s = str(v or "").strip()
+            return s if re.fullmatch(r"#[0-9a-fA-F]{6}", s) else fallback
+
+        raw_theme = res.get("certTheme") if isinstance(res.get("certTheme"), dict) else {}
+        cert_theme = {
+            "badgeText": str(raw_theme.get("badgeText", "")).strip()[:18] or (title[:10] if title else "오늘의 완주"),
+            "tagline": str(raw_theme.get("tagline", "")).strip()[:36] or "작은 실천이 오늘을 바꿨어요",
+            "primary": _clean_hex(raw_theme.get("primary"), "#2563eb"),
+            "secondary": _clean_hex(raw_theme.get("secondary"), "#0ea5e9"),
+            "bg": _clean_hex(raw_theme.get("bg"), "#f0f7ff"),
+            "sealText": re.sub(r"[^A-Z0-9 ]", "", str(raw_theme.get("sealText", "")).upper()).strip()[:14] or "VERIFIED",
+        }
         return jsonify({
             "ok": True,
             "passed": passed,
@@ -889,6 +904,7 @@ def ai_verify():
             "score": score,
             "reason": reason,
             "observed": str(res.get("observed", "")).strip()[:120],
+            "certTheme": cert_theme if passed else None,
             "ai": True,
         })
     except Exception as e:

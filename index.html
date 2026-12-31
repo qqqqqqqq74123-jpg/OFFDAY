@@ -770,13 +770,14 @@ h1, h2, h3, p { margin: 0; }
   ];
 
   const TIERS = {
-    easy:   { id: "easy",   name: "가볍게", color: "#0ea48f", cert: "하루 시작 수료증", tokens: 1 },
-    normal: { id: "normal", name: "보통",   color: "#1d63ff", cert: "일상 전환 수료증", tokens: 2 },
-    hard:   { id: "hard",   name: "도전",   color: "#d98a0b", cert: "집중 완주 수료증", tokens: 3 },
-    legend: { id: "legend", name: "어려움", color: "#7c5cfa", cert: "깊은 몰입 수료증", tokens: 5 }
+    easy:   { id: "easy",   name: "가볍게", color: "#0ea48f", cert: "하루 시작 수료증", tokens: 0 },
+    normal: { id: "normal", name: "보통",   color: "#1d63ff", cert: "일상 전환 수료증", tokens: 1 },
+    hard:   { id: "hard",   name: "도전",   color: "#d98a0b", cert: "집중 완주 수료증", tokens: 2 },
+    legend: { id: "legend", name: "어려움", color: "#7c5cfa", cert: "깊은 몰입 수료증", tokens: 4 }
   };
 
   const CERT_TEMPLATES = [
+    { id: "ai",       name: "AI 맞춤" },
     { id: "photo",    name: "포토 액자" },
     { id: "polaroid", name: "폴라로이드" },
     { id: "ticket",   name: "보딩 티켓" },
@@ -1090,7 +1091,7 @@ h1, h2, h3, p { margin: 0; }
     st.streak = (last === yest) ? (st.streak + 1) : 1;
     localStorage.setItem(K.dailyStampDate, today);
     localStorage.setItem(K.streak, String(st.streak));
-    const bonusTokens = (st.streak > 0 && st.streak % 7 === 0) ? 10 : 0;
+    const bonusTokens = (st.streak > 0 && st.streak % 7 === 0) ? 5 : 0;
     return { stamped: true, bonusTokens, streak: st.streak };
   }
 
@@ -1391,7 +1392,7 @@ h1, h2, h3, p { margin: 0; }
         const picked = Number(b.dataset.qa);
         const ok = picked === item.ans;
         if (ok) {
-          st.tokens += 3;
+          st.tokens += 1;
           localStorage.setItem(K.tokens, String(st.tokens));
           toast("정답! 토큰 +3개 받았어요!");
         }
@@ -1421,8 +1422,10 @@ h1, h2, h3, p { margin: 0; }
     const profile = st.profile || { cats: ["outdoor", "creative"], time: 20, age: 16 };
     const queue = st.missionQueue || [];
     const seenTitles = (st.completions || []).map(x => x.title).concat(queue.map(x => x.title)).slice(0, 25);
-    const customTopic = opts.lucky
-      ? "짧고 색다르며 기분 전환되는 특별한 행운 미션 (5~15분, 2배 보상용)"
+    const customTopic = opts.rare
+      ? "도전적이지만 충분히 현실적으로 해낼 수 있는 45~60분짜리 고보상 챌린지 미션"
+      : opts.lucky
+      ? "짧고 색다르며 기분 전환되는 특별한 행운 미션 (5~15분, 보너스 보상용)"
       : (opts.customTopic !== undefined ? opts.customTopic : (profile.customTopic || ""));
     try {
       const res = await apiFetch("api/ai/mission", {
@@ -1577,7 +1580,64 @@ h1, h2, h3, p { margin: 0; }
         const sn = certSerial(rec);
         const titleShort = String(rec.title || "").slice(0, 26);
 
-        if (useTpl === "photo" && imgObj) {
+        if (useTpl === "ai") {
+          const th = (rec && rec.certTheme) || {};
+          const c1 = /^#[0-9a-fA-F]{6}$/.test(th.primary || "") ? th.primary : t.color;
+          const c2 = /^#[0-9a-fA-F]{6}$/.test(th.secondary || "") ? th.secondary : "#38bdf8";
+          const bgHex = /^#[0-9a-fA-F]{6}$/.test(th.bg || "") ? th.bg : "#f0f7ff";
+          const badgeTxt = String(th.badgeText || t.cert).slice(0, 18);
+          const tagTxt = String(th.tagline || "작은 실천이 오늘을 바꿨어요").slice(0, 34);
+          const sealTxt = String(th.sealText || "VERIFIED").slice(0, 14);
+          const bgGrad = x.createLinearGradient(0, 0, 960, 680);
+          bgGrad.addColorStop(0, bgHex); bgGrad.addColorStop(1, "#ffffff");
+          x.fillStyle = bgGrad; x.fillRect(0, 0, 960, 680);
+          x.fillStyle = c1 + "18"; x.beginPath(); x.arc(860, 90, 210, 0, Math.PI * 2); x.fill();
+          x.fillStyle = c2 + "1c"; x.beginPath(); x.arc(90, 610, 190, 0, Math.PI * 2); x.fill();
+          drawFourStar(x, 825, 118, 22, c1, 0.55); drawFourStar(x, 118, 560, 18, c2, 0.55);
+          x.save(); x.shadowColor = "rgba(15,23,42,0.10)"; x.shadowBlur = 32; x.shadowOffsetY = 14;
+          x.fillStyle = "#ffffff"; x.beginPath(); x.roundRect(54, 54, 852, 572, 32); x.fill(); x.restore();
+          x.strokeStyle = c1 + "33"; x.lineWidth = 2; x.beginPath(); x.roundRect(54, 54, 852, 572, 32); x.stroke();
+          const rib = x.createLinearGradient(54, 54, 906, 54);
+          rib.addColorStop(0, c1); rib.addColorStop(1, c2);
+          x.save(); x.beginPath(); x.roundRect(54, 54, 852, 572, 32); x.clip();
+          x.fillStyle = rib; x.fillRect(54, 54, 852, 16); x.restore();
+          x.fillStyle = c1 + "16"; x.beginPath(); x.roundRect(104, 110, 260, 42, 21); x.fill();
+          x.textAlign = "left"; x.fillStyle = c1; x.font = "800 17px 'Pretendard', sans-serif";
+          x.fillText(`✦ ${badgeTxt}`, 128, 137);
+          x.textAlign = "right"; x.fillStyle = "#94a3b8"; x.font = "700 15px 'Pretendard', sans-serif";
+          x.fillText(`OFFDAY AI  ·  ${sn}`, 856, 137);
+          const textW = imgObj ? 510 : 750;
+          if (imgObj) {
+            x.save(); x.beginPath(); x.roundRect(638, 184, 218, 218, 24); x.clip();
+            drawCover(x, imgObj, 638, 184, 218, 218); x.restore();
+            x.strokeStyle = c1 + "44"; x.lineWidth = 3; x.beginPath(); x.roundRect(638, 184, 218, 218, 24); x.stroke();
+          }
+          x.textAlign = "left"; x.fillStyle = "#0f172a"; x.font = "900 44px 'Pretendard', sans-serif";
+          x.fillText(t.cert, 104, 224);
+          x.fillStyle = c1; x.font = "700 22px 'Pretendard', sans-serif";
+          x.fillText(tagTxt, 104, 266);
+          x.fillStyle = bgHex; x.beginPath(); x.roundRect(104, 304, textW, 104, 20); x.fill();
+          x.strokeStyle = c1 + "28"; x.lineWidth = 1.5; x.stroke();
+          x.fillStyle = "#64748b"; x.font = "700 14px 'Pretendard', sans-serif";
+          x.fillText("COMPLETED MISSION", 132, 336);
+          x.fillStyle = "#1e293b"; x.font = "800 25px 'Pretendard', sans-serif";
+          x.fillText(imgObj ? titleShort.slice(0, 18) : titleShort, 132, 378);
+          x.fillStyle = "#334155"; x.font = "700 19px 'Pretendard', sans-serif";
+          x.fillText(`${rec.name}  ·  ${rec.date}`, 104, 514);
+          x.fillStyle = "#64748b"; x.font = "600 16px 'Pretendard', sans-serif";
+          const tokTxt = (rec.tokens || 0) > 0 ? `+${rec.tokens} TOKEN` : "쉬운 미션 적립";
+          x.fillText(`${t.name} 단계  ·  ${tokTxt}  ·  AI SCORE ${rec.score}`, 104, 548);
+          x.save(); x.translate(788, 516);
+          const sg = x.createLinearGradient(-56, -56, 56, 56);
+          sg.addColorStop(0, c1); sg.addColorStop(1, c2);
+          x.fillStyle = sg; x.beginPath(); x.arc(0, 0, 56, 0, Math.PI * 2); x.fill();
+          x.strokeStyle = "rgba(255,255,255,0.65)"; x.lineWidth = 2.5; x.setLineDash([5, 4]);
+          x.beginPath(); x.arc(0, 0, 46, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
+          x.textAlign = "center"; x.fillStyle = "#ffffff";
+          x.font = "900 28px 'Pretendard', sans-serif"; x.fillText(String(rec.score), 0, 4);
+          x.font = "800 10px 'Pretendard', sans-serif"; x.fillText(sealTxt, 0, 24);
+          x.restore();
+        } else if (useTpl === "photo" && imgObj) {
           drawCover(x, imgObj, 0, 0, 960, 680);
           const g = x.createLinearGradient(0, 0, 0, 680);
           g.addColorStop(0, "rgba(15,23,42,0.18)");
@@ -2067,7 +2127,7 @@ h1, h2, h3, p { margin: 0; }
 
         x.fillStyle = "#fde68a";
         x.font = "700 15px 'Pretendard', sans-serif";
-        x.fillText(`${cb.owner} 전용 에디션  ·  ${cb.date}`, CX, py + 67);
+        x.fillText(String(cb.subtitle || `${cb.owner} 전용 에디션  ·  ${cb.date}`).slice(0, 28), CX, py + 67);
 
         // Micro footer
         x.fillStyle = "rgba(255,255,255,0.42)";
@@ -2082,29 +2142,31 @@ h1, h2, h3, p { margin: 0; }
     });
   }
 
-  async function craftCustomBadge(photoDataUrl) {
+  const BADGE_PALETTES = [
+    ["#3b82f6", "#7c3aed", "사파이어"],
+    ["#ec4899", "#f59e0b", "로즈골드"],
+    ["#10b981", "#0284c7", "에메랄드"],
+    ["#8b5cf6", "#06b6d4", "아메시스트"],
+    ["#eab308", "#334155", "골드블랙"]
+  ];
+
+  async function craftCustomBadge(photoDataUrl, opts = {}) {
     if (st.tokens < 4) { toast("토큰이 4개 필요해요!"); return null; }
     const last = st.completions[0] || { title: "나만의 기록", cat: "creative", tier: "normal", date: todayStr() };
-    const palettes = [
-      ["#3b82f6", "#7c3aed"], // Iridescent Sapphire
-      ["#ec4899", "#f59e0b"], // Rose Gold Sunset
-      ["#10b981", "#0284c7"], // Aurora Emerald
-      ["#8b5cf6", "#06b6d4"], // Amethyst Chrome
-      ["#eab308", "#334155"]  // Obsidian Gold
-    ];
-    const p = palettes[st.customBadges.length % palettes.length];
+    const p = BADGE_PALETTES[Number.isInteger(opts.palIdx) ? opts.palIdx : (st.customBadges.length % BADGE_PALETTES.length)] || BADGE_PALETTES[0];
     const catWords = { outdoor: "바람", creative: "영감", music: "멜로디", photo: "장면", cafe: "온기", study: "기록", social: "마음", room: "공간" };
     const w = catWords[last.cat] || "순간";
     const serial = "#" + String(st.customBadges.length + 1).padStart(4, "0");
-    const shortTitle = last.title.replace(/\s+/g, "").slice(0, 2) || "기록";
+    const defaultShort = last.title.replace(/\s+/g, "").slice(0, 2) || "기록";
     const cb = {
       id: "cb_" + Date.now(),
-      name: `${w}의 ${st.profile.name}`,
-      missionTitle: last.title,
+      name: (opts.name || `${w}의 ${st.profile.name}`).trim().slice(0, 14),
+      missionTitle: (opts.missionTitle || last.title).trim().slice(0, 40),
+      subtitle: (opts.subtitle || "").trim().slice(0, 28),
       owner: st.profile.name,
       date: todayStr(),
       serial,
-      shortTitle,
+      shortTitle: (opts.shortTitle || defaultShort).trim().slice(0, 2),
       c1: p[0],
       c2: p[1],
       hasPhoto: !!photoDataUrl
@@ -3956,7 +4018,7 @@ h1, h2, h3, p { margin: 0; }
 
       ${st.mode === "pick" ? `
         <div class="hero-card ${m.source === "surprise" ? "lucky" : ""}">
-          ${m.source === "surprise" ? `<div class="lucky-banner">✨ LUCKY 미션 · 토큰 2배 +30pt 보너스</div>` : ""}
+          ${m.source === "surprise" ? `<div class="lucky-banner">✨ LUCKY 미션 · 토큰 +1 · +30pt 보너스</div>` : (m.source === "rare" ? `<div class="lucky-banner" style="background:linear-gradient(135deg,#7c3aed,#db2777);">🔥 10% 희귀 도전 · 토큰 +6 · +120pt</div>` : "")}
           <div class="m-top">
             <span class="m-meta-txt">${catName(m.cat)} · ${t.name} · ${esc(locMission(m).time || "20분")}</span>
             <span class="m-tok-txt">${m.source === "surprise" ? `2× +${t.tokens * 2}` : `+${t.tokens}`}</span>
@@ -4162,12 +4224,11 @@ h1, h2, h3, p { margin: 0; }
         <div class="card">
           <div style="text-align:center;">
             <span class="chip ${r.tier}">${TIERS[r.tier].name} 완료</span>
-            <h2 style="font-size:23px;font-weight:800;margin-top:9px;">인증 통과! 수료증이 나왔어요</h2>
-            ${r.reason ? `<p style="font-size:13.5px;color:var(--ink-2);margin-top:6px;line-height:1.5;">${esc(r.reason)}</p>` : ""}
+            <h2 style="font-size:23px;font-weight:800;margin-top:9px;">인증 통과! 맞춤 수료증이 나왔어요</h2>
           </div>
           <div class="score-3">
             <div class="score-box"><b>${r.score}점</b><span>종합</span></div>
-            <div class="score-box"><b>+${r.tokens || 1}</b><span>토큰</span></div>
+            <div class="score-box"><b>+${r.tokens || 0}</b><span>토큰</span></div>
             <div class="score-box"><b>${st.tokens}/4</b><span>제작 게이지</span></div>
           </div>
           ${st.tokens >= 4 ? `<button class="btn btn-pink" style="margin-bottom:10px;min-height:46px;font-size:14.5px;" id="craftNow">토큰 4개로 나만의 뱃지 만들기</button>` : ""}
@@ -4187,6 +4248,13 @@ h1, h2, h3, p { margin: 0; }
           </div>
 
           <img class="cert-img" id="certPreview" src="${st.certUrl}" alt="수료증" style="box-shadow:0 14px 32px rgba(15,23,42,0.12);border-radius:18px;animation:badgePop 0.45s cubic-bezier(0.22,1,0.36,1);" />
+          ${(r.reason || r.observed) ? `
+            <div style="margin-top:12px;padding:12px 14px;border-radius:14px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:13px;line-height:1.55;">
+              <b style="display:block;margin-bottom:3px;">✓ 통과 이유</b>
+              ${r.reason ? `${esc(r.reason)}` : ""}
+              ${r.observed ? `<div style="margin-top:4px;font-size:12px;color:#047857;opacity:0.9;">확인된 내용: ${esc(r.observed)}</div>` : ""}
+            </div>
+          ` : ""}
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;">
             <a class="btn btn-soft" download="offday-cert.png" href="${st.certUrl}" id="dlCert">사진 저장</a>
@@ -4268,7 +4336,7 @@ h1, h2, h3, p { margin: 0; }
 
         ${st.verifyError ? `
           <div style="margin-top:12px;padding:12px 13px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:13px;line-height:1.5;">
-            <b>아직 완료되지 않았어요${typeof st.verifyError.score === "number" ? ` · ${st.verifyError.score}점` : ""}</b><br/>
+            <b>✕ 미통과 이유${typeof st.verifyError.score === "number" ? ` · ${st.verifyError.score}점` : ""}</b><br/>
             ${esc(st.verifyError.reason)}
           </div>
         ` : ""}
@@ -4514,18 +4582,28 @@ h1, h2, h3, p { margin: 0; }
 
       const tInfo = TIERS[m.tier] || TIERS.normal;
       const isLucky = m.source === "surprise";
-      const earnedTokens = (tInfo.tokens || 1) * (isLucky ? 2 : 1);
+      const isRare = m.source === "rare";
+      let easyShardBonus = 0;
+      let easyShardCount = Number(localStorage.getItem("dq_easy_shards") || 0);
+      if (m.tier === "easy") {
+        easyShardCount += 1;
+        if (easyShardCount >= 3) { easyShardCount = 0; easyShardBonus = 1; }
+        localStorage.setItem("dq_easy_shards", String(easyShardCount));
+      }
+      const earnedTokens = (typeof tInfo.tokens === "number" ? tInfo.tokens : 1) + easyShardBonus + (isLucky ? 1 : 0) + (isRare ? 2 : 0);
       const baseXp = { easy: 60, normal: 120, hard: 220, legend: 400 }[m.tier] || 100;
-      const xp = baseXp + (isLucky ? 30 : 0);
+      const xp = baseXp + (isLucky ? 30 : 0) + (isRare ? 120 : 0);
       const score = Math.max(70, Math.min(100, Number(verdict.score) || 85));
       const rec = {
         id: "r_"+Date.now(), name: st.profile.name, title: m.title, cat: m.cat, tier: m.tier,
         source: m.source, score, xp, tokens: earnedTokens, date: todayStr(), note: noteText,
         reason: verdict.reason || "",
+        observed: verdict.observed || "",
+        certTheme: verdict.certTheme || null,
         hadPhoto: rawImgs.length > 0,
         hadVideo: !!(isVideo || videoUrls.length > 0),
         hour: new Date().getHours(),
-        tpl: "ticket"
+        tpl: verdict.certTheme ? "ai" : "ticket"
       };
       const prevLv = getLevel(st.xp);
       st.completions = [rec, ...st.completions];
@@ -4540,7 +4618,7 @@ h1, h2, h3, p { margin: 0; }
       const newly = addBadges(rec, isVideo);
       // Separate verification media from certificate photo: user picks cert image separately after passing
       st.certPhotoUrl = null;
-      st.certTpl = "ticket";
+      st.certTpl = rec.certTheme ? "ai" : "ticket";
       st.certUrl = await makeCertAsync(rec, st.certTpl, null);
       st.result = rec;
       st.loading = false;
@@ -4553,9 +4631,15 @@ h1, h2, h3, p { margin: 0; }
       } else {
         st.mission = pickMission(st.profile, m.id);
         if (st.mission) st.missionQueue = [st.mission];
-        // Immediately replace fallback with a brand-new unique AI mission
-        generateFreshAiMission().then(aiM => {
+        // Immediately replace fallback with a brand-new unique AI mission (10% rare challenge!)
+        const isRareChallenge = Math.random() < 0.10;
+        generateFreshAiMission(isRareChallenge ? { rare: true } : {}).then(aiM => {
           if (aiM) {
+            if (isRareChallenge) {
+              aiM.tier = "legend";
+              aiM.source = "rare";
+              toast("✦ 10% 희귀 도전 미션 등장! 완료 시 큰 보상이 있어요!");
+            }
             st.missionQueue = (st.missionQueue || []).filter(x => !String(x.id).startsWith(String(st.mission && st.mission.id || "__none")));
             pushMission(aiM, true);
             render();
@@ -4744,6 +4828,75 @@ h1, h2, h3, p { margin: 0; }
     });
   }
 
+  function openFreePostModal() {
+    const done = (st.completions || []).slice(0, 12);
+    let mode = "free";
+    let selCertId = done[0] ? done[0].id : "";
+    let selCat = (st.profile && st.profile.cats && st.profile.cats[0]) || "outdoor";
+    const renderComposer = () => {
+      openModal(`
+        <div class="modal-top"><strong style="font-size:18px;">피드에 올리기</strong><button class="x-btn" id="xm">×</button></div>
+        <div class="tabs-2" style="margin:6px 0 12px;">
+          <button type="button" class="tab-b ${mode==="free"?"on":""}" id="fpModeFree">자유 기록</button>
+          <button type="button" class="tab-b ${mode==="cert"?"on":""}" id="fpModeCert" ${done.length?"":"disabled"}>내 수료증 (${done.length})</button>
+        </div>
+        ${mode === "free" ? `
+          <div class="label">제목 / 한 줄 주제</div>
+          <input class="input" id="fpTitle" maxlength="60" placeholder="예: 오늘도 산책 다녀왔어요!" style="margin-bottom:10px;" />
+          <div class="label">관심 분야</div>
+          <div class="cat-strip" id="fpCatRow" style="margin-bottom:10px;">
+            ${CATS.map(c => `<button type="button" class="cat-chip ${selCat===c.id?"on":""}" data-fpc="${c.id}">${esc(c.name)}</button>`).join("")}
+          </div>
+          <div class="label">내용</div>
+          <textarea class="textarea" id="fpBody" maxlength="280" placeholder="오늘의 기분, 팁, 소소한 기록을 편하게 나눠 보세요!" style="min-height:92px;"></textarea>
+        ` : `
+          <div class="label">공유할 수료증 고르기</div>
+          <select class="select" id="fpCertSel" style="margin-bottom:10px;">
+            ${done.map(r => `<option value="${esc(r.id)}" ${r.id===selCertId?"selected":""}>${esc(r.title)} · ${r.score}점 (${esc(r.date)})</option>`).join("")}
+          </select>
+          <div class="label">함께 남길 말 (선택)</div>
+          <textarea class="textarea" id="fpCertBody" maxlength="280" placeholder="미션을 해낸 소감이나 응원 한 마디를 남겨 보세요!" style="min-height:84px;"></textarea>
+        `}
+        <button class="btn btn-main" id="fpSubmit" style="margin-top:14px;">피드에 게시하기</button>
+      `);
+      document.getElementById("xm").addEventListener("click", closeModal);
+      document.getElementById("fpModeFree").addEventListener("click", () => { mode = "free"; renderComposer(); });
+      const cb = document.getElementById("fpModeCert");
+      if (cb && done.length) cb.addEventListener("click", () => { mode = "cert"; renderComposer(); });
+      document.querySelectorAll("#fpCatRow [data-fpc]").forEach(btn => btn.addEventListener("click", () => {
+        selCat = btn.dataset.fpc;
+        document.querySelectorAll("#fpCatRow [data-fpc]").forEach(x => x.classList.toggle("on", x.dataset.fpc === selCat));
+      }));
+      const cs = document.getElementById("fpCertSel");
+      if (cs) cs.addEventListener("change", () => { selCertId = cs.value; });
+      document.getElementById("fpSubmit").addEventListener("click", async () => {
+        const go = document.getElementById("fpSubmit");
+        let payload;
+        if (mode === "free") {
+          const title = document.getElementById("fpTitle").value.trim();
+          const caption = document.getElementById("fpBody").value.trim();
+          if (title.length < 2) { toast("제목을 2자 이상 적어 주세요!"); return; }
+          payload = { author: st.profile.name, cat: selCat, tier: "normal", missionTitle: title, score: 100, caption };
+        } else {
+          const rec = done.find(r => r.id === selCertId) || done[0];
+          if (!rec) return;
+          const caption = document.getElementById("fpCertBody").value.trim() || rec.note || `${rec.title} 완료!`;
+          payload = { author: st.profile.name, cat: rec.cat, tier: rec.tier, missionTitle: rec.title, score: rec.score, caption };
+        }
+        go.disabled = true; go.textContent = "게시 중...";
+        try {
+          const res = await fetch("api/posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+          const d = await res.json();
+          if (!res.ok) { toast(d.error || "올리지 못했어요."); go.disabled = false; go.textContent = "피드에 게시하기"; return; }
+          applySnap(d); closeModal(); toast("피드에 게시했어요!"); render();
+        } catch (_) {
+          toast("서버 연결을 확인해 주세요."); go.disabled = false; go.textContent = "피드에 게시하기";
+        }
+      });
+    };
+    renderComposer();
+  }
+
   function openDeletePostModal(postId, title) {
     openModal(`
       <div class="modal-top"><strong style="font-size:18px;">게시물 삭제</strong><button class="x-btn" id="xm">×</button></div>
@@ -4817,11 +4970,18 @@ h1, h2, h3, p { margin: 0; }
       <input id="gn" class="input" maxlength="24" placeholder="예: 아침 산책 모임" />
       <label class="label" for="gt">한 줄 소개</label>
       <input id="gt" class="input" maxlength="60" placeholder="함께 가볍게 하루를 챙기는 모임" />
-      <label class="label" for="gc">분야</label>
-      <select id="gc" class="select">${CATS.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select>
-      <button class="btn btn-main" style="margin-top:16px;" id="goCreateG">만들기</button>
+      <label class="label">그룹 관심 분야</label>
+      <input type="hidden" id="gc" value="${CATS[0].id}" />
+      <div class="cat-strip" id="gcChips" style="margin:6px 0 4px;">
+        ${CATS.map((c, i) => `<button type="button" class="cat-chip ${i===0?"on":""}" data-gcat="${c.id}">${esc(c.name)}</button>`).join("")}
+      </div>
+      <button class="btn btn-main" style="margin-top:16px;" id="goCreateG">그룹 만들기</button>
     `);
     document.getElementById("xm").addEventListener("click", closeModal);
+    document.querySelectorAll("#gcChips [data-gcat]").forEach(btn => btn.addEventListener("click", () => {
+      document.getElementById("gc").value = btn.dataset.gcat;
+      document.querySelectorAll("#gcChips [data-gcat]").forEach(x => x.classList.toggle("on", x.dataset.gcat === btn.dataset.gcat));
+    }));
     document.getElementById("goCreateG").addEventListener("click", async () => {
       const name = document.getElementById("gn").value.trim();
       const tagline = document.getElementById("gt").value.trim();
@@ -5082,6 +5242,7 @@ h1, h2, h3, p { margin: 0; }
     const posts = [...filtered].sort((a, b) => st.commSort === "popular" ? totalLikes(b) - totalLikes(a) : 0);
     const cats = [{ id: "all", name: "전체" }, ...CATS];
     root.innerHTML = `${subTabs}
+      <button class="btn btn-main" id="newFeedPostBtn" style="margin-bottom:12px;min-height:46px;font-size:14.5px;width:100%;">＋ 글 · 수료증 올리기</button>
       <div class="comm-bar">
         <span class="comm-count">${st.commOnlyMine ? `내가 올린 글 · ${posts.length}건` : `함께하는 기록 · ${posts.length}건`}</span>
         <div class="sort-pills">
@@ -5142,6 +5303,8 @@ h1, h2, h3, p { margin: 0; }
       `}
     `;
     bindSub();
+    const npb = document.getElementById("newFeedPostBtn");
+    if (npb) npb.addEventListener("click", () => openFreePostModal());
     const tm = document.getElementById("toggleMine");
     if (tm) tm.addEventListener("click", () => { st.commOnlyMine = !st.commOnlyMine; render(); });
     root.querySelectorAll("[data-sort]").forEach(b => b.addEventListener("click", () => { st.commOnlyMine = false; st.commSort = b.dataset.sort; render(); }));
@@ -5251,20 +5414,80 @@ h1, h2, h3, p { margin: 0; }
 
   function openConfirmCraftModal(photoDataUrl) {
     if (st.tokens < 4) { toast("토큰이 4개 필요해요!"); return; }
+    const last = st.completions[0] || { title: "나만의 기록", cat: "creative" };
+    const defaultShort = last.title.replace(/\s+/g, "").slice(0, 2) || "기록";
+    let selPal = st.customBadges.length % BADGE_PALETTES.length;
     openModal(`
-      <div class="modal-top"><strong style="font-size:18px;">특별 뱃지 만들기</strong><button class="x-btn" id="xm">×</button></div>
-      <p style="font-size:15.5px;color:var(--ink);line-height:1.55;margin:12px 0 20px;">토큰 4개를 이용해서 특별 뱃지를 만들겠습니까?</p>
+      <div class="modal-top"><strong style="font-size:18px;">특별 뱃지 직접 만들기</strong><button class="x-btn" id="xm">×</button></div>
+      <p style="font-size:13.5px;color:var(--ink-2);margin:4px 0 12px;">토큰 4개를 사용해 나만의 문구와 색으로 뱃지를 만들어요.</p>
+      <div class="label">뱃지 이름 (최대 14자)</div>
+      <input class="input" id="cbName" maxlength="14" value="${esc(`${st.profile.name}의 기록`)}" placeholder="예: 새벽 산책가" style="margin-bottom:10px;" />
+      <div class="label">가운데 글자 (최대 2자)</div>
+      <input class="input" id="cbShort" maxlength="2" value="${esc(defaultShort)}" placeholder="예: 별, ✦, 끝" style="margin-bottom:10px;" />
+      <div class="label">하단 한 줄 문구 (선택)</div>
+      <input class="input" id="cbSub" maxlength="28" value="" placeholder="예: 2026년 마지막 날의 작은 약속" style="margin-bottom:10px;" />
+      <div class="label">색상 테마</div>
+      <div class="tpl-row" id="cbPalRow" style="margin-bottom:14px;">
+        ${BADGE_PALETTES.map((p, i) => `<button type="button" class="tpl-b ${i===selPal?"on":""}" data-pi="${i}" style="border-left:6px solid ${p[0]};">${p[2]}</button>`).join("")}
+      </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <button class="btn btn-soft" id="cancelCraft" style="min-height:46px;">취소</button>
-        <button class="btn btn-main" id="doCraft" style="min-height:46px;">만들기</button>
+        <button class="btn btn-main" id="doCraft" style="min-height:46px;">토큰 4개로 만들기</button>
       </div>
     `);
     document.getElementById("xm").addEventListener("click", closeModal);
     document.getElementById("cancelCraft").addEventListener("click", closeModal);
+    document.querySelectorAll("#cbPalRow [data-pi]").forEach(btn => btn.addEventListener("click", () => {
+      selPal = Number(btn.dataset.pi);
+      document.querySelectorAll("#cbPalRow [data-pi]").forEach(x => x.classList.toggle("on", Number(x.dataset.pi) === selPal));
+    }));
     document.getElementById("doCraft").addEventListener("click", async () => {
+      const name = document.getElementById("cbName").value;
+      const shortTitle = document.getElementById("cbShort").value;
+      const subtitle = document.getElementById("cbSub").value;
       closeModal();
-      const cb = await craftCustomBadge(photoDataUrl || null);
+      const cb = await craftCustomBadge(photoDataUrl || null, { name, shortTitle, subtitle, palIdx: selPal });
       if (cb) { openCustomBadgeModal(cb); render(); }
+    });
+  }
+
+  function openEditCustomBadgeModal(cb) {
+    let selPal = Math.max(0, BADGE_PALETTES.findIndex(p => p[0] === cb.c1));
+    openModal(`
+      <div class="modal-top"><strong style="font-size:18px;">특별 뱃지 편집 ${esc(cb.serial)}</strong><button class="x-btn" id="xm">×</button></div>
+      <p style="font-size:13px;color:var(--ink-2);margin:4px 0 12px;">토큰 추가 차감 없이 문구와 색상을 자유롭게 바꿀 수 있어요.</p>
+      <div class="label">뱃지 이름 (최대 14자)</div>
+      <input class="input" id="ecbName" maxlength="14" value="${esc(cb.name || "")}" style="margin-bottom:10px;" />
+      <div class="label">가운데 글자 (최대 2자)</div>
+      <input class="input" id="ecbShort" maxlength="2" value="${esc(cb.shortTitle || "")}" style="margin-bottom:10px;" />
+      <div class="label">하단 한 줄 문구</div>
+      <input class="input" id="ecbSub" maxlength="28" value="${esc(cb.subtitle || "")}" placeholder="예: ${esc(cb.owner)} 전용 에디션 · ${esc(cb.date)}" style="margin-bottom:10px;" />
+      <div class="label">색상 테마</div>
+      <div class="tpl-row" id="ecbPalRow" style="margin-bottom:14px;">
+        ${BADGE_PALETTES.map((p, i) => `<button type="button" class="tpl-b ${i===selPal?"on":""}" data-pi="${i}" style="border-left:6px solid ${p[0]};">${p[2]}</button>`).join("")}
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn btn-soft" id="cancelECb" style="min-height:46px;">취소</button>
+        <button class="btn btn-main" id="saveECb" style="min-height:46px;">저장하기</button>
+      </div>
+    `);
+    document.getElementById("xm").addEventListener("click", closeModal);
+    document.getElementById("cancelECb").addEventListener("click", () => openCustomBadgeModal(cb));
+    document.querySelectorAll("#ecbPalRow [data-pi]").forEach(btn => btn.addEventListener("click", () => {
+      selPal = Number(btn.dataset.pi);
+      document.querySelectorAll("#ecbPalRow [data-pi]").forEach(x => x.classList.toggle("on", Number(x.dataset.pi) === selPal));
+    }));
+    document.getElementById("saveECb").addEventListener("click", async () => {
+      const p = BADGE_PALETTES[selPal] || BADGE_PALETTES[0];
+      cb.name = document.getElementById("ecbName").value.trim().slice(0, 14) || cb.name;
+      cb.shortTitle = document.getElementById("ecbShort").value.trim().slice(0, 2) || cb.shortTitle;
+      cb.subtitle = document.getElementById("ecbSub").value.trim().slice(0, 28);
+      cb.c1 = p[0]; cb.c2 = p[1];
+      cb.img = await makeCustomBadgeImg(cb, null);
+      wj(K.customBadges, st.customBadges);
+      toast("특별 뱃지 문구를 수정했어요!");
+      openCustomBadgeModal(cb);
+      render();
     });
   }
 
@@ -5273,12 +5496,14 @@ h1, h2, h3, p { margin: 0; }
       <div class="modal-top"><strong style="font-size:18px;">나만의 특별 뱃지 ${esc(cb.serial)}</strong><button class="x-btn" id="xm">×</button></div>
       <img class="cert-img" src="${cb.img}" alt="나만의 특별 뱃지" style="max-width:260px;margin:8px auto;" />
       <p style="text-align:center;font-size:13.5px;color:var(--ink-2);margin-top:8px;">미션: ${esc(cb.missionTitle)}</p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">
-        <a class="btn btn-soft" style="min-height:46px;font-size:14px;" download="my-badge-${esc(cb.serial.slice(1))}.png" href="${cb.img}">이미지 저장</a>
-        <button class="btn btn-main" style="min-height:46px;font-size:14px;" id="shareCB">커뮤니티에 올리기</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px;">
+        <button class="btn btn-soft" style="min-height:46px;font-size:13.5px;" id="editCB">문구 편집</button>
+        <a class="btn btn-soft" style="min-height:46px;font-size:13.5px;" download="my-badge-${esc(cb.serial.slice(1))}.png" href="${cb.img}">저장</a>
+        <button class="btn btn-main" style="min-height:46px;font-size:13.5px;" id="shareCB">공유</button>
       </div>
     `);
     document.getElementById("xm").addEventListener("click", closeModal);
+    document.getElementById("editCB").addEventListener("click", () => openEditCustomBadgeModal(cb));
     document.getElementById("shareCB").addEventListener("click", () => {
       openShare({
         title: `특별 뱃지 획득: ${cb.name} ${cb.serial}`,
@@ -5396,7 +5621,23 @@ h1, h2, h3, p { margin: 0; }
     });
   }
 
+  const ROULETTE_DAILY_LIMIT = 3;
+  function getRouletteState() {
+    const today = todayStr();
+    const cur = rj("dq_roulette_daily", { date: today, count: 0 });
+    if (!cur || cur.date !== today) return { date: today, count: 0 };
+    return { date: today, count: Number(cur.count) || 0 };
+  }
+  function incRouletteState() {
+    const s = getRouletteState();
+    const next = { date: todayStr(), count: s.count + 1 };
+    wj("dq_roulette_daily", next);
+    return next;
+  }
+
   function openRouletteModal() {
+    const rlState = getRouletteState();
+    const rlLeft = Math.max(0, ROULETTE_DAILY_LIMIT - rlState.count);
     const isAdult = Number.isFinite(Number(st.profile && st.profile.age)) && Number(st.profile.age) >= 20;
     const myCats = new Set((st.profile && Array.isArray(st.profile.cats)) ? st.profile.cats : []);
     const ageSafe = MISSIONS.filter(m => !isAdult || !STUDENT_ONLY_IDS.has(m.id));
@@ -5415,7 +5656,7 @@ h1, h2, h3, p { margin: 0; }
       </div>
       <p id="rlResult" style="text-align:center;font-size:14.5px;font-weight:700;color:var(--ink-2);min-height:22px;margin:6px 0 12px;">버튼을 눌러 오늘의 미션을 뽑아 보세요!</p>
       <div style="display:grid;gap:8px;">
-        <button class="btn btn-main" id="rlSpin">룰렛 돌리기</button>
+        <button class="btn btn-main" id="rlSpin" ${rlLeft <= 0 ? "disabled" : ""}>${rlLeft > 0 ? `룰렛 돌리기 (오늘 ${rlLeft}/${ROULETTE_DAILY_LIMIT}회 남음)` : `오늘 룰렛 ${ROULETTE_DAILY_LIMIT}회를 모두 썼어요`}</button>
         <button class="btn btn-soft" id="rlStart" style="display:none;">이 미션으로 시작</button>
       </div>
     `);
@@ -5464,6 +5705,18 @@ h1, h2, h3, p { margin: 0; }
     document.getElementById("xm").addEventListener("click", closeModal);
     document.getElementById("rlSpin").addEventListener("click", () => {
       if (spinning) return;
+      const curSt = getRouletteState();
+      if (curSt.count >= ROULETTE_DAILY_LIMIT) {
+        toast(`랜덤 미션 룰렛은 하루에 ${ROULETTE_DAILY_LIMIT}번까지 돌릴 수 있어요!`);
+        return;
+      }
+      const nextSt = incRouletteState();
+      const leftNow = Math.max(0, ROULETTE_DAILY_LIMIT - nextSt.count);
+      const spBtn = document.getElementById("rlSpin");
+      if (spBtn) {
+        spBtn.textContent = leftNow > 0 ? `룰렛 돌리기 (오늘 ${leftNow}/${ROULETTE_DAILY_LIMIT}회 남음)` : `오늘 룰렛 ${ROULETTE_DAILY_LIMIT}회를 모두 썼어요`;
+        if (leftNow <= 0) spBtn.disabled = true;
+      }
       spinning = true;
       const spinBtn = document.getElementById("rlSpin");
       const startBtn = document.getElementById("rlStart");
@@ -5752,7 +6005,7 @@ h1, h2, h3, p { margin: 0; }
           </button>
           <button class="shop-item" id="buyShield" ${st.tokens>=2?"":"disabled"}>
             <b>연속 보호권</b>
-            <span>하루 쉬어도 기록 유지</span>
+            <span>하루 미션을 빼먹어도 연속 기록 자동 유지 (보유 ${st.shields}개)</span>
             <span class="shop-cost">토큰 2개</span>
           </button>
           <button class="shop-item" id="buyReroll" ${st.tokens>=1?"":"disabled"}>
