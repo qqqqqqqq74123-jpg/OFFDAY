@@ -130,6 +130,34 @@ def serve_bgm_rain():
 def serve_bgm_intro():
     return send_from_directory(BASE_DIR, "bgm-intro.mp3", mimetype="audio/mpeg")
 
+
+@app.get("/manifest.json")
+def serve_manifest():
+    return send_from_directory(BASE_DIR, "manifest.json", mimetype="application/manifest+json")
+
+
+@app.get("/sw.js")
+def serve_sw():
+    resp = send_from_directory(BASE_DIR, "sw.js", mimetype="application/javascript")
+    resp.headers["Service-Worker-Allowed"] = "/"
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@app.get("/icon-192.png")
+def serve_icon_192():
+    return send_from_directory(BASE_DIR, "icon-192.png", mimetype="image/png")
+
+
+@app.get("/icon-512.png")
+def serve_icon_512():
+    return send_from_directory(BASE_DIR, "icon-512.png", mimetype="image/png")
+
+
+@app.get("/apple-touch-icon.png")
+def serve_apple_icon():
+    return send_from_directory(BASE_DIR, "apple-touch-icon.png", mimetype="image/png")
+
 BLOCKED_WORDS = (
     "씨발", "시발", "씨팔", "시팔", "씨바", "시바", "병신", "ㅂㅅ", "ㅅㅂ", "ㅆㅂ", "ㅆㅃ",
     "존나", "ㅈㄴ", "존맛탱" if False else "졸라", "개새", "개색", "새끼", "ㅅㄲ", "미친놈", "미친년",
