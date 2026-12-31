@@ -696,6 +696,7 @@ h1, h2, h3, p { margin: 0; }
   button:active:not(:disabled) { transform: scale(0.97); transition: transform 0.08s ease; }
   :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
   * { scroll-behavior: smooth; }
+@keyframes coinGlow { 0% { box-shadow: 0 0 0 rgba(212,175,55,0); transform: scale(0.75) rotateY(90deg); } 65% { box-shadow: 0 0 42px rgba(212,175,55,0.55); transform: scale(1.04) rotateY(0deg); } 100% { box-shadow: 0 12px 32px rgba(15,23,42,0.24); transform: scale(1) rotateY(0deg); } }
 </style>
 </head>
 <body>
@@ -807,7 +808,13 @@ h1, h2, h3, p { margin: 0; }
     { id: "sky",      name: "오로라 스카이" },
     { id: "gold",     name: "골드 에디션" },
     { id: "midnight", name: "미드나잇" },
-    { id: "classic",  name: "에디토리얼" }
+    { id: "classic",  name: "에디토리얼" },
+    { id: "sakura",   name: "사쿠라 블라썸", skinPack: true },
+    { id: "cyber",    name: "네온 사이버",   skinPack: true },
+    { id: "ocean",    name: "딥 오션",       skinPack: true },
+    { id: "mint",     name: "민트 마카롱",   skinPack: true },
+    { id: "film",     name: "레트로 필름",   skinPack: true },
+    { id: "royal",    name: "로얄 벨벳",     skinPack: true }
   ];
 
   const TIMES = [
@@ -1649,6 +1656,27 @@ h1, h2, h3, p { margin: 0; }
         const sn = certSerial(rec);
         const titleShort = String(rec.title || "").slice(0, 26);
 
+        // Unique deterministic visual fingerprint per (mission + owner + date)
+        const _fpStr = `${(rec && rec.title) || ""}|${(st.profile && st.profile.name) || ""}|${(rec && rec.date) || ""}`;
+        let _fp = 2166136261;
+        for (let i = 0; i < _fpStr.length; i++) { _fp ^= _fpStr.charCodeAt(i); _fp = Math.imul(_fp, 16777619) >>> 0; }
+        const _fpX = 120 + (_fp % 520), _fpY = 120 + ((_fp >>> 8) % 260), _fpR = 55 + ((_fp >>> 16) % 70);
+        const _fpSerial = "#" + ((_fp % 8999) + 1000);
+        x.save();
+        x.globalAlpha = 0.055;
+        x.strokeStyle = "#0f172a"; x.lineWidth = 2;
+        x.beginPath(); x.arc(_fpX, _fpY, _fpR, 0, Math.PI * 2); x.stroke();
+        x.beginPath(); x.arc(_fpX, _fpY, _fpR + 18, 0, Math.PI * 2); x.stroke();
+        x.restore();
+        const _skinPackThemes = {
+          sakura: { badgeText: "SAKURA EDITION", tagline: "봄날의 기록을 담은 특별한 수료증", primary: "#ec4899", secondary: "#f472b6", bg: "#fff1f5", sealText: "BLOOM" },
+          cyber:  { badgeText: "NEON CYBER", tagline: "미래 감각으로 남긴 오늘의 성취", primary: "#06b6d4", secondary: "#a855f7", bg: "#0f172a", sealText: "SYNC" },
+          ocean:  { badgeText: "DEEP OCEAN", tagline: "고요하고 깊은 몰입의 흔적", primary: "#0284c7", secondary: "#0ea5e9", bg: "#f0f9ff", sealText: "WAVE" },
+          mint:   { badgeText: "MINT MACARON", tagline: "산뜻하고 달콤한 하루 완료", primary: "#10b981", secondary: "#34d399", bg: "#ecfdf5", sealText: "FRESH" },
+          film:   { badgeText: "RETRO FILM", tagline: "필름 한 컷처럼 소중한 기록", primary: "#b45309", secondary: "#d97706", bg: "#fffbeb", sealText: "FRAME" },
+          royal:  { badgeText: "ROYAL VELVET", tagline: "깊고 우아한 프리미엄 인증서", primary: "#6d28d9", secondary: "#c084fc", bg: "#f5f3ff", sealText: "ROYAL" }
+        };
+        if (_skinPackThemes[useTpl]) { rec = { ...rec, certTheme: _skinPackThemes[useTpl] }; useTpl = "ai"; }
         if (useTpl === "ai") {
           const th = (rec && rec.certTheme) || {};
           const c1 = /^#[0-9a-fA-F]{6}$/.test(th.primary || "") ? th.primary : t.color;
@@ -2212,11 +2240,11 @@ h1, h2, h3, p { margin: 0; }
   }
 
   const BADGE_PALETTES = [
-    ["#3b82f6", "#7c3aed", "사파이어"],
-    ["#ec4899", "#f59e0b", "로즈골드"],
-    ["#10b981", "#0284c7", "에메랄드"],
-    ["#8b5cf6", "#06b6d4", "아메시스트"],
-    ["#eab308", "#334155", "골드블랙"]
+    ["#111827", "#d4af37", "옵시디언 골드"],
+    ["#1e293b", "#94a3b8", "티타늄 실버"],
+    ["#4c1d3d", "#e8a598", "샴페인 로즈"],
+    ["#064e3b", "#6ee7b7", "딥 에메랄드"],
+    ["#172554", "#93c5fd", "로얄 사파이어"]
   ];
 
   async function craftCustomBadge(photoDataUrl, opts = {}) {
@@ -2767,6 +2795,16 @@ h1, h2, h3, p { margin: 0; }
       ["다른 파일로 바꾸기", "Replace File"],
       ["한정 에디션 디자인", "Limited edition templates"],
       ["오늘 미션 인증하기", "Verify Today's Mission"],
+      ["사쿠라 블라썸", "Sakura Blossom"],
+      ["네온 사이버", "Neon Cyber"],
+      ["딥 오션", "Deep Ocean"],
+      ["민트 마카롱", "Mint Macaron"],
+      ["레트로 필름", "Retro Film"],
+      ["로얄 벨벳", "Royal Velvet"],
+      ["수료증 스킨팩 여는 중...", "Opening Skin Pack..."],
+      ["스킨 6종 해금 완료!", "6 Skins Unlocked!"],
+      ["기타 (직접 입력)", "Other (Custom)"],
+      ["기타 분야를 직접 입력해 주세요!", "Please enter your custom category!"],
       ["프로필", "Profile"],
       ["♥ 하트 누른 프로필", "♥ Liked Profiles"],
       ["아직 등록된 소개글이 없어요.", "No bio added yet."],
@@ -3220,6 +3258,16 @@ h1, h2, h3, p { margin: 0; }
       ["회 모이면 숨겨져요.", "回で非表示になります。"],
       ["다른 파일로 바꾸기", "ファイルを変更"],
       ["오늘 미션 인증하기", "今日のミッションを認証"],
+      ["사쿠라 블라썸", "サクラブロッサム"],
+      ["네온 사이버", "ネオンサイバー"],
+      ["딥 오션", "ディープオーシャン"],
+      ["민트 마카롱", "ミントマカロン"],
+      ["레트로 필름", "レトロフィルム"],
+      ["로얄 벨벳", "ロイヤルベルベット"],
+      ["수료증 스킨팩 여는 중...", "スキンパックを開封中..."],
+      ["스킨 6종 해금 완료!", "スキン6種解放完了！"],
+      ["기타 (직접 입력)", "その他（直接入力）"],
+      ["기타 분야를 직접 입력해 주세요!", "その他の分野を入力してください！"],
       ["프로필", "プロフィール"],
       ["♥ 하트 누른 프로필", "♥ いいねしたプロフィール"],
       ["아직 등록된 소개글이 없어요.", "まだ自己紹介がありません。"],
@@ -3646,6 +3694,16 @@ h1, h2, h3, p { margin: 0; }
       ["회 모이면 숨겨져요.", "次后自动隐藏。"],
       ["다른 파일로 바꾸기", "更换文件"],
       ["오늘 미션 인증하기", "验证今天的任务"],
+      ["사쿠라 블라썸", "樱花绽放"],
+      ["네온 사이버", "霓虹赛博"],
+      ["딥 오션", "深海蓝调"],
+      ["민트 마카롱", "薄荷马卡龙"],
+      ["레트로 필름", "复古胶片"],
+      ["로얄 벨벳", "皇家天鹅绒"],
+      ["수료증 스킨팩 여는 중...", "正在开启皮肤包..."],
+      ["스킨 6종 해금 완료!", "6款皮肤已解锁！"],
+      ["기타 (직접 입력)", "其他（自定义输入）"],
+      ["기타 분야를 직접 입력해 주세요!", "请输入自定义分类！"],
       ["프로필", "个人主页"],
       ["♥ 하트 누른 프로필", "♥ 喜欢的主页"],
       ["아직 등록된 소개글이 없어요.", "还没有填写简介。"],
@@ -4414,7 +4472,8 @@ h1, h2, h3, p { margin: 0; }
             ${Object.values(TIERS).map(tr => `<button type="button" class="pick ${tr.id==="normal"?"on":""}" data-d="${tr.id}">${tr.name}</button>`).join("")}
           </div>
           <label class="label" for="cc">분야</label>
-          <select id="cc" class="select">${CATS.map(c => `<option value="${c.id}">${c.name}</option>`).join("")}</select>
+          <select id="cc" class="select">${CATS.map(c => `<option value="${c.id}">${c.name}</option>`).join("")}<option value="other">기타 (직접 입력)</option></select>
+          <input id="ccOther" class="input" maxlength="20" placeholder="직접 입력할 분야 (예: 요리, 코딩, 자격증)" style="display:none;margin-top:8px;" />
           <button class="btn btn-main" style="margin-top:18px;" id="saveCust">미션 시작</button>
         </div>
       `}
@@ -4515,10 +4574,21 @@ h1, h2, h3, p { margin: 0; }
         tier = b.dataset.d;
         root.querySelectorAll("[data-d]").forEach(x => x.classList.remove("on")); b.classList.add("on");
       }));
+      const _ccEl = document.getElementById("cc"), _ccOther = document.getElementById("ccOther");
+      if (_ccEl && _ccOther) _ccEl.addEventListener("change", () => {
+        const show = _ccEl.value === "other";
+        _ccOther.style.display = show ? "block" : "none";
+        if (show) _ccOther.focus();
+      });
       document.getElementById("saveCust").addEventListener("click", () => {
         const title = document.getElementById("ct").value.trim();
         if (!title) { toast("미션 내용을 적어 주세요"); return; }
-        pushMission({ id: "c_"+Date.now(), cat: document.getElementById("cc").value, tier, time: "자유", mins: 20, title, desc: "직접 정한 오늘의 미션이에요.", source: "custom" }, true);
+        const ccVal = document.getElementById("cc").value;
+        const customLabel = ccVal === "other" && _ccOther ? _ccOther.value.trim().slice(0, 20) : "";
+        if (ccVal === "other" && !customLabel) { toast("기타 분야를 직접 입력해 주세요!"); if (_ccOther) _ccOther.focus(); return; }
+        const catId = ccVal === "other" ? "creative" : ccVal;
+        const descTxt = customLabel ? `직접 정한 오늘의 미션이에요. (${customLabel})` : "직접 정한 오늘의 미션이에요.";
+        pushMission({ id: "c_"+Date.now(), cat: catId, customCat: customLabel, tier, time: "자유", mins: 20, title, desc: descTxt, source: "custom" }, true);
         st.mode = "pick"; render();
         toast("미션을 추가했어요! 이전 미션도 아래에 남아 있어요.");
       });
@@ -4559,7 +4629,10 @@ h1, h2, h3, p { margin: 0; }
 
           <div class="label" style="margin:6px 0 4px;">수료증 디자인 고르기</div>
           <div class="tpl-row">
-            ${tpls.map(tp => `<button class="tpl-b ${st.certTpl===tp.id?"on":""}" data-tp="${tp.id}">${tp.name}</button>`).join("")}
+            ${tpls.map(tp => {
+              const locked = !!tp.skinPack && !st.skinUnlocked;
+              return `<button class="tpl-b ${st.certTpl===tp.id?"on":""}" data-tp="${tp.id}" ${locked ? 'style="opacity:0.65;border-style:dashed;"' : ""}>${locked ? "🔒 " : ""}${tp.name}</button>`;
+            }).join("")}
           </div>
 
           <img class="cert-img" id="certPreview" src="${st.certUrl}" alt="수료증" style="box-shadow:0 14px 32px rgba(15,23,42,0.12);border-radius:18px;animation:badgePop 0.45s cubic-bezier(0.22,1,0.36,1);" />
@@ -4599,6 +4672,19 @@ h1, h2, h3, p { margin: 0; }
         render();
       });
       root.querySelectorAll("[data-tp]").forEach(b => b.addEventListener("click", async () => {
+        const pickedTp = CERT_TEMPLATES.find(x => x.id === b.dataset.tp);
+        if (pickedTp && pickedTp.skinPack && !st.skinUnlocked) {
+          if (st.tokens >= 3) {
+            openTokenSpendModal("수료증 스킨팩", 3, "토큰 3개로 잠긴 한정 수료증 스킨 6종을 모두 해금할까요?", () => {
+              st.skinUnlocked = true;
+              localStorage.setItem(K.skinUnlocked, "1");
+              openSkinUnboxModal();
+            });
+          } else {
+            toast("잠긴 스킨이에요! 보관함에서 토큰 3개로 수료증 스킨팩을 열 수 있어요.");
+          }
+          return;
+        }
         st.certTpl = b.dataset.tp;
         st.certUrl = await makeCertAsync(r, st.certTpl, st.certPhotoUrl || null);
         render();
@@ -5961,6 +6047,45 @@ h1, h2, h3, p { margin: 0; }
     }
   }
 
+  
+  function openSkinUnboxModal() {
+    const skins = [
+      { id: "sakura", name: "사쿠라 블라썸", c1: "#ec4899", c2: "#fbcfe8" },
+      { id: "cyber",  name: "네온 사이버",   c1: "#06b6d4", c2: "#a855f7" },
+      { id: "ocean",  name: "딥 오션",       c1: "#0284c7", c2: "#38bdf8" },
+      { id: "mint",   name: "민트 마카롱",   c1: "#10b981", c2: "#6ee7b7" },
+      { id: "film",   name: "레트로 필름",   c1: "#b45309", c2: "#fcd34d" },
+      { id: "royal",  name: "로얄 벨벳",     c1: "#6d28d9", c2: "#c084fc" }
+    ];
+    openModal(`
+      <div id="unboxStage" style="text-align:center;padding:24px 8px;">
+        <div style="width:92px;height:120px;margin:0 auto 14px;border-radius:16px;background:linear-gradient(135deg,#f59e0b,#ec4899,#6366f1);box-shadow:0 16px 36px rgba(124,58,237,0.32);display:flex;align-items:center;justify-content:center;color:#fff;font-size:34px;font-weight:900;animation:badgePop 0.55s infinite alternate ease-in-out;">✦</div>
+        <strong style="font-size:18px;display:block;">수료증 스킨팩 여는 중...</strong>
+        <p style="font-size:13px;color:var(--ink-2);margin-top:6px;">잠긴 한정 디자인 6종을 꺼내고 있어요</p>
+      </div>
+    `);
+    setTimeout(() => {
+      const stage = document.getElementById("unboxStage");
+      if (!stage) return;
+      stage.style.padding = "6px 0 4px";
+      stage.innerHTML = `
+        <div class="modal-top" style="margin-bottom:10px;"><strong style="font-size:18px;">스킨 6종 해금 완료!</strong><button class="x-btn" id="xm">×</button></div>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px;">
+          ${skins.map((s, idx) => `
+            <div style="padding:12px 10px;border-radius:14px;background:linear-gradient(135deg,${s.c1},${s.c2});color:#fff;text-align:left;box-shadow:0 6px 14px rgba(15,23,42,0.12);animation:badgePop 0.35s ${idx*0.06}s both cubic-bezier(0.22,1,0.36,1);">
+              <div style="font-size:10.5px;font-weight:800;opacity:0.9;">UNLOCKED</div>
+              <div style="font-size:13.5px;font-weight:900;margin-top:2px;text-shadow:0 1px 2px rgba(0,0,0,0.18);">${s.name}</div>
+            </div>
+          `).join("")}
+        </div>
+        <button type="button" class="btn btn-main" id="unboxOk" style="min-height:46px;">확인</button>
+      `;
+      const xm = document.getElementById("xm"), ok = document.getElementById("unboxOk");
+      if (xm) xm.addEventListener("click", () => { closeModal(); render(); });
+      if (ok) ok.addEventListener("click", () => { closeModal(); render(); });
+    }, 1050);
+  }
+
   function openTokenSpendModal(title, cost, desc, onConfirm) {
     if (st.tokens < cost) { toast(`토큰이 ${cost}개 필요해요!`); return; }
     openModal(`
@@ -6017,7 +6142,19 @@ h1, h2, h3, p { margin: 0; }
       const subtitle = document.getElementById("cbSub").value;
       closeModal();
       const cb = await craftCustomBadge(photoDataUrl || null, { name, shortTitle, subtitle, palIdx: selPal });
-      if (cb) { openCustomBadgeModal(cb); render(); }
+      if (cb) {
+        openModal(`
+          <div style="text-align:center;padding:18px 8px;">
+            <img src="${cb.img}" alt="${esc(cb.name)}" style="width:190px;max-width:75%;border-radius:22px;animation:coinGlow 0.9s cubic-bezier(0.22,1,0.36,1) both;" />
+            <div style="margin-top:14px;font-size:12px;font-weight:800;letter-spacing:0.08em;color:#b45309;">LIMITED COLLECTIBLE ${esc(cb.serial)}</div>
+            <div style="font-size:20px;font-weight:900;margin-top:3px;color:#0f172a;">${esc(cb.name)}</div>
+            <button type="button" class="btn btn-main" id="cbRevOk" style="margin-top:16px;min-height:46px;">보관함에서 보기</button>
+          </div>
+        `);
+        const _ok = document.getElementById("cbRevOk");
+        if (_ok) _ok.addEventListener("click", () => { openCustomBadgeModal(cb); });
+        render();
+      }
     });
   }
 
@@ -6320,9 +6457,9 @@ h1, h2, h3, p { margin: 0; }
     { id: "paper",   name: "매거진" },
     { id: "receipt", name: "영수증" },
     { id: "mono",    name: "블랙" },
-    { id: "sky",     name: "하늘" },
-    { id: "sunset",  name: "노을" },
-    { id: "sage",    name: "세이지" }
+    { id: "sky",     name: "폴라로이드" },
+    { id: "sunset",  name: "보딩 티켓" },
+    { id: "sage",    name: "벤토 그리드" }
   ];
 
   function makeMonthlyReportUrl(themeId) {
@@ -6414,6 +6551,106 @@ h1, h2, h3, p { margin: 0; }
       x.fillText(`OD-${yr}${String(mo).padStart(2, "0")}-${String(total).padStart(4, "0")}`, W / 2, by0 + 104);
       x.fillStyle = "#18181b"; x.font = `700 19px ${sans}`;
       x.fillText("오늘도 충분히 잘했어요.", W / 2, by0 + 154);
+      return c.toDataURL("image/png");
+    }
+
+    if (tid === "sky") {
+      // Polaroid frame layout (distinct tilted white photo card)
+      const bg = x.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, "#dbeafe"); bg.addColorStop(1, "#f8fafc");
+      x.fillStyle = bg; x.fillRect(0, 0, W, H);
+      x.save();
+      x.translate(W / 2, H / 2); x.rotate(-0.025);
+      x.shadowColor = "rgba(15,23,42,0.16)"; x.shadowBlur = 40; x.shadowOffsetY = 20;
+      x.fillStyle = "#ffffff"; x.fillRect(-350, -455, 700, 910);
+      x.restore();
+      x.save();
+      x.translate(W / 2, H / 2); x.rotate(-0.025);
+      const pg = x.createLinearGradient(-310, -415, 310, 210);
+      pg.addColorStop(0, "#0ea5e9"); pg.addColorStop(1, "#1d4ed8");
+      x.fillStyle = pg; x.fillRect(-310, -415, 620, 620);
+      x.fillStyle = "rgba(255,255,255,0.18)"; x.beginPath(); x.arc(170, -250, 140, 0, Math.PI * 2); x.fill();
+      x.textAlign = "left"; x.fillStyle = "rgba(255,255,255,0.86)"; x.font = "700 22px 'Pretendard', sans-serif";
+      x.fillText(`OFFDAY · ${moShort} ${yr}`, -265, -345);
+      x.fillStyle = "#fff"; x.font = "900 132px 'Pretendard', sans-serif"; x.fillText(String(total), -265, -155);
+      x.font = "700 26px 'Pretendard', sans-serif"; x.fillText("이번 달 완료한 미션", -265, -108);
+      x.font = "600 22px 'Pretendard', sans-serif"; x.fillStyle = "rgba(255,255,255,0.9)";
+      x.fillText(`${owner}  ·  ${lvName}  ·  ${st.streak}일 연속`, -265, 145);
+      x.fillStyle = "#0f172a"; x.font = "800 34px 'Pretendard', sans-serif"; x.textAlign = "center";
+      x.fillText(`${mo}월의 기록 — ${topCat}`, 0, 305);
+      x.fillStyle = "#64748b"; x.font = "600 20px 'Pretendard', sans-serif";
+      x.fillText(`${st.xp} pt  ·  ${issueNo}`, 0, 355);
+      x.restore();
+      return c.toDataURL("image/png");
+    }
+    if (tid === "sunset") {
+      // Boarding Pass layout with side tear notches & perforation
+      x.fillStyle = "#fff1f2"; x.fillRect(0, 0, W, H);
+      const tx = 86, ty = 175, tw = W - 172, th = 775;
+      x.save();
+      x.shadowColor = "rgba(225,29,72,0.12)"; x.shadowBlur = 32; x.shadowOffsetY = 14;
+      x.fillStyle = "#ffffff";
+      x.beginPath(); x.roundRect(tx, ty, tw, th, 32); x.fill();
+      x.restore();
+      // Header bar
+      const hg = x.createLinearGradient(tx, ty, tx + tw, ty + 130);
+      hg.addColorStop(0, "#fb7185"); hg.addColorStop(1, "#f59e0b");
+      x.fillStyle = hg;
+      x.beginPath(); x.roundRect(tx, ty, tw, 128, [32, 32, 0, 0]); x.fill();
+      x.textAlign = "left"; x.fillStyle = "#fff"; x.font = "800 22px 'Pretendard', sans-serif";
+      x.fillText("BOARDING PASS · OFFDAY", tx + 46, ty + 76);
+      x.textAlign = "right"; x.font = "800 22px 'Pretendard', sans-serif";
+      x.fillText(`FLIGHT OD-${String(mo).padStart(2,"0")}`, tx + tw - 46, ty + 76);
+      // Big route code
+      x.textAlign = "left"; x.fillStyle = "#0f172a"; x.font = "900 84px 'Pretendard', sans-serif";
+      x.fillText("NOW", tx + 48, ty + 275);
+      x.textAlign = "center"; x.fillStyle = "#e11d48"; x.font = "700 44px 'Pretendard', sans-serif";
+      x.fillText("✈", W / 2, ty + 266);
+      x.textAlign = "right"; x.fillStyle = "#0f172a"; x.font = "900 84px 'Pretendard', sans-serif";
+      x.fillText(moShort, tx + tw - 48, ty + 275);
+      // Perforation & side notches
+      x.fillStyle = "#fff1f2";
+      x.beginPath(); x.arc(tx, ty + 470, 26, 0, Math.PI * 2); x.fill();
+      x.beginPath(); x.arc(tx + tw, ty + 470, 26, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = "#fda4af"; x.lineWidth = 3; x.setLineDash([12, 10]);
+      x.beginPath(); x.moveTo(tx + 38, ty + 470); x.lineTo(tx + tw - 38, ty + 470); x.stroke(); x.setLineDash([]);
+      // Details
+      x.textAlign = "left"; x.fillStyle = "#94a3b8"; x.font = "700 18px 'Pretendard', sans-serif";
+      x.fillText("PASSENGER", tx + 48, ty + 365); x.fillText("MISSIONS", tx + 340, ty + 365); x.fillText("STREAK", tx + 540, ty + 365);
+      x.fillStyle = "#0f172a"; x.font = "800 30px 'Pretendard', sans-serif";
+      x.fillText(owner, tx + 48, ty + 412); x.fillText(`${total}회`, tx + 340, ty + 412); x.fillText(`${st.streak}일`, tx + 540, ty + 412);
+      // Bottom stub
+      x.textAlign = "center"; x.fillStyle = "#64748b"; x.font = "700 20px 'Pretendard', sans-serif";
+      x.fillText(`BEST CATEGORY · ${topCat}`, W / 2, ty + 555);
+      x.fillStyle = "#0f172a"; x.font = "900 54px 'Pretendard', sans-serif";
+      x.fillText(`${st.xp} pt`, W / 2, ty + 635);
+      x.fillStyle = "#e11d48"; x.font = "700 22px 'Pretendard', sans-serif";
+      x.fillText(`${lvName} · ${issueNo}`, W / 2, ty + 695);
+      return c.toDataURL("image/png");
+    }
+    if (tid === "sage") {
+      // Modern Bento Dashboard Grid layout
+      x.fillStyle = "#eef2ef"; x.fillRect(0, 0, W, H);
+      const bx = (gx, gy, gw, gh, bg) => { x.fillStyle = bg; x.beginPath(); x.roundRect(gx, gy, gw, gh, 30); x.fill(); };
+      bx(64, 64, 772, 180, "#1d3024");
+      x.textAlign = "left"; x.fillStyle = "rgba(255,255,255,0.68)"; x.font = "700 22px 'Pretendard', sans-serif";
+      x.fillText(`${owner} · ${issueNo} REPORT`, 108, 128);
+      x.fillStyle = "#fff"; x.font = "900 52px 'Pretendard', sans-serif";
+      x.fillText(`${mo}월 라이프 벤토`, 108, 198);
+      bx(64, 274, 372, 300, "#ffffff");
+      x.fillStyle = "#53695b"; x.font = "700 22px 'Pretendard', sans-serif"; x.fillText("완료 미션", 104, 336);
+      x.fillStyle = "#1d3024"; x.font = "900 108px 'Pretendard', sans-serif"; x.fillText(String(total), 104, 470);
+      x.fillStyle = "#2f6b47"; x.font = "700 24px 'Pretendard', sans-serif"; x.fillText("MISSIONS", 104, 520);
+      bx(464, 274, 372, 300, "#2f6b47");
+      x.fillStyle = "rgba(255,255,255,0.75)"; x.font = "700 22px 'Pretendard', sans-serif"; x.fillText("연속 기록", 504, 336);
+      x.fillStyle = "#fff"; x.font = "900 108px 'Pretendard', sans-serif"; x.fillText(String(st.streak), 504, 470);
+      x.fillStyle = "#bbf7d0"; x.font = "700 24px 'Pretendard', sans-serif"; x.fillText("DAYS STREAK", 504, 520);
+      bx(64, 604, 772, 220, "#d9e7d6");
+      x.fillStyle = "#1d3024"; x.font = "700 22px 'Pretendard', sans-serif"; x.fillText("누적 포인트 & 등급", 108, 672);
+      x.font = "900 66px 'Pretendard', sans-serif"; x.fillText(`${st.xp} pt · ${lvName}`, 108, 766);
+      bx(64, 854, 772, 200, "#ffffff");
+      x.fillStyle = "#53695b"; x.font = "700 22px 'Pretendard', sans-serif"; x.fillText("가장 자주 한 분야", 108, 922);
+      x.fillStyle = "#1d3024"; x.font = "900 50px 'Pretendard', sans-serif"; x.fillText(topCat, 108, 1002);
       return c.toDataURL("image/png");
     }
 
@@ -6549,8 +6786,12 @@ h1, h2, h3, p { margin: 0; }
     const grassCells = Array.from({ length: daysInMonth }, (_, i) => {
       const dn = i + 1, cnt = dayCounts[dn] || 0;
       const bg = cnt === 0 ? "#eef2f6" : cnt === 1 ? "#bfdbfe" : cnt === 2 ? "#60a5fa" : "#1d63ff";
-      const clr = cnt >= 2 ? "#fff" : "#64748b";
-      return `<div title="${dn}일 (${cnt}회)" style="aspect-ratio:1/1;border-radius:7px;background:${bg};color:${clr};display:grid;place-items:center;font-size:10.5px;font-weight:700;">${dn}</div>`;
+      const clr = cnt >= 2 ? "#fff" : "#475569";
+      const subClr = cnt >= 2 ? "rgba(255,255,255,0.9)" : "#1d4ed8";
+      return `<div title="${dn}일 (${cnt}회)" style="aspect-ratio:1/1;border-radius:8px;background:${bg};color:${clr};display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;padding:2px 0;">
+        <span style="font-size:10.5px;font-weight:800;">${dn}</span>
+        ${cnt > 0 ? `<span style="font-size:8.5px;font-weight:800;color:${subClr};margin-top:1px;">${cnt}개</span>` : `<span style="font-size:8.5px;opacity:0;margin-top:1px;">0</span>`}
+      </div>`;
     }).join("");
     const owned = new Set(st.badges);
     const lv = getLevel(st.xp);
@@ -6702,10 +6943,10 @@ h1, h2, h3, p { margin: 0; }
     const cbBtn = document.getElementById("craftBtn");
     if (cbBtn) cbBtn.addEventListener("click", () => openConfirmCraftModal(null));
     const skBtn = document.getElementById("buySkin");
-    if (skBtn) skBtn.addEventListener("click", () => openTokenSpendModal("수료증 스킨팩", 3, "토큰 3개를 사용해서 한정 수료증 스킨팩을 해금할까요?", () => {
+    if (skBtn) skBtn.addEventListener("click", () => openTokenSpendModal("수료증 스킨팩", 3, "토큰 3개를 사용해서 잠긴 한정 수료증 스킨 6종을 해금할까요?", () => {
       st.skinUnlocked = true;
       localStorage.setItem(K.skinUnlocked, "1");
-      toast("수료증 스킨팩이 해금됐어요!");
+      openSkinUnboxModal();
     }));
     const shBtn = document.getElementById("buyShield");
     if (shBtn) shBtn.addEventListener("click", () => openTokenSpendModal("연속 보호권", 2, "토큰 2개를 사용해서 연속 보호권 1개를 충전할까요?", () => {
