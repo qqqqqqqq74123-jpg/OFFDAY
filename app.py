@@ -53,7 +53,7 @@ def _security_headers(resp):
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["X-Frame-Options"] = "DENY"
     resp.headers["Referrer-Policy"] = "no-referrer"
-    resp.headers["Permissions-Policy"] = "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
+    resp.headers["Permissions-Policy"] = "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()"
     resp.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     resp.headers["X-Permitted-Cross-Domain-Policies"] = "none"
     resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
@@ -515,6 +515,15 @@ def build_snapshot(current_user=None):
         leader_rows = conn.execute(
             "SELECT user_id, name, xp FROM leaders ORDER BY xp DESC LIMIT 20"
         ).fetchall()
+        xp_by_uid = {l["user_id"]: int(l["xp"] or 0) for l in leader_rows}
+        xp_by_name = {l["name"]: int(l["xp"] or 0) for l in leader_rows}
+        missing_uids = list({p["user_id"] for p in post_rows if p["user_id"] and p["user_id"] not in xp_by_uid})
+        if missing_uids:
+            ph = ",".join("?" for _ in missing_uids)
+            for row in conn.execute(f"SELECT user_id, name, xp FROM leaders WHERE user_id IN ({ph})", tuple(missing_uids)).fetchall():
+                xp_by_uid[row["user_id"]] = int(row["xp"] or 0)
+                if row["name"] and row["name"] not in xp_by_name:
+                    xp_by_name[row["name"]] = int(row["xp"] or 0)
         group_rows = conn.execute(
             "SELECT * FROM groups ORDER BY xp DESC, created_at DESC LIMIT 30"
         ).fetchall()
@@ -559,6 +568,7 @@ def build_snapshot(current_user=None):
                 {
                     "id": p["id"],
                     "author": p["author"],
+                    "authorXp": xp_by_uid.get(p["user_id"], xp_by_name.get(p["author"], 0)),
                     "isMine": bool(current_user and p["user_id"] == current_user),
                     "cat": p["cat"],
                     "tier": p["tier"],
@@ -757,7 +767,7 @@ def health():
     return jsonify({"ok": True, "db": "postgres" if USE_PG else "sqlite", "ai": bool(GEMINI_API_KEY)})
 
 
-def _call_gemini_json(prompt_text, images=None, temperature=0.4, timeout_s=16):
+def _call_gemini_json(prompt_text, images=None, audio=None, temperature=0.4, timeout_s=16):
     if not GEMINI_API_KEY:
         return None
     parts = [{"text": prompt_text}]
@@ -767,6 +777,12 @@ def _call_gemini_json(prompt_text, images=None, temperature=0.4, timeout_s=16):
             b64 = img.get("data", "")
             if mime in ("image/jpeg", "image/png", "image/webp", "image/gif") and b64:
                 parts.append({"inline_data": {"mime_type": mime, "data": b64}})
+    if isinstance(audio, dict) and audio.get("data"):
+        a_mime = str(audio.get("mime_type", "audio/webm")).lower().split(";")[0].strip()
+        if a_mime == "audio/m4a" or a_mime == "audio/x-m4a":
+            a_mime = "audio/mp4"
+        if a_mime in ("audio/webm", "audio/mp4", "audio/mpeg", "audio/mp3", "audio/wav", "audio/ogg", "audio/aac"):
+            parts.append({"inline_data": {"mime_type": a_mime, "data": audio["data"]}})
     payload = {
         "contents": [{"parts": parts}],
         "generationConfig": {"temperature": temperature, "responseMimeType": "application/json"}
@@ -832,8 +848,21 @@ def ai_verify():
             except Exception:
                 continue
 
+    parsed_audio = None
+    raw_audio = body.get("audio")
+    if isinstance(raw_audio, str) and raw_audio.startswith("data:audio/"):
+        try:
+            a_head, a_b64 = raw_audio.split(",", 1)
+            a_mime = a_head.split(":", 1)[1].split(";", 1)[0].strip().lower()
+            if a_mime in ("audio/m4a", "audio/x-m4a"):
+                a_mime = "audio/mp4"
+            if a_mime in ("audio/webm", "audio/mp4", "audio/mpeg", "audio/mp3", "audio/wav", "audio/ogg", "audio/aac") and 0 < len(a_b64) <= 3_500_000:
+                parsed_audio = {"mime_type": a_mime, "data": a_b64}
+        except Exception:
+            parsed_audio = None
+
     # Hard empty & multi-photo count guard before calling AI
-    if req_photos > 1 and len(parsed_images) < req_photos and not is_video:
+    if req_photos > 1 and len(parsed_images) < req_photos and not is_video and not parsed_audio:
         return jsonify({
             "ok": True,
             "passed": False,
@@ -841,8 +870,8 @@ def ai_verify():
             "reason": f"이 미션은 사진 {req_photos}장을 올려야 해요! (현재 {len(parsed_images)}장 확인됨)",
             "observed": "",
         })
-    if not parsed_images and len(note) < 8:
-        msg = "영상 화면을 읽지 못했어요. 사진이나 구체적인 기록(8자 이상)을 함께 올려 주세요." if is_video else "미션 인증 사진·영상이나 구체적인 기록(8자 이상)을 먼저 남겨 주세요."
+    if not parsed_images and not parsed_audio and len(note) < 8:
+        msg = "영상 화면을 읽지 못했어요. 사진이나 구체적인 기록(8자 이상)을 함께 올려 주세요." if is_video else "미션 인증 사진·영상·녹음 파일이나 구체적인 기록(8자 이상)을 먼저 남겨 주세요."
         return jsonify({
             "ok": True,
             "passed": False,
@@ -879,12 +908,16 @@ def ai_verify():
             "retryable": True,
         })
 
-    if parsed_images and is_video:
+    if parsed_audio and parsed_images:
+        photo_info = f"첨부된 녹음 오디오 1개 + 인증 사진 {len(parsed_images)}장"
+    elif parsed_audio:
+        photo_info = "첨부된 음성/소리 녹음 오디오 1개 (반드시 오디오를 직접 듣고 말·노래·주변 소리를 판별하세요)"
+    elif parsed_images and is_video:
         photo_info = f"첨부된 인증 동영상에서 추출한 주요 프레임 {len(parsed_images)}장"
     elif parsed_images:
         photo_info = f"첨부된 인증 사진 {len(parsed_images)}장"
     else:
-        photo_info = "첨부 사진/영상 없음 (글로만 인증)"
+        photo_info = "첨부 사진/영상/오디오 없음 (글로만 인증)"
 
     prompt = (
         f"당신은 하루 미션 앱 OFFDAY의 공정하고 똑똑한 AI 심사관이자 맞춤 수료증 디자이너입니다. "
@@ -898,7 +931,7 @@ def ai_verify():
         f"- 첨부 자료: {photo_info}\n"
         f"- 사용자 기록: {note or '(작성 안 함)'}\n\n"
         f"[정확·공정 판정 규칙]\n"
-        f"1. 먼저 첨부 이미지/영상 프레임(또는 글)에서 **실제로 확인되는 사물·장소·행동·핵심 디테일**을 객관적으로 `observed`에 1줄로 적으세요.\n"
+        f"1. 먼저 첨부 이미지/영상 프레임/녹음 오디오(또는 글)에서 **실제로 확인되는 사물·장소·행동·들린 말/소리 핵심 디테일**을 객관적으로 `observed`에 1줄로 적으세요. 녹음 오디오는 무음·잡음만 있거나 미션과 다른 내용이면 미통과 처리하세요.\n"
         f"2. 사진이 여러 장일 때는 **모든 장을 함께 보고** 요구 수({req_photos}장)와 미션 취지에 맞는지 확인하세요. 완전히 똑같은 사진 반복이나 무관한 사진 섞기는 감점/미통과 처리하세요.\n"
         f"3. **확실히 무관하거나 무성의한 인증은 엄격하게 미통과(`matched:false, passed:false, score:0~50`)**: 검은 화면, 심하게 흔들려 식별 불가, 밈/스톡 이미지/게임 화면, 미션과 전혀 다른 물건·장소, 또는 사진 없이 '했음/완료/재밌었다/오늘 미션 끝/ㅋㅋ/asdf'처럼 대충 반복한 글.\n"
         f"4. **실제 수행의 자연스러운 간접 증거는 공정하게 인정**: 산책/걷기(야외 풍경, 하늘, 신발, 산책로, 걸음수/만보기 캡처), 음악 듣기(재생 화면, 이어폰, 감상 포인트), 그림/글쓰기(스케치북, 메모, 태블릿, 펜), 정리/청소(정돈된 책상·방), 공부(노트, 책, 문제 풀이), 스트레칭/휴식(매트, 물컵, 구체적인 감각·시간 기록). 실제 수행과 자연스럽게 이어지면 `matched:true, passed:true, score:70~100`을 주세요.\n"
@@ -908,7 +941,7 @@ def ai_verify():
         f'{{"observed":"실제로 확인된 내용 한 줄","matched":true 또는 false,"passed":true 또는 false,"score":0~100 정수,"reason":"통과/미통과 이유 1문장","certTheme":{{"badgeText":"미션 맞춤 짧은 타이틀(10자 이내)","tagline":"미션에 어울리는 감성 한 줄 칭찬(22자 이내)","primary":"#진한메인HEX","secondary":"#보조HEX","bg":"#밝은배경HEX","sealText":"UPPERCASE 1-2 WORDS"}}}}'
     )
     try:
-        res = _call_gemini_json(prompt, images=parsed_images, temperature=0.1, timeout_s=18)
+        res = _call_gemini_json(prompt, images=parsed_images, audio=parsed_audio, temperature=0.1, timeout_s=24)
         if not isinstance(res, dict) or "passed" not in res:
             raise ValueError("bad_verify_output")
         def _to_bool(v):
@@ -1215,6 +1248,11 @@ def react_post(post_id):
     if kind not in ("clap", "fire", "spark"):
         return jsonify({"ok": False, "error": "invalid_kind"}), 400
     with get_conn() as conn:
+        post_row = conn.execute("SELECT user_id FROM posts WHERE id=?", (post_id,)).fetchone()
+        if not post_row:
+            return jsonify({"ok": False, "error": "not_found"}), 404
+        if post_row["user_id"] == uid:
+            return jsonify({"ok": False, "error": "내 글에는 공감할 수 없어요."}), 403
         exists = conn.execute(
             "SELECT 1 FROM post_reactions WHERE post_id=? AND user_id=? AND kind=?",
             (post_id, uid, kind),
@@ -1503,13 +1541,19 @@ def comment_post(post_id):
     err = check_safety_ai(who, text)
     if err:
         return jsonify({"ok": False, "error": err}), 400
+    now_ts = int(time.time())
     cid = f"c_{int(time.time() * 1000)}_{uid[-4:]}"
     with get_conn() as conn:
-        conn.execute(
-            "INSERT INTO comments (id, post_id, who, text, created_at) VALUES (?,?,?,?,?)",
-            (cid, post_id, who, text, int(time.time())),
-        )
-        conn.commit()
+        dup = conn.execute(
+            "SELECT 1 FROM comments WHERE post_id=? AND who=? AND text=? AND created_at >= ? LIMIT 1",
+            (post_id, who, text, now_ts - 5),
+        ).fetchone()
+        if not dup:
+            conn.execute(
+                "INSERT INTO comments (id, post_id, who, text, created_at) VALUES (?,?,?,?,?)",
+                (cid, post_id, who, text, now_ts),
+            )
+            conn.commit()
     _clear_snap_cache()
     return jsonify({"ok": True, **build_snapshot(uid)})
 

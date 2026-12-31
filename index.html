@@ -1359,6 +1359,12 @@ h1, h2, h3, p { margin: 0; }
     if (!m) return false;
     return m.cat === "study" || /공부|단어|영어|국어|수학|과학|사회|복습|지문/.test(m.title || "");
   }
+  function isAudioMission(m) {
+    if (!m) return false;
+    const loc = (typeof locMission === "function") ? locMission(m) : m;
+    const txt = `${m.title || ""} ${m.desc || ""} ${loc.title || ""} ${loc.desc || ""}`;
+    return /녹음|음성|목소리|낭독|소리\s*담|소리\s*기록|소리\s*찍|노래\s*불|흥얼|말해\s*보|오디오|record.*(?:voice|audio|sound)|voice\s*memo|read\s*aloud|録音|音声|录音/i.test(txt);
+  }
   function requiredPhotos(m) {
     if (!m) return 1;
     const loc = (typeof locMission === "function") ? locMission(m) : m;
@@ -4862,16 +4868,37 @@ h1, h2, h3, p { margin: 0; }
     }
 
     const needN = requiredPhotos(m);
+    const needAudio = isAudioMission(m);
     const files = st.upFiles || [];
     root.innerHTML = `
       <div class="card">
-        <div class="chip-row"><span class="chip ${m.tier}">${t.name}</span>${needN > 1 ? `<span class="chip normal">사진 ${files.length}/${needN}장</span>` : ""}</div>
+        <div class="chip-row"><span class="chip ${m.tier}">${t.name}</span>${needAudio ? `<span class="chip normal">🎙️ 녹음 인증</span>` : (needN > 1 ? `<span class="chip normal">사진 ${files.length}/${needN}장</span>` : "")}</div>
         <h2 class="m-title" style="font-size:20px;margin-top:10px;">${esc(locMission(m).title)}</h2>
+
+        ${needAudio ? `
+          <div style="margin-top:12px;padding:16px 14px;border-radius:16px;background:var(--blue-soft);border:1px solid #bfdbfe;text-align:center;">
+            <div style="font-size:13.5px;font-weight:700;color:#1e3a8a;margin-bottom:8px;">🎙️ 녹음하면 AI가 직접 듣고 맞는지 확인해요</div>
+            <div id="recTimer" style="font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:800;color:${window._recActive ? "#dc2626" : "#1d4ed8"};margin-bottom:10px;">${window._recActive ? "● 녹음 중..." : (st.upAudioDur || "00:00")}</div>
+            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+              <button type="button" class="btn ${window._recActive ? "btn-soft" : "btn-main"}" id="recToggleBtn" style="min-height:42px;padding:0 18px;width:auto;font-size:14px;${window._recActive ? "background:#fee2e2;color:#b91c1c;" : ""}">${window._recActive ? "■ 녹음 멈추기" : (st.upAudioDataUrl ? "↻ 다시 녹음하기" : "● 녹음 시작")}</button>
+              <label class="btn btn-soft" style="min-height:42px;padding:0 14px;width:auto;font-size:13px;display:inline-flex;align-items:center;cursor:pointer;margin:0;">
+                <input type="file" id="aIn" accept="audio/*" style="display:none;" />
+                파일 올리기
+              </label>
+            </div>
+            ${st.upAudioUrl ? `
+              <div style="margin-top:12px;">
+                <audio src="${st.upAudioUrl}" controls style="width:100%;height:38px;"></audio>
+                <button type="button" id="rmAudioBtn" style="margin-top:6px;background:none;border:none;color:#dc2626;font-size:12px;font-weight:700;cursor:pointer;">녹음 지우기</button>
+              </div>
+            ` : ""}
+          </div>
+        ` : ""}
 
         <label class="upload-box">
           <input type="file" id="fIn" accept="image/*,video/*" ${needN > 1 ? "multiple" : ""} />
-          <strong style="font-size:16px;color:var(--blue);">${needN > 1 ? `사진 ${needN}장 올리기 (${files.length}/${needN})` : (st.upUrl ? "다른 파일로 바꾸기" : "사진이나 영상 올리기")}</strong>
-          <span style="font-size:13px;color:var(--ink-2);">${needN > 1 ? "한 번에 여러 장 고르거나 계속 추가할 수 있어요" : "올린 사진·영상은 AI가 미션 인증 확인용으로만 봐요"}</span>
+          <strong style="font-size:16px;color:var(--blue);">${needN > 1 ? `사진 ${needN}장 올리기 (${files.length}/${needN})` : (st.upUrl ? "다른 파일로 바꾸기" : (needAudio ? "사진·영상도 함께 올리기 (선택)" : "사진이나 영상 올리기"))}</strong>
+          <span style="font-size:13px;color:var(--ink-2);">${needN > 1 ? "한 번에 여러 장 고르거나 계속 추가할 수 있어요" : "올린 사진·영상·녹음은 AI가 미션 인증 확인용으로만 봐요"}</span>
         </label>
 
         ${needN > 1 && files.length ? `
@@ -4911,6 +4938,81 @@ h1, h2, h3, p { margin: 0; }
 
     const vq = document.getElementById("verQuizBtn");
     if (vq) vq.addEventListener("click", openStudyQuizModal);
+    const rmAB = document.getElementById("rmAudioBtn");
+    if (rmAB) rmAB.addEventListener("click", () => {
+      st.upAudioUrl = null; st.upAudioDataUrl = null; st.upAudioDur = null;
+      render();
+    });
+    const aIn = document.getElementById("aIn");
+    if (aIn) aIn.addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      if (f.size > 2.5 * 1024 * 1024) { toast("오디오 파일이 너무 커요 (최대 2.5MB)."); return; }
+      const fr = new FileReader();
+      fr.onload = () => {
+        st.upAudioUrl = URL.createObjectURL(f);
+        st.upAudioDataUrl = String(fr.result || "");
+        st.upAudioDur = "파일 준비됨";
+        render();
+      };
+      fr.readAsDataURL(f);
+    });
+    const recBtn = document.getElementById("recToggleBtn");
+    if (recBtn) recBtn.addEventListener("click", async () => {
+      if (window._recActive && window._recInstance) {
+        try { window._recInstance.stop(); } catch (_) {}
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        toast("이 브라우저는 직접 녹음을 지원하지 않아요. 파일 올리기를 이용해 주세요!");
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeOpts = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg"];
+        const chosenMime = mimeOpts.find(mt => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(mt)) || "";
+        const rec = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+        const chunks = [];
+        const startedAt = Date.now();
+        window._recInstance = rec;
+        window._recActive = true;
+        if (window._recTimerId) clearInterval(window._recTimerId);
+        window._recTimerId = setInterval(() => {
+          const sec = Math.floor((Date.now() - startedAt) / 1000);
+          const el = document.getElementById("recTimer");
+          if (el) el.textContent = `● ${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+          if (sec >= 60) { try { rec.stop(); } catch (_) {} }
+        }, 250);
+        rec.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+        rec.onstop = () => {
+          clearInterval(window._recTimerId);
+          window._recActive = false;
+          window._recInstance = null;
+          stream.getTracks().forEach(tr => tr.stop());
+          const sec = Math.max(1, Math.floor((Date.now() - startedAt) / 1000));
+          const blob = new Blob(chunks, { type: rec.mimeType || chosenMime || "audio/webm" });
+          if (blob.size > 2.5 * 1024 * 1024) {
+            toast("녹음이 너무 길어요. 60초 이내로 짧게 다시 녹음해 주세요!");
+            render();
+            return;
+          }
+          const fr = new FileReader();
+          fr.onload = () => {
+            st.upAudioUrl = URL.createObjectURL(blob);
+            st.upAudioDataUrl = String(fr.result || "");
+            st.upAudioDur = `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+            render();
+          };
+          fr.readAsDataURL(blob);
+        };
+        rec.start();
+        render();
+      } catch (_) {
+        window._recActive = false;
+        toast("마이크 권한을 허용해 주세요!");
+      }
+    });
     root.querySelectorAll("[data-rmf]").forEach(b => b.addEventListener("click", () => {
       const idx = Number(b.dataset.rmf);
       st.upFiles.splice(idx, 1);
@@ -5102,6 +5204,7 @@ h1, h2, h3, p { margin: 0; }
             note: noteText,
             requiredPhotos: needN,
             images: compressed,
+            audio: st.upAudioDataUrl || null,
             isVideo: isVideo || videoUrls.length > 0,
           }),
         });
@@ -5436,15 +5539,10 @@ h1, h2, h3, p { margin: 0; }
   }
 
   function openEditProfileModal() {
-    let selBanner = getMyBanner();
     openModal(`
       <div class="modal-top"><strong style="font-size:18px;">내 프로필 꾸미기</strong><button class="x-btn" id="xm">×</button></div>
       <div class="label">한 줄 소개글 (최대 140자)</div>
-      <textarea class="textarea" id="epBio" maxlength="140" placeholder="나를 표현하는 짧은 소개글을 적어 보세요! (연락처·링크 자동 차단)" style="min-height:84px;margin-bottom:12px;">${esc(getMyBio())}</textarea>
-      <div class="label">프로필 배너 색상</div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 16px;" id="epColors">
-        ${PROFILE_BANNERS.map(c => `<button type="button" data-bc="${c}" style="width:34px;height:34px;border-radius:999px;background:${c};border:${c===selBanner?"3px solid #0f172a":"2px solid #fff"};box-shadow:0 2px 6px rgba(15,23,42,0.16);cursor:pointer;"></button>`).join("")}
-      </div>
+      <textarea class="textarea" id="epBio" maxlength="140" placeholder="나를 표현하는 짧은 소개글을 적어 보세요! (연락처·링크 자동 차단)" style="min-height:92px;margin-bottom:16px;">${esc(getMyBio())}</textarea>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <button class="btn btn-soft" id="epCancel" style="min-height:46px;">취소</button>
         <button class="btn btn-main" id="epSave" style="min-height:46px;">저장하기</button>
@@ -5452,23 +5550,16 @@ h1, h2, h3, p { margin: 0; }
     `);
     document.getElementById("xm").addEventListener("click", closeModal);
     document.getElementById("epCancel").addEventListener("click", closeModal);
-    document.querySelectorAll("#epColors [data-bc]").forEach(b => b.addEventListener("click", () => {
-      selBanner = b.dataset.bc;
-      document.querySelectorAll("#epColors [data-bc]").forEach(x => {
-        x.style.border = x.dataset.bc === selBanner ? "3px solid #0f172a" : "2px solid #fff";
-      });
-    }));
     document.getElementById("epSave").addEventListener("click", async () => {
       const bio = document.getElementById("epBio").value.trim().slice(0, 140);
       localStorage.setItem("dq_bio", bio);
-      localStorage.setItem("dq_banner_color", selBanner);
       if (localStorage.getItem("dq_session_token")) {
         try {
           const res = await fetch("api/profile", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              bio, bannerColor: selBanner, avatarUrl: getAvatarUrl(), badges: (st.badges || []).slice(0, 30)
+              bio, bannerColor: "#2563eb", avatarUrl: getAvatarUrl(), badges: (st.badges || []).slice(0, 30)
             })
           });
           const d = await res.json();
@@ -6109,7 +6200,7 @@ h1, h2, h3, p { margin: 0; }
               <div class="who" data-prof="${esc(p.author)}" style="cursor:pointer;">
                 ${p.isMine ? renderAvatarHtml(p.author, 36, 12, true) : `<div class="ava" style="width:36px;height:36px;border-radius:12px;background:var(--blue-soft);color:var(--blue);font-weight:800;">${esc(p.author.slice(0,1))}</div>`}
                 <div>
-                  <b data-no-i18n="1" style="font-size:14.5px;letter-spacing:-0.01em;${p.isMine ? nickStyle(getLevel(st.xp).cur) : ""}">${esc(p.author)}</b>
+                  <b data-no-i18n="1" style="font-size:14.5px;letter-spacing:-0.01em;${nickStyle(getLevel(p.isMine ? st.xp : (p.authorXp || 0)).cur)}">${esc(p.author)}</b>
                   <div style="display:flex;align-items:center;flex-wrap:wrap;gap:0 5px;font-size:11.5px;color:var(--ink-3);line-height:1.35;">
                     <span style="white-space:nowrap;">${esc(fmtPostTime(p))}</span>
                     <span style="opacity:.5;">·</span>
@@ -6128,9 +6219,9 @@ h1, h2, h3, p { margin: 0; }
               <button type="button" data-trp="${esc(p.id)}" style="display:inline-flex;align-items:center;gap:4px;margin:0 0 4px;padding:2px 0;background:none;border:none;color:var(--blue);font-size:12px;font-weight:700;cursor:pointer;">${trBtnLabel(!!(trState && trState.shown))}</button>
             ` : ""}
             <div class="react-row">
-              <button type="button" class="react ${my.includes("clap")?"on":""}" data-l="${esc(p.id)}" data-k="clap" aria-label="clap"><span>👏</span><span>${p.likes?.clap||0}</span></button>
-              <button type="button" class="react ${my.includes("fire")?"on":""}" data-l="${esc(p.id)}" data-k="fire" aria-label="cheer"><span>💪</span><span>${p.likes?.fire||0}</span></button>
-              <button type="button" class="react ${my.includes("spark")?"on":""}" data-l="${esc(p.id)}" data-k="spark" aria-label="heart"><span>❤️</span><span>${p.likes?.spark||0}</span></button>
+              <button type="button" class="react ${my.includes("clap")?"on":""}" data-l="${esc(p.id)}" data-k="clap" aria-label="clap" ${p.isMine ? 'disabled title="내 글에는 공감할 수 없어요" style="opacity:0.5;cursor:not-allowed;"' : ""}><span>👏</span><span>${p.likes?.clap||0}</span></button>
+              <button type="button" class="react ${my.includes("fire")?"on":""}" data-l="${esc(p.id)}" data-k="fire" aria-label="cheer" ${p.isMine ? 'disabled title="내 글에는 공감할 수 없어요" style="opacity:0.5;cursor:not-allowed;"' : ""}><span>💪</span><span>${p.likes?.fire||0}</span></button>
+              <button type="button" class="react ${my.includes("spark")?"on":""}" data-l="${esc(p.id)}" data-k="spark" aria-label="heart" ${p.isMine ? 'disabled title="내 글에는 공감할 수 없어요" style="opacity:0.5;cursor:not-allowed;"' : ""}><span>❤️</span><span>${p.likes?.spark||0}</span></button>
               <button type="button" class="react react-cmt ${openCmts?"on":""}" data-togglecmt="${esc(p.id)}" aria-label="comments"><span>💬</span><span>${cmtCount}</span></button>
             </div>
             ${openCmts ? `
@@ -6219,6 +6310,7 @@ h1, h2, h3, p { margin: 0; }
     root.querySelectorAll("[data-l]").forEach(b => b.addEventListener("click", async () => {
       const pid = b.dataset.l, kind = b.dataset.k;
       const post = (st.posts || []).find(x => x.id === pid);
+      if (post && post.isMine) { toast("내 글에는 공감할 수 없어요."); return; }
       if (post) {
         post.myLikes = post.myLikes || [];
         const has = post.myLikes.includes(kind);
@@ -6237,7 +6329,8 @@ h1, h2, h3, p { margin: 0; }
           method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind })
         });
         if (res.ok) { const d = await res.json(); applySnap(d); bumpCheer(); render(); }
-      } catch (_) {}
+        else { refreshFeed(true); }
+      } catch (_) { refreshFeed(true); }
     }));
     root.querySelectorAll("[data-togglecmt]").forEach(b => b.addEventListener("click", () => {
       const pid = b.dataset.togglecmt;
@@ -6248,9 +6341,15 @@ h1, h2, h3, p { margin: 0; }
     }));
     root.querySelectorAll("[data-f]").forEach(f => f.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (e.isComposing) return;
       const pid = f.dataset.f;
-      const inp = f.querySelector("input"), text = inp.value.trim(); if (!text) return;
+      if (!window._cmtBusy) window._cmtBusy = new Set();
+      if (window._cmtBusy.has(pid)) return;
+      const inp = f.querySelector("input"), btn = f.querySelector("button[type='submit'], button"), text = inp.value.trim();
+      if (!text) return;
+      window._cmtBusy.add(pid);
       inp.value = "";
+      if (btn) btn.disabled = true;
       const post = (st.posts || []).find(p => p.id === pid);
       if (post) {
         if (!Array.isArray(post.comments)) post.comments = [];
@@ -6262,9 +6361,12 @@ h1, h2, h3, p { margin: 0; }
         const res = await fetch(`api/posts/${encodeURIComponent(pid)}/comment`, {
           method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ who: st.profile.name, text })
         });
-        if (res.ok) { const d = await res.json(); applySnap(d); }
+        if (res.ok) { const d = await res.json(); applySnap(d); render(); }
         else { refreshFeed(true); toast("등록하지 못했어요."); }
       } catch (_) { refreshFeed(true); }
+      finally {
+        window._cmtBusy.delete(pid);
+      }
     }));
   }
 
