@@ -482,6 +482,38 @@ h1, h2, h3, p { margin: 0; }
   78% { transform: scale(0.95) rotate(-2deg); }
   100% { transform: scale(1) rotate(0); opacity: 1; }
 }
+@keyframes lvRingExpand {
+  0% { transform: scale(0.4); opacity: 0.9; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+@keyframes lvEmblemRise {
+  0% { transform: scale(0.4) translateY(28px) rotate(-12deg); opacity: 0; }
+  55% { transform: scale(1.1) translateY(-6px) rotate(4deg); opacity: 1; }
+  78% { transform: scale(0.97) translateY(2px) rotate(-1deg); }
+  100% { transform: scale(1) translateY(0) rotate(0); opacity: 1; }
+}
+@keyframes lvSlideUp {
+  0% { transform: translateY(14px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+@keyframes lvSparkBurst {
+  0% { transform: translate(0, 0) scale(0); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1.1); opacity: 0; }
+}
+.lv-mini-btn {
+  display: inline-flex; align-items: center; padding: 3px 8px;
+  border-radius: 999px; font-size: 11px; font-weight: 700;
+  color: var(--ink-2); background: var(--soft); border: 1px solid var(--line);
+  margin-left: 6px; vertical-align: middle; line-height: 1.2; cursor: pointer;
+}
+.lv-mini-btn:active { transform: scale(0.95); }
+.lv-row {
+  display: flex; align-items: center; gap: 11px; padding: 10px 12px;
+  border-radius: 13px; border: 1px solid var(--line); background: #fff;
+}
+.lv-row.cur { border-color: var(--blue); background: #f5f8ff; }
+.lv-row.past { background: #fafafa; opacity: 0.78; }
 @keyframes glowPulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(29,99,255,0.28); }
   50% { box-shadow: 0 0 0 18px rgba(29,99,255,0); }
@@ -640,12 +672,13 @@ h1, h2, h3, p { margin: 0; }
   ];
 
   const LEVELS = [
-    { name: "시작", min: 0 },
-    { name: "루틴", min: 200 },
-    { name: "기록가", min: 600 },
-    { name: "수집가", min: 1300 },
-    { name: "메이커", min: 2400 },
-    { name: "오프데이", min: 4000 }
+    { name: "스파크",   en: "Spark",   min: 0,    color: "#64748b", bg: "#f1f5f9", desc: "첫 하루를 켜는 시작" },
+    { name: "드리프트", en: "Drift",   min: 200,  color: "#0ea5e9", bg: "#e0f2fe", desc: "가볍게 흐름을 타는 단계" },
+    { name: "플로우",   en: "Flow",    min: 600,  color: "#1d63ff", bg: "#eef4ff", desc: "하루 루틴이 자연스러운 때" },
+    { name: "프리즘",   en: "Prism",   min: 1300, color: "#6366f1", bg: "#eef2ff", desc: "나만의 결이 쌓이는 단계" },
+    { name: "노바",     en: "Nova",    min: 2400, color: "#8b5cf6", bg: "#f5f3ff", desc: "빛나게 눈에 띄는 단계" },
+    { name: "오르빗",   en: "Orbit",   min: 4000, color: "#ec4899", bg: "#fdf2f8", desc: "꾸준함이 궤도에 오른 때" },
+    { name: "이클립스", en: "Eclipse", min: 6500, color: "#0f172a", bg: "#e2e8f0", desc: "OFFDAY 최상위 등급" }
   ];
 
   const K = {
@@ -2168,10 +2201,13 @@ h1, h2, h3, p { margin: 0; }
         reason: verdict.reason || "",
         tpl: "ticket"
       };
+      const prevLv = getLevel(st.xp);
       st.completions = [rec, ...st.completions];
       const stampRes = recordDailyStamp();
       const totalEarnedTokens = earnedTokens + (stampRes.bonusTokens || 0);
       st.xp += xp; st.tokens += totalEarnedTokens;
+      const newLv = getLevel(st.xp);
+      const leveledUp = newLv.cur.name !== prevLv.cur.name;
       wj(K.completions, st.completions);
       localStorage.setItem(K.xp, String(st.xp));
       localStorage.setItem(K.tokens, String(st.tokens));
@@ -2196,7 +2232,12 @@ h1, h2, h3, p { margin: 0; }
       st.upUrl = null; st.upDataUrl = null; st.upMeta = null; st.upFiles = []; st.note = "";
       pushLeader();
       render();
-      if (newly.length) {
+      if (leveledUp) {
+        openLevelUpModal(prevLv.cur, newLv.cur, () => {
+          if (newly.length) openBadgeCelebrateModal(newly);
+          else if (stampRes.bonusTokens > 0) toast(`7일 연속 도장 완성! 보너스 토큰 +${stampRes.bonusTokens}개`);
+        });
+      } else if (newly.length) {
         openBadgeCelebrateModal(newly);
         if (stampRes.bonusTokens > 0) toast(`7일 연속 도장 완성! 보너스 토큰 +${stampRes.bonusTokens}개`);
       } else if (stampRes.bonusTokens > 0) {
@@ -2204,6 +2245,89 @@ h1, h2, h3, p { margin: 0; }
       } else {
         toast(`${verdict.reason || "인증 통과!"} ${st.tokens >= 4 ? "특별 뱃지 제작 가능!" : `+${xp}pt · 토큰 +${earnedTokens}개`}`);
       }
+    });
+  }
+
+  function openLevelTableModal() {
+    const curLv = getLevel(st.xp);
+    const curIdx = LEVELS.findIndex(x => x.name === curLv.cur.name);
+    openModal(`
+      <div class="modal-top">
+        <strong style="font-size:18px;">OFFDAY 등급표</strong>
+        <button class="x-btn" id="xm">×</button>
+      </div>
+      <div style="font-size:12.5px;color:var(--ink-2);margin:6px 0 12px;">
+        현재 <b style="color:${curLv.cur.color || "var(--blue)"};">${curLv.cur.name}</b> (${st.xp} pt)${curLv.next ? ` · 다음 <b>${curLv.next.name}</b>까지 <b>${Math.max(0, curLv.next.min - st.xp)} pt</b>` : " · 최고 등급 달성"}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        ${LEVELS.map((l, i) => {
+          const isCur = i === curIdx;
+          const isPast = i < curIdx;
+          return `
+            <div class="lv-row ${isCur ? "cur" : isPast ? "past" : ""}">
+              <div style="width:32px;height:32px;border-radius:10px;background:${l.bg};color:${l.color};display:grid;place-items:center;font-size:13px;font-weight:800;flex-shrink:0;">${i + 1}</div>
+              <div style="flex:1;min-width:0;">
+                <div style="display:flex;align-items:baseline;gap:6px;">
+                  <b style="font-size:14.5px;color:${isCur ? l.color : "var(--ink)"};">${l.name}</b>
+                  <span style="font-size:11px;font-weight:700;color:var(--ink-3);letter-spacing:0.02em;">${l.en}</span>
+                </div>
+                <div style="font-size:11.5px;color:var(--ink-3);margin-top:1px;">${l.desc}</div>
+              </div>
+              <div style="text-align:right;flex-shrink:0;">
+                <div style="font-size:12px;font-weight:800;color:${isCur ? l.color : "var(--ink-2)"};">${l.min.toLocaleString()} pt</div>
+                ${isCur ? `<div style="font-size:10px;font-weight:800;color:${l.color};margin-top:1px;">현재</div>` : isPast ? `<div style="font-size:10px;font-weight:700;color:var(--ink-3);margin-top:1px;">달성</div>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+      <button class="btn btn-main" style="margin-top:14px;" id="lvTblOk">닫기</button>
+    `);
+    document.getElementById("xm").addEventListener("click", closeModal);
+    document.getElementById("lvTblOk").addEventListener("click", closeModal);
+  }
+
+  function openLevelUpModal(prevTier, newTier, onDone) {
+    const newIdx = Math.max(0, LEVELS.findIndex(x => x.name === newTier.name));
+    const accent = newTier.color || "#1d63ff";
+    const bg = newTier.bg || "#eef4ff";
+    const sparks = Array.from({ length: 12 }, (_, i) => {
+      const ang = (i / 12) * Math.PI * 2;
+      const dist = 62 + (i % 3) * 18;
+      const dx = Math.round(Math.cos(ang) * dist);
+      const dy = Math.round(Math.sin(ang) * dist);
+      const sz = i % 2 === 0 ? 7 : 5;
+      const delay = (i * 0.03).toFixed(2);
+      const col = i % 3 === 0 ? accent : i % 3 === 1 ? "#111827" : "#fbbf24";
+      return `<span style="position:absolute;left:50%;top:50%;width:${sz}px;height:${sz}px;margin-left:-${sz/2}px;margin-top:-${sz/2}px;border-radius:999px;background:${col};--dx:${dx}px;--dy:${dy}px;animation:lvSparkBurst 0.9s ${delay}s cubic-bezier(0.16,1,0.3,1) both;"></span>`;
+    }).join("");
+    openModal(`
+      <div style="text-align:center;padding:12px 4px 6px;">
+        <div style="font-size:11.5px;font-weight:800;letter-spacing:0.12em;color:${accent};animation:lvSlideUp 0.35s ease both;">RANK UP</div>
+        <div style="position:relative;width:120px;height:120px;margin:14px auto 12px;display:grid;place-items:center;">
+          <div style="position:absolute;inset:12px;border-radius:50%;border:2px solid ${accent};animation:lvRingExpand 1.15s cubic-bezier(0.16,1,0.3,1) both;"></div>
+          <div style="position:absolute;inset:12px;border-radius:50%;border:2px solid ${accent};animation:lvRingExpand 1.15s 0.22s cubic-bezier(0.16,1,0.3,1) both;"></div>
+          ${sparks}
+          <div style="position:relative;width:84px;height:84px;border-radius:26px;background:${bg};border:2px solid ${accent};color:${accent};display:grid;place-items:center;box-shadow:0 12px 28px rgba(15,23,42,0.14);animation:lvEmblemRise 0.65s cubic-bezier(0.22,1,0.36,1) both;">
+            <div style="line-height:1;">
+              <div style="font-size:11px;font-weight:800;opacity:0.7;">TIER</div>
+              <div style="font-size:28px;font-weight:900;margin-top:2px;">${newIdx + 1}</div>
+            </div>
+          </div>
+        </div>
+        <h2 style="font-size:24px;font-weight:900;color:var(--ink);animation:lvSlideUp 0.45s 0.15s ease both;">${newTier.name} <span style="font-size:14px;font-weight:700;color:var(--ink-3);">${newTier.en}</span></h2>
+        <div style="display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:6px 12px;border-radius:999px;background:var(--soft);font-size:12.5px;font-weight:700;color:var(--ink-2);animation:lvSlideUp 0.45s 0.24s ease both;">
+          <span>${prevTier.name}</span>
+          <span style="color:${accent};">→</span>
+          <span style="color:${accent};">${newTier.name}</span>
+        </div>
+        <p style="font-size:13.5px;color:var(--ink-2);margin-top:10px;line-height:1.5;animation:lvSlideUp 0.45s 0.3s ease both;">${newTier.desc}</p>
+        <button class="btn btn-main" style="margin-top:18px;background:${accent};" id="lvUpOk">확인</button>
+      </div>
+    `);
+    document.getElementById("lvUpOk").addEventListener("click", () => {
+      closeModal();
+      if (typeof onDone === "function") onDone();
     });
   }
 
@@ -3348,7 +3472,10 @@ h1, h2, h3, p { margin: 0; }
           <div style="width:54px;height:54px;border-radius:18px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;font-size:22px;font-weight:800;flex-shrink:0;">${esc(st.profile.name.slice(0,1))}</div>
           <div style="flex:1;min-width:0;">
             <b style="display:block;font-size:19px;">${esc(st.profile.name)}</b>
-            <span style="font-size:13px;color:var(--ink-3);">${lv.cur.name} · ${st.xp} pt</span>
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:2px;margin-top:2px;">
+              <span style="font-size:13px;color:var(--ink-3);"><b style="color:${lv.cur.color || "var(--blue)"};">${lv.cur.name}</b> · ${st.xp} pt</span>
+              <button type="button" class="lv-mini-btn" id="accLevelTableBtn">등급표</button>
+            </div>
           </div>
           <button class="btn btn-soft" style="width:auto;min-height:38px;padding:0 13px;font-size:13px;border-radius:12px;" id="accRename">변경</button>
         </div>
@@ -3412,6 +3539,8 @@ h1, h2, h3, p { margin: 0; }
     });
     document.getElementById("accRename").addEventListener("click", goRn);
     document.getElementById("accRename2").addEventListener("click", goRn);
+    const ltb = document.getElementById("accLevelTableBtn");
+    if (ltb) ltb.addEventListener("click", openLevelTableModal);
     const amp = document.getElementById("accMyPosts");
     if (amp) amp.addEventListener("click", () => { st.commSub = "feed"; st.commOnlyMine = true; st.commCat = "all"; setTab("comm"); });
     root.querySelectorAll("[data-accdelp]").forEach(b => b.addEventListener("click", () => {
