@@ -814,8 +814,38 @@ h1, h2, h3, p { margin: 0; }
     { id: "ocean",    name: "딥 오션",       skinPack: true },
     { id: "mint",     name: "민트 마카롱",   skinPack: true },
     { id: "film",     name: "레트로 필름",   skinPack: true },
-    { id: "royal",    name: "로얄 벨벳",     skinPack: true }
+    { id: "royal",    name: "로얄 벨벳",     skinPack: true },
+    { id: "sunset_g", name: "선셋 글로우",   skinPack: true },
+    { id: "lavender", name: "라벤더 미스트", skinPack: true },
+    { id: "obsidian", name: "옵시디언 골드", skinPack: true },
+    { id: "matcha",   name: "말차 라떼",     skinPack: true }
   ];
+
+
+  function getUnlockedSkins() {
+    let arr = [];
+    try { arr = JSON.parse(localStorage.getItem("dq_unlocked_skins") || "[]"); } catch (_) {}
+    if (!Array.isArray(arr)) arr = [];
+    if (localStorage.getItem(K.skinUnlocked) === "1" && arr.length === 0) {
+      arr = CERT_TEMPLATES.filter(x => x.skinPack).map(x => x.id);
+    }
+    return arr;
+  }
+  function isSkinUnlocked(id) { return getUnlockedSkins().includes(id); }
+  function unlockOneRandomSkin() {
+    const all = CERT_TEMPLATES.filter(x => x.skinPack);
+    const owned = new Set(getUnlockedSkins());
+    const rem = all.filter(x => !owned.has(x.id));
+    if (!rem.length) return null;
+    const picked = rem[Math.floor(Math.random() * rem.length)];
+    owned.add(picked.id);
+    localStorage.setItem("dq_unlocked_skins", JSON.stringify(Array.from(owned)));
+    if (owned.size >= all.length) { st.skinUnlocked = true; localStorage.setItem(K.skinUnlocked, "1"); }
+    return picked;
+  }
+  function getSkinPackRemaining() {
+    return CERT_TEMPLATES.filter(x => x.skinPack && !isSkinUnlocked(x.id)).length;
+  }
 
   const TIMES = [
     { id: "light", name: "10분 내외" },
@@ -1689,7 +1719,11 @@ h1, h2, h3, p { margin: 0; }
           ocean:  { badgeText: "DEEP OCEAN", tagline: "고요하고 깊은 몰입의 흔적", primary: "#0284c7", secondary: "#0ea5e9", bg: "#f0f9ff", sealText: "WAVE" },
           mint:   { badgeText: "MINT MACARON", tagline: "산뜻하고 달콤한 하루 완료", primary: "#10b981", secondary: "#34d399", bg: "#ecfdf5", sealText: "FRESH" },
           film:   { badgeText: "RETRO FILM", tagline: "필름 한 컷처럼 소중한 기록", primary: "#b45309", secondary: "#d97706", bg: "#fffbeb", sealText: "FRAME" },
-          royal:  { badgeText: "ROYAL VELVET", tagline: "깊고 우아한 프리미엄 인증서", primary: "#6d28d9", secondary: "#c084fc", bg: "#f5f3ff", sealText: "ROYAL" }
+          royal:    { badgeText: "ROYAL VELVET", tagline: "깊고 우아한 프리미엄 인증서", primary: "#6d28d9", secondary: "#c084fc", bg: "#f5f3ff", sealText: "ROYAL" },
+          sunset_g: { badgeText: "SUNSET GLOW", tagline: "노을빛이 스며든 따뜻한 하루", primary: "#ea580c", secondary: "#fb7185", bg: "#fff7ed", sealText: "GLOW" },
+          lavender: { badgeText: "LAVENDER MIST", tagline: "차분하고 포근한 밤의 기록", primary: "#7e22ce", secondary: "#d8b4fe", bg: "#faf5ff", sealText: "MIST" },
+          obsidian: { badgeText: "OBSIDIAN GOLD", tagline: "묵직하고 빛나는 한정판 인증서", primary: "#d4af37", secondary: "#eab308", bg: "#111827", sealText: "GOLD" },
+          matcha:   { badgeText: "MATCHA LATTE", tagline: "고소하고 싱그러운 오늘 완료", primary: "#4d7c0f", secondary: "#a3e635", bg: "#f7fee7", sealText: "LEAF" }
         };
         if (_skinPackThemes[useTpl]) { rec = { ...rec, certTheme: _skinPackThemes[useTpl] }; useTpl = "ai"; }
         if (useTpl === "ai") {
@@ -4667,7 +4701,7 @@ h1, h2, h3, p { margin: 0; }
           <div class="label" style="margin:6px 0 4px;">수료증 디자인 고르기</div>
           <div class="tpl-row">
             ${tpls.map(tp => {
-              const locked = !!tp.skinPack && !st.skinUnlocked;
+              const locked = !!tp.skinPack && !isSkinUnlocked(tp.id);
               return `<button class="tpl-b ${st.certTpl===tp.id?"on":""}" data-tp="${tp.id}" ${locked ? 'style="opacity:0.62;border-style:dashed;letter-spacing:0.06em;"' : ""}>${locked ? "🔒 ???" : tp.name}</button>`;
             }).join("")}
           </div>
@@ -4710,12 +4744,12 @@ h1, h2, h3, p { margin: 0; }
       });
       root.querySelectorAll("[data-tp]").forEach(b => b.addEventListener("click", async () => {
         const pickedTp = CERT_TEMPLATES.find(x => x.id === b.dataset.tp);
-        if (pickedTp && pickedTp.skinPack && !st.skinUnlocked) {
+        if (pickedTp && pickedTp.skinPack && !isSkinUnlocked(pickedTp.id)) {
           if (st.tokens >= 3) {
-            openTokenSpendModal("수료증 스킨팩", 3, "토큰 3개로 잠긴 한정 수료증 스킨 6종을 모두 해금할까요?", () => {
-              st.skinUnlocked = true;
-              localStorage.setItem(K.skinUnlocked, "1");
-              openSkinUnboxModal();
+            openTokenSpendModal("수료증 스킨팩", 3, "토큰 3개로 잠긴 수료증 스킨 중 랜덤 1종을 뽑아 해금할까요?", () => {
+              const picked = unlockOneRandomSkin();
+              if (picked) openSkinUnboxModal(picked);
+              else toast("모든 스킨을 이미 해금했어요!");
             });
           } else {
             toast("잠긴 스킨이에요! 보관함에서 토큰 3개로 수료증 스킨팩을 열 수 있어요.");
@@ -6087,42 +6121,34 @@ h1, h2, h3, p { margin: 0; }
   }
 
   
-  function openSkinUnboxModal() {
-    const skins = [
-      { id: "sakura", name: "사쿠라 블라썸", c1: "#ec4899", c2: "#fbcfe8" },
-      { id: "cyber",  name: "네온 사이버",   c1: "#06b6d4", c2: "#a855f7" },
-      { id: "ocean",  name: "딥 오션",       c1: "#0284c7", c2: "#38bdf8" },
-      { id: "mint",   name: "민트 마카롱",   c1: "#10b981", c2: "#6ee7b7" },
-      { id: "film",   name: "레트로 필름",   c1: "#b45309", c2: "#fcd34d" },
-      { id: "royal",  name: "로얄 벨벳",     c1: "#6d28d9", c2: "#c084fc" }
-    ];
+  function openSkinUnboxModal(picked) {
+    const swatches = {
+      sakura: ["#ec4899","#fbcfe8"], cyber: ["#06b6d4","#a855f7"], ocean: ["#0284c7","#38bdf8"],
+      mint: ["#10b981","#6ee7b7"], film: ["#b45309","#fcd34d"], royal: ["#6d28d9","#c084fc"],
+      sunset_g: ["#ea580c","#fb7185"], lavender: ["#7e22ce","#d8b4fe"], obsidian: ["#111827","#d4af37"], matcha: ["#4d7c0f","#a3e635"]
+    };
+    const [c1, c2] = (picked && swatches[picked.id]) || ["#3b82f6","#6366f1"];
+    const rem = getSkinPackRemaining();
     openModal(`
       <div id="unboxStage" style="text-align:center;padding:24px 8px;">
-        <div style="width:92px;height:120px;margin:0 auto 14px;border-radius:16px;background:linear-gradient(135deg,#f59e0b,#ec4899,#6366f1);box-shadow:0 16px 36px rgba(124,58,237,0.32);display:flex;align-items:center;justify-content:center;color:#fff;font-size:34px;font-weight:900;animation:badgePop 0.55s infinite alternate ease-in-out;">✦</div>
-        <strong style="font-size:18px;display:block;">수료증 스킨팩 여는 중...</strong>
-        <p style="font-size:13px;color:var(--ink-2);margin-top:6px;">잠긴 한정 디자인 6종을 꺼내고 있어요</p>
+        <div style="width:92px;height:120px;margin:0 auto 14px;border-radius:16px;background:linear-gradient(135deg,#f59e0b,#ec4899,#6366f1);box-shadow:0 16px 36px rgba(124,58,237,0.32);display:flex;align-items:center;justify-content:center;color:#fff;font-size:34px;font-weight:900;animation:badgePop 0.5s infinite alternate ease-in-out;">✦</div>
+        <strong style="font-size:18px;display:block;">스킨팩 뽑는 중...</strong>
+        <p style="font-size:13px;color:var(--ink-2);margin-top:6px;">두근두근! 어떤 디자인이 나올까요?</p>
       </div>
     `);
     setTimeout(() => {
       const stage = document.getElementById("unboxStage");
       if (!stage) return;
-      stage.style.padding = "6px 0 4px";
+      stage.style.padding = "12px 4px 4px";
       stage.innerHTML = `
-        <div class="modal-top" style="margin-bottom:10px;"><strong style="font-size:18px;">스킨 6종 해금 완료!</strong><button class="x-btn" id="xm">×</button></div>
-        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px;">
-          ${skins.map((s, idx) => `
-            <div style="padding:12px 10px;border-radius:14px;background:linear-gradient(135deg,${s.c1},${s.c2});color:#fff;text-align:left;box-shadow:0 6px 14px rgba(15,23,42,0.12);animation:badgePop 0.35s ${idx*0.06}s both cubic-bezier(0.22,1,0.36,1);">
-              <div style="font-size:10.5px;font-weight:800;opacity:0.9;">UNLOCKED</div>
-              <div style="font-size:13.5px;font-weight:900;margin-top:2px;text-shadow:0 1px 2px rgba(0,0,0,0.18);">${s.name}</div>
-            </div>
-          `).join("")}
-        </div>
+        <div style="width:150px;height:104px;margin:0 auto 14px;border-radius:18px;background:linear-gradient(135deg,${c1},${c2});box-shadow:0 0 34px ${c1}66,0 14px 28px rgba(15,23,42,0.18);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:900;text-shadow:0 1px 3px rgba(0,0,0,0.22);animation:coinGlow 0.85s cubic-bezier(0.22,1,0.36,1) both;">${picked ? esc(picked.name) : "완료"}</div>
+        <strong style="font-size:19px;display:block;">새 스킨 획득!</strong>
+        <p style="font-size:13px;color:var(--ink-2);margin:6px 0 14px;">남은 잠긴 스킨: <b>${rem}개</b> (${10-rem}/10 해금됨)</p>
         <button type="button" class="btn btn-main" id="unboxOk" style="min-height:46px;">확인</button>
       `;
-      const xm = document.getElementById("xm"), ok = document.getElementById("unboxOk");
-      if (xm) xm.addEventListener("click", () => { closeModal(); render(); });
+      const ok = document.getElementById("unboxOk");
       if (ok) ok.addEventListener("click", () => { closeModal(); render(); });
-    }, 1050);
+    }, 1100);
   }
 
   function openTokenSpendModal(title, cost, desc, onConfirm) {
@@ -6823,10 +6849,10 @@ h1, h2, h3, p { margin: 0; }
             <span>나만의 고유 뱃지</span>
             <span class="shop-cost">토큰 4개</span>
           </button>
-          <button class="shop-item" id="buySkin" ${(!st.skinUnlocked && st.tokens>=3)?"":"disabled"}>
-            <b>${st.skinUnlocked?"스킨 해금됨":"수료증 스킨팩"}</b>
-            <span>한정 에디션 디자인</span>
-            <span class="shop-cost">${st.skinUnlocked?"보유 중":"토큰 3개"}</span>
+          <button class="shop-item" id="buySkin" ${(getSkinPackRemaining()>0 && st.tokens>=3)?"":"disabled"}>
+            <b>${getSkinPackRemaining()===0?"전체 스킨 해금":"수료증 스킨팩"}</b>
+            <span>랜덤 1종 해금 (${10-getSkinPackRemaining()}/10)</span>
+            <span class="shop-cost">${getSkinPackRemaining()===0?"완료":"토큰 3개"}</span>
           </button>
           <button class="shop-item" id="buyShield" ${st.tokens>=2?"":"disabled"}>
             <b>연속 보호권</b>
@@ -6957,10 +6983,10 @@ h1, h2, h3, p { margin: 0; }
     const cbBtn = document.getElementById("craftBtn");
     if (cbBtn) cbBtn.addEventListener("click", () => openConfirmCraftModal(null));
     const skBtn = document.getElementById("buySkin");
-    if (skBtn) skBtn.addEventListener("click", () => openTokenSpendModal("수료증 스킨팩", 3, "토큰 3개를 사용해서 잠긴 한정 수료증 스킨 6종을 해금할까요?", () => {
-      st.skinUnlocked = true;
-      localStorage.setItem(K.skinUnlocked, "1");
-      openSkinUnboxModal();
+    if (skBtn) skBtn.addEventListener("click", () => openTokenSpendModal("수료증 스킨팩", 3, "토큰 3개를 사용해서 잠긴 수료증 스킨 중 랜덤 1종을 뽑아 해금할까요?", () => {
+      const picked = unlockOneRandomSkin();
+      if (picked) openSkinUnboxModal(picked);
+      else toast("모든 스킨을 이미 해금했어요!");
     }));
     const shBtn = document.getElementById("buyShield");
     if (shBtn) shBtn.addEventListener("click", () => openTokenSpendModal("연속 보호권", 2, "토큰 2개를 사용해서 연속 보호권 1개를 충전할까요?", () => {
@@ -6987,13 +7013,13 @@ h1, h2, h3, p { margin: 0; }
       let curTpl = rec.tpl && rec.tpl !== "photo" && rec.tpl !== "polaroid" ? rec.tpl : "sky";
       const showCert = async (tp) => {
         const pickedInit = CERT_TEMPLATES.find(x => x.id === tp);
-        const safeTp = (pickedInit && pickedInit.skinPack && !st.skinUnlocked) ? "sky" : tp;
+        const safeTp = (pickedInit && pickedInit.skinPack && !isSkinUnlocked(pickedInit.id)) ? "sky" : tp;
         const url = await makeCertAsync(rec, safeTp, null);
         openModal(`
           <div class="modal-top"><strong style="font-size:18px;">${esc(TIERS[rec.tier].cert)}</strong><button class="x-btn" id="xm">×</button></div>
           <div class="tpl-row">
             ${CERT_TEMPLATES.filter(x => x.id !== "photo" && x.id !== "polaroid").map(x => {
-              const locked = !!x.skinPack && !st.skinUnlocked;
+              const locked = !!x.skinPack && !isSkinUnlocked(x.id);
               return `<button class="tpl-b ${safeTp===x.id?"on":""}" data-mt="${x.id}" ${locked ? 'style="opacity:0.62;border-style:dashed;letter-spacing:0.06em;"' : ""}>${locked ? "🔒 ???" : x.name}</button>`;
             }).join("")}
           </div>
@@ -7007,12 +7033,12 @@ h1, h2, h3, p { margin: 0; }
         document.getElementById("shV").addEventListener("click", () => openShare(rec));
         document.querySelectorAll("[data-mt]").forEach(el => el.addEventListener("click", async () => {
           const picked = CERT_TEMPLATES.find(x => x.id === el.dataset.mt);
-          if (picked && picked.skinPack && !st.skinUnlocked) {
+          if (picked && picked.skinPack && !isSkinUnlocked(picked.id)) {
             if (st.tokens >= 3) {
-              openTokenSpendModal("수료증 스킨팩", 3, "토큰 3개로 잠긴 한정 수료증 스킨 6종을 모두 해금할까요?", () => {
-                st.skinUnlocked = true;
-                localStorage.setItem(K.skinUnlocked, "1");
-                openSkinUnboxModal();
+              openTokenSpendModal("수료증 스킨팩", 3, "토큰 3개로 잠긴 수료증 스킨 중 랜덤 1종을 뽑아 해금할까요?", () => {
+                const picked = unlockOneRandomSkin();
+                if (picked) openSkinUnboxModal(picked);
+                else toast("모든 스킨을 이미 해금했어요!");
               });
             } else {
               toast("잠긴 스킨이에요! 보관함에서 토큰 3개로 수료증 스킨팩을 열 수 있어요.");
