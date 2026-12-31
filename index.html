@@ -4501,6 +4501,22 @@ h1, h2, h3, p { margin: 0; }
     });
   }
 
+  function detectTextLang(txt) {
+    const s = String(txt || "").trim();
+    if (!s) return getLang();
+    if (/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(s)) return "ko";
+    if (/[\u3040-\u30ff]/.test(s)) return "ja";
+    if (/[\u4e00-\u9fff]/.test(s)) return "zh";
+    if (/[a-zA-Z]/.test(s)) return "en";
+    return getLang();
+  }
+  const _postTrCache = {};
+  function trBtnLabel(isShown) {
+    const l = getLang();
+    if (isShown) return l === "en" ? "Show original" : l === "ja" ? "原文を見る" : l === "zh" ? "查看原文" : "원문 보기";
+    return l === "en" ? "Translate" : l === "ja" ? "翻訳" : l === "zh" ? "翻译" : "번역";
+  }
+
   function renderComm(root) {
     const subTabs = `
       <div class="sub-tabs-3">
@@ -4732,8 +4748,11 @@ h1, h2, h3, p { margin: 0; }
                 ${p.isMine ? `<button class="rep-btn" style="color:#dc2626;" data-delp="${esc(p.id)}">삭제</button>` : `<button class="rep-btn" data-rep="post|${esc(p.id)}">신고</button>`}
               </div>
             </div>
-            <div class="post-mission" style="margin-top:12px;">${iconSVG(p.tier, "star", 28)}<span>${esc(p.missionTitle)}</span></div>
-            <p class="post-text" style="font-size:15px;line-height:1.58;">${esc(p.caption)}</p>
+            <div class="post-mission" style="margin-top:12px;">${iconSVG(p.tier, "star", 28)}<span>${esc((_postTrCache[p.id + ":" + getLang()] && _postTrCache[p.id + ":" + getLang()].shown ? _postTrCache[p.id + ":" + getLang()].missionTitle : p.missionTitle))}</span></div>
+            <p class="post-text" style="font-size:15px;line-height:1.58;">${esc((_postTrCache[p.id + ":" + getLang()] && _postTrCache[p.id + ":" + getLang()].shown ? _postTrCache[p.id + ":" + getLang()].text : p.caption))}</p>
+            ${(!p.isMine && detectTextLang((p.missionTitle || "") + " " + (p.caption || "")) !== getLang()) ? `
+              <button type="button" data-trp="${esc(p.id)}" style="display:inline-flex;align-items:center;gap:4px;margin-top:-2px;margin-bottom:8px;padding:3px 0;background:none;border:none;color:var(--blue);font-size:12.5px;font-weight:700;cursor:pointer;">${trBtnLabel(!!(_postTrCache[p.id + ":" + getLang()] && _postTrCache[p.id + ":" + getLang()].shown))}</button>
+            ` : ""}
             <div class="react-row">
               <button class="react ${my.includes("clap")?"on":""}" data-l="${esc(p.id)}" data-k="clap">박수 ${p.likes.clap||0}</button>
               <button class="react ${my.includes("fire")?"on":""}" data-l="${esc(p.id)}" data-k="fire">응원 ${p.likes.fire||0}</button>
@@ -4768,6 +4787,37 @@ h1, h2, h3, p { margin: 0; }
     root.querySelectorAll("[data-delp]").forEach(b => b.addEventListener("click", () => {
       const p = (st.posts || []).find(x => x.id === b.dataset.delp);
       openDeletePostModal(b.dataset.delp, p ? p.missionTitle : "이 게시물");
+    }));
+    root.querySelectorAll("[data-trp]").forEach(b => b.addEventListener("click", async () => {
+      const pid = b.dataset.trp;
+      const p = (st.posts || []).find(x => x.id === pid);
+      if (!p) return;
+      const lang = getLang();
+      const key = pid + ":" + lang;
+      if (_postTrCache[key]) {
+        _postTrCache[key].shown = !_postTrCache[key].shown;
+        render();
+        return;
+      }
+      b.disabled = true;
+      b.textContent = lang === "en" ? "Translating..." : lang === "ja" ? "翻訳中..." : lang === "zh" ? "翻译中..." : "번역 중...";
+      try {
+        const res = await apiFetch("api/ai/translate", {
+          method: "POST",
+          body: JSON.stringify({ missionTitle: p.missionTitle || "", text: p.caption || "", lang })
+        });
+        if (res.ok) {
+          const d = await res.json();
+          if (d.ok) {
+            _postTrCache[key] = { missionTitle: d.missionTitle || p.missionTitle, text: d.text || p.caption, shown: true };
+            render();
+            return;
+          }
+        }
+      } catch (_) {}
+      b.disabled = false;
+      b.textContent = trBtnLabel(false);
+      toast(lang === "en" ? "Couldn't translate right now." : lang === "ja" ? "今は翻訳できません。" : lang === "zh" ? "暂时无法翻译。" : "지금은 번역할 수 없어요.");
     }));
     root.querySelectorAll("[data-rep]").forEach(b => b.addEventListener("click", () => {
       const [tt, tid] = b.dataset.rep.split("|"); openReportModal(tt, tid);

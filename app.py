@@ -941,6 +941,48 @@ def ai_mission():
         return jsonify({"ok": False, "error": "ai_unavailable"}), 502
 
 
+@app.post("/api/ai/translate")
+def ai_translate():
+    if not _rate_ok("ai_translate", 40, 60):
+        return jsonify({"ok": False, "error": "rate_limit"}), 429
+    body = request.get_json(silent=True) or {}
+    text = str(body.get("text", "")).strip()[:500]
+    mission_title = str(body.get("missionTitle", "")).strip()[:120]
+    target_lang = str(body.get("lang", "ko")).strip().lower()
+    lang_names = {"ko": "Korean", "en": "English", "ja": "Japanese", "zh": "Simplified Chinese"}
+    if target_lang not in lang_names:
+        target_lang = "ko"
+    if not text and not mission_title:
+        return jsonify({"ok": False, "error": "empty"}), 400
+    key = gemini_key()
+    if not key:
+        return jsonify({"ok": False, "error": "no_key"}), 503
+    prompt = (
+        f"Translate the JSON fields naturally into {lang_names[target_lang]}. "
+        "Keep tone warm, casual, and concise. Return ONLY valid JSON with keys \"missionTitle\" and \"text\".\n"
+        + json.dumps({"missionTitle": mission_title, "text": text}, ensure_ascii=False)
+    )
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"},
+    }
+    try:
+        r = requests.post(
+            f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={key}",
+            json=payload,
+            timeout=15,
+        )
+        raw = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+        data = json.loads(raw)
+        return jsonify({
+            "ok": True,
+            "missionTitle": str(data.get("missionTitle", mission_title)).strip(),
+            "text": str(data.get("text", text)).strip(),
+        })
+    except Exception:
+        return jsonify({"ok": False, "error": "ai_unavailable"}), 502
+
+
 @app.get("/api/load")
 def load():
     return jsonify(build_snapshot(None))
