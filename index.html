@@ -6654,15 +6654,25 @@ h1, h2, h3, p { margin: 0; }
   const ROULETTE_DAILY_LIMIT = 3;
   function getRouletteState() {
     const today = todayStr();
-    const cur = rj("dq_roulette_daily", { date: today, count: 0 });
-    if (!cur || cur.date !== today) return { date: today, count: 0 };
-    return { date: today, count: Number(cur.count) || 0 };
+    const cur = rj("dq_roulette_daily", { date: today, count: 0, last: null, history: [], wheelIds: null, lastDeg: 0 });
+    if (!cur || cur.date !== today) return { date: today, count: 0, last: null, history: [], wheelIds: null, lastDeg: 0 };
+    return {
+      date: today,
+      count: Number(cur.count) || 0,
+      last: cur.last || null,
+      history: Array.isArray(cur.history) ? cur.history : [],
+      wheelIds: Array.isArray(cur.wheelIds) ? cur.wheelIds : null,
+      lastDeg: Number(cur.lastDeg) || 0,
+    };
+  }
+  function saveRouletteState(patch) {
+    const next = { ...getRouletteState(), ...patch, date: todayStr() };
+    wj("dq_roulette_daily", next);
+    return next;
   }
   function incRouletteState() {
     const s = getRouletteState();
-    const next = { date: todayStr(), count: s.count + 1 };
-    wj("dq_roulette_daily", next);
-    return next;
+    return saveRouletteState({ count: s.count + 1 });
   }
 
   function openRouletteModal() {
@@ -6674,21 +6684,44 @@ h1, h2, h3, p { margin: 0; }
     const otherCats = ageSafe.filter(m => !myCats.has(m.cat));
     const isOtherOnly = otherCats.length > 0;
     const pool = isOtherOnly ? otherCats : ageSafe;
-    const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 6);
+    // Restore previous wheel wedges if spun today so the angle matches the saved result
+    let shuffled = [];
+    if (rlState.wheelIds && rlState.wheelIds.length) {
+      shuffled = rlState.wheelIds.map(id => ageSafe.find(m => m.id === id) || MISSIONS.find(m => m.id === id)).filter(Boolean);
+    }
+    if (shuffled.length < 3) {
+      shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 6);
+    }
     const colors = ["#1d63ff", "#3b82f6", "#60a5fa", "#0f172a", "#2563eb", "#93c5fd"];
-    let curAngle = 0, spinning = false, chosen = null;
+    let curAngle = (rlState.lastDeg || 0) * (Math.PI / 180);
+    let spinning = false;
+    let chosen = rlState.last ? (MISSIONS.find(m => m.id === rlState.last.id) || rlState.last) : null;
+    const histList = rlState.history || [];
     openModal(`
       <div class="modal-top"><strong style="font-size:18px;">랜덤 미션 룰렛</strong><button class="x-btn" id="xm">×</button></div>
       <p style="font-size:12.5px;color:var(--blue);font-weight:700;text-align:center;margin-bottom:4px;">${isOtherOnly ? "내가 고르지 않은 새로운 분야 미션만 모았어요" : "모든 분야를 선택해서 전체 미션에서 뽑아요"}</p>
       <div style="position:relative;width:260px;height:260px;margin:10px auto;">
         <div style="position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-top:18px solid #111827;z-index:2;"></div>
-        <div id="rlWheel" style="width:260px;height:260px;border-radius:50%;will-change:transform;transform:translate3d(0,0,0);box-shadow:0 10px 28px rgba(15,23,42,0.14);"></div>
+        <div id="rlWheel" style="width:260px;height:260px;border-radius:50%;will-change:transform;transform:translate3d(0,0,0) rotate(${(rlState.lastDeg || 0).toFixed(2)}deg);box-shadow:0 10px 28px rgba(15,23,42,0.14);"></div>
       </div>
-      <p id="rlResult" style="text-align:center;font-size:14.5px;font-weight:700;color:var(--ink-2);min-height:22px;margin:6px 0 12px;">버튼을 눌러 오늘의 미션을 뽑아 보세요!</p>
+      <p id="rlResult" style="text-align:center;font-size:14.5px;font-weight:700;color:var(--ink-2);min-height:22px;margin:6px 0 12px;">${chosen ? esc(translateStr(`당첨: ${locMission(chosen).title}`)) : "버튼을 눌러 오늘의 미션을 뽑아 보세요!"}</p>
       <div style="display:grid;gap:8px;">
         <button class="btn btn-main" id="rlSpin" ${rlLeft <= 0 ? "disabled" : ""}>${rlLeft > 0 ? `룰렛 돌리기 (오늘 ${rlLeft}/${ROULETTE_DAILY_LIMIT}회 남음)` : `오늘 룰렛 ${ROULETTE_DAILY_LIMIT}회를 모두 썼어요`}</button>
-        <button class="btn btn-soft" id="rlStart" style="display:none;">이 미션으로 시작</button>
+        <button class="btn btn-soft" id="rlStart" style="display:${chosen ? "flex" : "none"};">이 미션으로 시작</button>
       </div>
+      ${histList.length ? `
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line);">
+          <div style="font-size:11.5px;font-weight:700;color:var(--ink-3);margin-bottom:6px;">오늘 돌린 기록 (${histList.length})</div>
+          <div id="rlHist" style="display:flex;flex-direction:column;gap:5px;">
+            ${histList.map((h, i) => `
+              <button type="button" data-rlh="${i}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-size:12.5px;font-weight:600;color:var(--ink);cursor:pointer;">
+                <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(locMission(h).title)}</span>
+                <span style="font-size:11px;color:var(--blue);font-weight:700;flex-shrink:0;">시작</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      ` : ""}
     `);
     const c = document.getElementById("rlWheel");
     const size = 260, cx = size / 2, cy = size / 2, r = 124;
@@ -6711,6 +6744,14 @@ h1, h2, h3, p { margin: 0; }
       `<circle cx="${cx}" cy="${cy}" r="6" fill="#0f172a"/>` +
       `</svg>`;
     document.getElementById("xm").addEventListener("click", closeModal);
+    document.querySelectorAll("[data-rlh]").forEach(b => b.addEventListener("click", () => {
+      const h = histList[Number(b.dataset.rlh)];
+      if (!h) return;
+      const target = MISSIONS.find(m => m.id === h.id) || h;
+      markMissionSeen(target.id);
+      pushMission({ ...target, source: "roulette" }, true);
+      closeModal(); setTab("today"); toast("룰렛 미션이 쌓였어요!");
+    }));
     document.getElementById("rlSpin").addEventListener("click", () => {
       if (spinning) return;
       const curSt = getRouletteState();
@@ -6732,15 +6773,29 @@ h1, h2, h3, p { margin: 0; }
       const total = Math.PI * 2 * (6 + Math.random() * 2.5);
       curAngle += total;
       const deg = (curAngle * 180) / Math.PI;
+      // Compute chosen & persist right away so even closing the modal mid-spin keeps the result!
+      const norm = (Math.PI * 1.5 - curAngle % (Math.PI * 2) + Math.PI * 4) % (Math.PI * 2);
+      const idx = Math.floor(norm / ((Math.PI * 2) / shuffled.length)) % shuffled.length;
+      const picked = shuffled[idx];
+      const prevHist = getRouletteState().history || [];
+      const nextHist = [picked, ...prevHist.filter(x => x.id !== picked.id)].slice(0, ROULETTE_DAILY_LIMIT);
+      saveRouletteState({
+        last: picked,
+        history: nextHist,
+        wheelIds: shuffled.map(m => m.id),
+        lastDeg: deg % 360,
+      });
       c.style.transition = "transform 3.6s cubic-bezier(0.10, 0.90, 0.12, 1)";
       c.style.transform = `translate3d(0,0,0) rotate(${deg}deg)`;
       setTimeout(() => {
-        spinning = false; spinBtn.disabled = leftNow <= 0;
-        const norm = (Math.PI * 1.5 - curAngle % (Math.PI * 2) + Math.PI * 4) % (Math.PI * 2);
-        const idx = Math.floor(norm / ((Math.PI * 2) / shuffled.length)) % shuffled.length;
-        chosen = shuffled[idx];
-        document.getElementById("rlResult").textContent = translateStr(`당첨: ${locMission(chosen).title}`);
-        startBtn.style.display = "flex";
+        spinning = false;
+        const sb = document.getElementById("rlSpin");
+        const stB = document.getElementById("rlStart");
+        const resEl = document.getElementById("rlResult");
+        chosen = picked;
+        if (sb) sb.disabled = leftNow <= 0;
+        if (resEl) resEl.textContent = translateStr(`당첨: ${locMission(chosen).title}`);
+        if (stB) stB.style.display = "flex";
       }, 3650);
     });
     document.getElementById("rlStart").addEventListener("click", () => {
