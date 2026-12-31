@@ -1453,10 +1453,38 @@ h1, h2, h3, p { margin: 0; }
   }
   const STUDENT_ONLY_IDS = new Set(["s3", "s4", "s5", "s6"]);
 
+  function _normMissionTitle(t) {
+    return String(t || "").toLowerCase().replace(/\s+/g, "").slice(0, 60);
+  }
+  function _getAllSeenTitles() {
+    let saved = [];
+    try { saved = JSON.parse(localStorage.getItem("dq_seen_mission_titles") || "[]"); } catch (_) {}
+    if (!Array.isArray(saved)) saved = [];
+    const done = (st.completions || []).map(x => x.title).filter(Boolean);
+    const queued = (st.missionQueue || []).map(x => x.title).filter(Boolean);
+    const cur = st.mission && st.mission.title ? [st.mission.title] : [];
+    const merged = [];
+    const seen = new Set();
+    for (const t of [...cur, ...done, ...queued, ...saved]) {
+      const k = _normMissionTitle(t);
+      if (k && !seen.has(k)) { seen.add(k); merged.push(String(t).slice(0, 50)); }
+    }
+    return merged.slice(0, 300);
+  }
+  function _recordSeenTitle(title) {
+    if (!title) return;
+    const all = _getAllSeenTitles();
+    const k = _normMissionTitle(title);
+    if (k && !all.some(t => _normMissionTitle(t) === k)) all.unshift(String(title).slice(0, 50));
+    try { localStorage.setItem("dq_seen_mission_titles", JSON.stringify(all.slice(0, 300))); } catch (_) {}
+  }
+
   async function generateFreshAiMission(opts = {}) {
     const profile = st.profile || { cats: ["outdoor", "creative"], time: 20, age: 16 };
-    const queue = st.missionQueue || [];
-    const seenTitles = (st.completions || []).map(x => x.title).concat(queue.map(x => x.title)).slice(0, 25);
+    const allSeen = _getAllSeenTitles();
+    const seenKeys = new Set(allSeen.map(_normMissionTitle));
+    const exclude = allSeen.slice(0, 80);
+    const userSeed = `${(profile.name || "u")}-${Date.now()}-${Math.floor(Math.random() * 100000)}`;
     const customTopic = opts.rare
       ? "도전적이지만 충분히 현실적으로 해낼 수 있는 45~60분짜리 고보상 챌린지 미션"
       : opts.lucky
@@ -1470,13 +1498,19 @@ h1, h2, h3, p { margin: 0; }
           time: opts.lucky ? 15 : profile.time,
           age: profile.age,
           customTopic,
-          exclude: seenTitles,
+          exclude,
+          userSeed,
           lang: getLang()
         })
       });
       if (res.ok) {
         const d = await res.json();
         if (d.mission && d.mission.title) {
+          const dup = seenKeys.has(_normMissionTitle(d.mission.title));
+          if (dup && !opts._retried) {
+            return generateFreshAiMission({ ...opts, _retried: true });
+          }
+          _recordSeenTitle(d.mission.title);
           return {
             id: `${opts.lucky ? "ai_lucky" : "ai"}_${Date.now()}_${Math.floor(Math.random()*999)}`,
             cat: d.mission.cat || (profile.cats && profile.cats[0]) || "outdoor",

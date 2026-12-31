@@ -263,7 +263,7 @@ def check_safety_ai(*texts):
         '반드시 JSON만 반환: {"safe": true/false, "reason": "차단 시 친절하고 짧은 한국어 안내 (20자 내외)"}'
     )
     try:
-        res = _call_gemini_json(prompt)
+        res = _call_gemini_json(prompt, temperature=0.95)
         if isinstance(res, dict) and res.get("safe") is False:
             reason = str(res.get("reason") or "").strip()[:80]
             return reason or "모두가 편안하게 쓸 수 있도록 내용을 다듬어 주세요."
@@ -1007,7 +1007,19 @@ def ai_mission():
     except (TypeError, ValueError):
         age = None
     is_student = age is not None and 5 <= age <= 19
-    exclude = [str(x)[:50] for x in (body.get("exclude") or [])][:20]
+    exclude = [str(x)[:50] for x in (body.get("exclude") or [])][:80]
+    user_seed = str(body.get("userSeed", "")).strip()[:64] or str(int(time.time() * 1000))
+    import random as _rnd
+    _angles = [
+        "색감이나 빛 변화에 집중하기", "평소 안 쓰던 작은 물건 활용하기", "5~10분 안에 끝나는 기분 전환 챌린지",
+        "오늘의 감정이나 기분과 연결하기", "소리와 리듬에 귀 기울이기", "숫자나 개수 목표가 있는 가벼운 미션",
+        "기록으로 남기면 뿌듯한 작은 성취", "주변 공간의 숨은 디테일 찾기", "나를 위한 작은 보상처럼 느껴지는 활동",
+        "집중력을 짧게 끌어올리는 미니 실험", "지난 일주일을 되돌아보는 가벼운 정리", "새로운 시선으로 익숙한 걸 다시 보기",
+        "손을 직접 움직여 만드는 소소한 창작", "몸과 마음을 한결 가볍게 비우는 루틴", "누군가를 떠올리며 미소 짓게 되는 활동",
+        "딱 하나만 바꿔 보는 하루 변주"
+    ]
+    focus_cat = _rnd.choice(cats) if isinstance(cats, list) and cats else "outdoor"
+    angle_hint = _rnd.choice(_angles)
     lang = str(body.get("lang", "ko")).strip().lower()
     if lang not in ("ko", "en", "ja", "zh"):
         lang = "ko"
@@ -1022,8 +1034,9 @@ def ai_mission():
     prompt = (
         f"안전하게 실천할 수 있고, 재미있고 실제로 삶에 도움이 되는 하루 미션 1개를 만들어 주세요.\n"
         f"안전 규칙(필수): 밤·새벽 외출, 낯선 골목·멀리 이동, 모르는 사람에게 말 걸기, 불·칼·가위 등 위험한 도구, 높은 곳·차도·운동 위험, 술·담배·돈 쓰기, 신체에 무리가 가는 도전은 절대 금지합니다.{age_line}\n"
-        f"관심 분야: {', '.join(str(c) for c in cats)}{extra_line}\n선호 시간: {time_pref}\n"
-        f"다음 미션과 겹치지 않게 만드세요: {', '.join(exclude) or '없음'}\n"
+        f"관심 분야: {', '.join(str(c) for c in cats)} (이번 미션 핵심 추천 분야: {focus_cat}){extra_line}\n선호 시간: {time_pref}\n"
+        f"개성 힌트(다른 사람과 겹치지 않게 창의적 각도로): {angle_hint} · 시드:{user_seed[-8:]}\n"
+        f"아래 목록의 미션·비슷한 주제는 절대 반복하지 마세요: {', '.join(exclude) or '없음'}\n"
         f"반드시 JSON 객체 하나만 반환하세요: "
         f'{{"title":"mission title","desc":"short one-line description","cat":"outdoor|creative|music|photo|cafe|study|social|room 중 하나","tier":"easy|normal|hard|legend 중 하나","time":"e.g. 15{time_unit}","mins":15}}\n'
         f"IMPORTANT OUTPUT LANGUAGE: Write `title`, `desc`, and `time` strictly in {lang_name}, natural and authentic (not robotic)."
