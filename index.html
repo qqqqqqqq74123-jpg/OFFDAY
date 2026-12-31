@@ -4531,7 +4531,7 @@ h1, h2, h3, p { margin: 0; }
           ${m.source === "surprise" ? `<div class="lucky-banner">✨ LUCKY 미션 · 토큰 +1 · +30pt 보너스</div>` : (m.source === "rare" ? `<div class="lucky-banner" style="background:linear-gradient(135deg,#7c3aed,#db2777);">🔥 10% 희귀 도전 · 토큰 +6 · +120pt</div>` : "")}
           <div class="m-top">
             <span class="m-meta-txt">${catName(m.cat)} · ${t.name} · ${esc(locMission(m).time || "20분")}</span>
-            <span class="m-tok-txt">${m.source === "surprise" ? `+${t.tokens + 1}` : (m.source === "rare" ? `+${t.tokens + 2}` : `+${t.tokens}`)}</span>
+            <span class="m-tok-txt">${(() => { const bx = {easy:60,normal:120,hard:220,legend:400}[m.tier]||100; const tok = (m.source==="surprise"?t.tokens+1:(m.source==="rare"?t.tokens+2:t.tokens)); const xp = bx+(m.source==="surprise"?30:(m.source==="rare"?120:0)); return `토큰 +${tok} · +${xp}pt`; })()}</span>
           </div>
 
           <h1 class="m-title">${esc(locMission(m).title)}</h1>
