@@ -852,7 +852,7 @@ h1, h2, h3, p { margin: 0; }
     { id: "s_lucky",   name: "행운",      tier: "legend", desc: "행운 뽑기 3회 완료",  shape: "clover", secret: true },
     { id: "s_night",   name: "밤",        tier: "legend", desc: "21시 이후 3회 완료",  shape: "moon",   secret: true },
     { id: "s_morning", name: "아침",      tier: "hard",   desc: "09시 이전 3회 완료",  shape: "sun",    secret: true },
-    { id: "s_note",    name: "메모",      tier: "normal", desc: "소감 50자+ 3회",      shape: "book",   secret: true },
+    { id: "s_note",    name: "메모",      tier: "normal", desc: "소감 50자 이상 3회",  shape: "book",   secret: true },
     { id: "s_streak7", name: "일주일",    tier: "legend", desc: "7일 연속 완료",       shape: "gem",    secret: true }
   ];
 
@@ -2311,7 +2311,7 @@ h1, h2, h3, p { margin: 0; }
           <div style="display:grid;grid-template-columns:${hasCertPhoto ? "1fr 1fr" : "1fr"};gap:8px;margin-bottom:12px;">
             <label class="btn btn-soft" style="width:100%;min-height:44px;padding:0 12px;font-size:13.5px;white-space:nowrap;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--blue);background:var(--blue-soft);">
               <input type="file" id="certPhotoIn" accept="image/*" style="display:none;" />
-              ${hasCertPhoto ? "다른 이미지 바꾸기" : "수료증 이미지 고르기"}
+              ${hasCertPhoto ? "다른 이미지로 바꾸기" : "수료증 이미지 고르기"}
             </label>
             ${hasCertPhoto ? `<button type="button" class="btn btn-soft" style="width:100%;min-height:44px;padding:0 12px;font-size:13.5px;white-space:nowrap;color:var(--ink-2);" id="certPhotoRm">이미지 빼기</button>` : ""}
           </div>
@@ -2671,7 +2671,7 @@ h1, h2, h3, p { margin: 0; }
       } else if (stampRes.bonusTokens > 0) {
         toast(`7일 연속 도장 완성! 보너스 토큰 +${stampRes.bonusTokens}개`);
       } else {
-        toast(`${verdict.reason || "인증 통과!"} ${st.tokens >= 4 ? "특별 뱃지 제작 가능!" : `+${xp}pt · 토큰 +${earnedTokens}개`}`);
+        toast(`${verdict.reason || "인증 통과!"} ${stampRes.bonusTokens ? `7일 도장 보너스 +${stampRes.bonusTokens} 포함 · ` : ""}+${xp}pt · 토큰 +${totalEarnedTokens}개`);
       }
     });
   }
@@ -3002,7 +3002,7 @@ h1, h2, h3, p { margin: 0; }
                   </div>
                   <h3 style="font-size:17px;font-weight:800;margin-top:7px;">${esc(g.name)}</h3>
                   <p style="font-size:13px;color:var(--ink-2);margin-top:3px;">${esc(g.tagline)}</p>
-                  <div style="font-size:12px;color:var(--ink-3);margin-top:6px;">멤버 ${g.members}명 · 그룹 ${g.xp} 포인트</div>
+                  <div style="font-size:12px;color:var(--ink-3);margin-top:6px;">멤버 ${g.members}명 · 그룹 ${g.xp} pt</div>
                 </div>
                 <button class="btn ${g.joined?"btn-soft":"btn-main"}" style="width:auto;min-height:38px;padding:0 14px;font-size:13px;border-radius:12px;" data-join="${esc(g.id)}">${g.joined?"참여 중":"참여"}</button>
               </div>
@@ -3791,7 +3791,7 @@ h1, h2, h3, p { margin: 0; }
           </button>
           <button class="shop-item" id="buyReroll" ${st.tokens>=1?"":"disabled"}>
             <b>미션 리롤권</b>
-            <span>새 미션 즉시 뽑기</span>
+            <span>리롤 버튼 1회 충전</span>
             <span class="shop-cost">토큰 1개</span>
           </button>
           <button class="shop-item" id="buyRename" ${st.tokens>=10?"":"disabled"} style="grid-column:span 2;">
@@ -3839,11 +3839,11 @@ h1, h2, h3, p { margin: 0; }
             <b style="font-size:18px;color:${lv.cur.color || "var(--ink)"};">${lv.cur.name}</b>
             <button type="button" class="lv-mini-btn" id="vaultLevelTableBtn" style="margin-left:0;">등급표</button>
           </div>
-          <span style="font-size:13px;color:var(--blue);font-weight:700;">${st.xp} 포인트</span>
+          <span style="font-size:13px;color:var(--blue);font-weight:700;">${st.xp} pt</span>
         </div>
         <div class="lv-bar-bg"><div class="lv-bar-fill" style="width:${lv.pct}%"></div></div>
         <div style="font-size:12px;color:var(--ink-3);margin-top:6px;">
-          ${lv.next ? `다음 단계(${lv.next.name})까지 ${lv.next.min - st.xp} 포인트` : "최고 단계 달성!"}
+          ${lv.next ? `다음 단계(${lv.next.name})까지 ${lv.next.min - st.xp} pt` : "최고 단계 달성!"}
         </div>
         <div class="score-3" style="margin:14px 0 0;">
           <div class="score-box"><b>${st.completions.length}</b><span>완료 미션</span></div>
