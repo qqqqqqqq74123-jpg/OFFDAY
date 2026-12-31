@@ -1477,6 +1477,7 @@ def comment_post(post_id):
             (cid, post_id, who, text, int(time.time())),
         )
         conn.commit()
+    _clear_snap_cache()
     return jsonify({"ok": True, **build_snapshot(uid)})
 
 
@@ -1497,6 +1498,7 @@ def update_leader():
             (uid, name, xp),
         )
         conn.commit()
+    _clear_snap_cache()
     return jsonify({"ok": True, **build_snapshot(uid)})
 
 
@@ -1555,6 +1557,7 @@ def toggle_join(group_id):
                 (group_id, uid, name, int(time.time())),
             )
         conn.commit()
+    _clear_snap_cache()
     return jsonify({"ok": True, **build_snapshot(uid)})
 
 
@@ -1580,6 +1583,7 @@ def group_message(group_id):
         )
         conn.execute("UPDATE groups SET xp = xp + 5 WHERE id=?", (group_id,))
         conn.commit()
+    _clear_snap_cache()
     return jsonify({"ok": True, **build_snapshot(uid)})
 
 
@@ -1605,6 +1609,7 @@ def add_group_mission(group_id):
             (mid, group_id, title, goal, 0, who, int(time.time())),
         )
         conn.commit()
+    _clear_snap_cache()
     return jsonify({"ok": True, **build_snapshot(uid)})
 
 
@@ -1621,6 +1626,7 @@ def check_group_mission(group_id, mission_id):
         )
         conn.execute("UPDATE groups SET xp = xp + 50 WHERE id=?", (group_id,))
         conn.commit()
+    _clear_snap_cache()
     return jsonify({"ok": True, **build_snapshot(uid)})
 
 
@@ -1648,6 +1654,7 @@ def rename_user():
             conn.execute("UPDATE comments SET who=? WHERE who=?", (new_name, old_name))
             conn.execute("UPDATE group_missions SET created_by=? WHERE created_by=?", (new_name, old_name))
         conn.commit()
+    _clear_snap_cache()
     return jsonify({"ok": True, **build_snapshot(uid)})
 
 
@@ -1670,4 +1677,5 @@ def report_item():
             (rid, ttype, tid, uid, reason, int(time.time())),
         )
         conn.commit()
+    _clear_snap_cache()
     return jsonify({"ok": True, **build_snapshot(uid)})
