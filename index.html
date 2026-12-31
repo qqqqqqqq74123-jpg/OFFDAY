@@ -697,6 +697,22 @@ h1, h2, h3, p { margin: 0; }
   :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
   * { scroll-behavior: smooth; }
 @keyframes coinGlow { 0% { box-shadow: 0 0 0 rgba(212,175,55,0); transform: scale(0.75) rotateY(90deg); } 65% { box-shadow: 0 0 42px rgba(212,175,55,0.55); transform: scale(1.04) rotateY(0deg); } 100% { box-shadow: 0 12px 32px rgba(15,23,42,0.24); transform: scale(1) rotateY(0deg); } }
+
+/* === CLEAN FEED DECLUTTER === */
+.post { padding: 16px 16px 14px !important; border-radius: 18px !important; border: 1px solid var(--line) !important; box-shadow: 0 1px 3px rgba(15,23,42,.04) !important; margin-bottom: 12px !important; }
+.post-top { gap: 10px !important; }
+.post-mission { margin-top: 10px !important; padding: 8px 11px !important; border-radius: 12px !important; background: #f8fafc !important; border: 1px solid #eef2f7 !important; font-size: 13px !important; font-weight: 700 !important; color: var(--ink-2) !important; display: inline-flex !important; align-items: center !important; gap: 7px !important; max-width: 100% !important; }
+.post-text { margin: 10px 0 8px !important; font-size: 14.5px !important; line-height: 1.55 !important; color: var(--ink) !important; }
+.react-row { display: flex !important; align-items: center !important; flex-wrap: nowrap !important; gap: 6px !important; margin-top: 10px !important; padding-top: 10px !important; border-top: 1px solid #f1f5f9 !important; }
+.react { display: inline-flex !important; align-items: center !important; gap: 4px !important; padding: 6px 11px !important; border-radius: 999px !important; border: 1px solid #e2e8f0 !important; background: #f8fafc !important; font-size: 13px !important; font-weight: 700 !important; color: var(--ink-2) !important; cursor: pointer !important; transition: transform .12s ease, background .12s ease, border-color .12s ease !important; line-height: 1.1 !important; }
+.react:active { transform: scale(.92) !important; }
+.react.on { background: var(--blue-soft) !important; border-color: #93c5fd !important; color: var(--blue) !important; }
+.react-cmt { margin-left: auto !important; }
+.cmt-area { margin-top: 10px !important; padding-top: 10px !important; border-top: 1px dashed #e2e8f0 !important; }
+.cmt-line { padding: 5px 0 !important; font-size: 13px !important; }
+.cmt-form { margin-top: 8px !important; }
+.comm-bar { margin-bottom: 8px !important; }
+.cat-strip { margin-bottom: 12px !important; }
 </style>
 </head>
 <body>
@@ -2513,6 +2529,8 @@ h1, h2, h3, p { margin: 0; }
       btnBackup: "내 기록 백업 (JSON)", btnSafety: "커뮤니티 안전 약속", btnReset: "기기 기록 초기화"
     },
     en: {
+      "첫 댓글을 남겨 보세요.": "Be the first to comment.",
+      "댓글 남기기": "Write a comment",
       splashSub: "One small change every day",
       navToday: "Today", navVerify: "Verify", navFeed: "Feed", navVault: "Vault", navAccount: "Account",
       obBadge: "Daily Fresh Missions",
@@ -2538,6 +2556,8 @@ h1, h2, h3, p { margin: 0; }
       btnBackup: "Backup Data (JSON)", btnSafety: "Safety Guidelines", btnReset: "Reset Device Data"
     },
     ja: {
+      "첫 댓글을 남겨 보세요.": "最初のコメントを残してみましょう。",
+      "댓글 남기기": "コメントを入力",
       splashSub: "今日という日に、小さな変化をひとつ",
       navToday: "今日", navVerify: "認証", navFeed: "フィード", navVault: "保管", navAccount: "設定",
       obBadge: "毎日あたらしいデイリーミッション",
@@ -2563,6 +2583,8 @@ h1, h2, h3, p { margin: 0; }
       btnBackup: "記録をバックアップ (JSON)", btnSafety: "コミュニティの約束", btnReset: "端末データを初期化"
     },
     zh: {
+      "첫 댓글을 남겨 보세요.": "来写下第一条评论吧。",
+      "댓글 남기기": "写评论",
       splashSub: "今天，来一点小小的改变",
       navToday: "今天", navVerify: "认证", navFeed: "动态", navVault: "收藏", navAccount: "账号",
       obBadge: "每天全新的每日任务",
@@ -6069,42 +6091,44 @@ h1, h2, h3, p { margin: 0; }
       </div>
       ${posts.length ? posts.map(p => {
         const t = TIERS[p.tier] || TIERS.normal, my = p.myLikes || [];
+        const cmtCount = (p.comments || []).length;
+        const openCmts = (window._openCmtPids && window._openCmtPids.has(p.id));
+        const trState = _postTrCache[p.id + ":" + getLang()];
         return `
           <article class="post">
             <div class="post-top">
               <div class="who" data-prof="${esc(p.author)}" style="cursor:pointer;">
-                ${p.isMine ? renderAvatarHtml(p.author, 38, 13, true) : `<div class="ava" style="background:var(--blue-soft);color:var(--blue);font-weight:800;">${esc(p.author.slice(0,1))}</div>`}
+                ${p.isMine ? renderAvatarHtml(p.author, 36, 12, true) : `<div class="ava" style="width:36px;height:36px;border-radius:12px;background:var(--blue-soft);color:var(--blue);font-weight:800;">${esc(p.author.slice(0,1))}</div>`}
                 <div>
-                  <b data-no-i18n="1" style="font-size:15px;letter-spacing:-0.01em;${p.isMine ? nickStyle(getLevel(st.xp).cur) : ""}">${esc(p.author)}</b>
-                  <div style="font-size:12px;color:var(--ink-3);">${esc(fmtPostTime(p))} · ${catName(p.cat)}</div>
+                  <b data-no-i18n="1" style="font-size:14.5px;letter-spacing:-0.01em;${p.isMine ? nickStyle(getLevel(st.xp).cur) : ""}">${esc(p.author)}</b>
+                  <div style="font-size:11.5px;color:var(--ink-3);">${esc(fmtPostTime(p))} · ${catName(p.cat)}</div>
                 </div>
               </div>
               <div style="display:flex;align-items:center;gap:6px;">
-                <span class="chip ${p.tier}">${t.name}</span>
+                <span class="chip ${p.tier}" style="font-size:11px;padding:3px 7px;">${t.name}</span>
                 ${p.isMine ? `<button class="rep-btn" style="color:#dc2626;" data-delp="${esc(p.id)}">삭제</button>` : `<button class="rep-btn" data-rep="post|${esc(p.id)}">신고</button>`}
               </div>
             </div>
-            <div class="post-mission" style="margin-top:12px;">${iconSVG(p.tier, "star", 28)}<span>${esc((_postTrCache[p.id + ":" + getLang()] && _postTrCache[p.id + ":" + getLang()].shown ? _postTrCache[p.id + ":" + getLang()].missionTitle : p.missionTitle))}</span></div>
-            <p class="post-text" data-no-i18n="1" style="font-size:15px;line-height:1.58;">${esc((_postTrCache[p.id + ":" + getLang()] && _postTrCache[p.id + ":" + getLang()].shown ? _postTrCache[p.id + ":" + getLang()].text : p.caption))}</p>
+            <div class="post-mission">${iconSVG(p.tier, "star", 18)}<span>${esc((trState && trState.shown ? trState.missionTitle : p.missionTitle))}</span></div>
+            <p class="post-text" data-no-i18n="1">${esc((trState && trState.shown ? trState.text : p.caption))}</p>
             ${(!p.isMine && detectTextLang((p.missionTitle || "") + " " + (p.caption || "")) !== getLang()) ? `
-              <button type="button" data-trp="${esc(p.id)}" style="display:inline-flex;align-items:center;gap:4px;margin-top:-2px;margin-bottom:8px;padding:3px 0;background:none;border:none;color:var(--blue);font-size:12.5px;font-weight:700;cursor:pointer;">${trBtnLabel(!!(_postTrCache[p.id + ":" + getLang()] && _postTrCache[p.id + ":" + getLang()].shown))}</button>
+              <button type="button" data-trp="${esc(p.id)}" style="display:inline-flex;align-items:center;gap:4px;margin:0 0 4px;padding:2px 0;background:none;border:none;color:var(--blue);font-size:12px;font-weight:700;cursor:pointer;">${trBtnLabel(!!(trState && trState.shown))}</button>
             ` : ""}
             <div class="react-row">
-              <button class="react ${my.includes("clap")?"on":""}" data-l="${esc(p.id)}" data-k="clap">박수 ${p.likes.clap||0}</button>
-              <button class="react ${my.includes("fire")?"on":""}" data-l="${esc(p.id)}" data-k="fire">응원 ${p.likes.fire||0}</button>
-              <button class="react ${my.includes("spark")?"on":""}" data-l="${esc(p.id)}" data-k="spark">공감 ${p.likes.spark||0}</button>
+              <button type="button" class="react ${my.includes("clap")?"on":""}" data-l="${esc(p.id)}" data-k="clap" aria-label="clap"><span>👏</span><span>${p.likes?.clap||0}</span></button>
+              <button type="button" class="react ${my.includes("fire")?"on":""}" data-l="${esc(p.id)}" data-k="fire" aria-label="cheer"><span>💪</span><span>${p.likes?.fire||0}</span></button>
+              <button type="button" class="react ${my.includes("spark")?"on":""}" data-l="${esc(p.id)}" data-k="spark" aria-label="heart"><span>❤️</span><span>${p.likes?.spark||0}</span></button>
+              <button type="button" class="react react-cmt ${openCmts?"on":""}" data-togglecmt="${esc(p.id)}" aria-label="comments"><span>💬</span><span>${cmtCount}</span></button>
             </div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
-              ${["대박!","최고예요","화이팅!","멋져요"].map(w => `<button type="button" data-stk="${esc(p.id)}|${w}" style="padding:5px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--ink-2);">${w}</button>`).join("")}
-            </div>
-            <div class="cmt-area">
-              <div style="font-size:11.5px;font-weight:700;color:var(--ink-3);margin-bottom:6px;">댓글 ${(p.comments||[]).length}개</div>
-              ${(p.comments||[]).map(c => `<div class="cmt-line" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;"><div style="min-width:0;flex:1;"><b data-prof="${esc(c.who)}" style="cursor:pointer;">${esc(c.who)}</b><span>${esc(translateStr(c.text))}</span></div>${c.isMine ? `<button type="button" class="rep-btn" data-delc="${esc(c.id)}" style="color:#dc2626;flex-shrink:0;">삭제</button>` : ""}</div>`).join("")}
-              <form class="cmt-form" data-f="${esc(p.id)}">
-                <input type="text" maxlength="100" placeholder="댓글로 따뜻한 한마디 남기기" />
-                <button type="submit">등록</button>
-              </form>
-            </div>
+            ${openCmts ? `
+              <div class="cmt-area">
+                ${cmtCount ? (p.comments||[]).map(c => `<div class="cmt-line" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;"><div style="min-width:0;flex:1;"><b data-prof="${esc(c.who)}" style="cursor:pointer;">${esc(c.who)}</b><span>${esc(translateStr(c.text))}</span></div>${c.isMine ? `<button type="button" class="rep-btn" data-delc="${esc(c.id)}" style="color:#dc2626;flex-shrink:0;">삭제</button>` : ""}</div>`).join("") : `<div style="font-size:12px;color:var(--ink-3);padding:2px 0 4px;">첫 댓글을 남겨 보세요.</div>`}
+                <form class="cmt-form" data-f="${esc(p.id)}">
+                  <input type="text" maxlength="100" placeholder="댓글 남기기" />
+                  <button type="submit">등록</button>
+                </form>
+              </div>
+            ` : ""}
           </article>
         `;
       }).join("") : `
@@ -6202,24 +6226,12 @@ h1, h2, h3, p { margin: 0; }
         if (res.ok) { const d = await res.json(); applySnap(d); bumpCheer(); render(); }
       } catch (_) {}
     }));
-    root.querySelectorAll("[data-stk]").forEach(b => b.addEventListener("click", async () => {
-      const [pid, txt] = b.dataset.stk.split("|");
-      const post = (st.posts || []).find(p => p.id === pid);
-      if (post) {
-        if (!Array.isArray(post.comments)) post.comments = [];
-        post.comments.push({ id: "tmp_" + Date.now(), who: st.profile.name, text: txt, isMine: true });
-        bumpCheer();
-        render();
-      }
-      toast(`"${txt}" 응원 도장을 찍었어요!`);
-      try {
-        const res = await fetch(`api/posts/${encodeURIComponent(pid)}/comment`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ who: st.profile.name, text: txt })
-        });
-        if (res.ok) { const d = await res.json(); applySnap(d); }
-        else { refreshFeed(true); toast("등록하지 못했어요."); }
-      } catch (_) { refreshFeed(true); }
+    root.querySelectorAll("[data-togglecmt]").forEach(b => b.addEventListener("click", () => {
+      const pid = b.dataset.togglecmt;
+      if (!window._openCmtPids) window._openCmtPids = new Set();
+      if (window._openCmtPids.has(pid)) window._openCmtPids.delete(pid);
+      else window._openCmtPids.add(pid);
+      render();
     }));
     root.querySelectorAll("[data-f]").forEach(f => f.addEventListener("submit", async (e) => {
       e.preventDefault();
