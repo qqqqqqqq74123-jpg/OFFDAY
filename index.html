@@ -1595,54 +1595,11 @@ h1, h2, h3, p { margin: 0; }
           <button class="btn btn-soft" style="margin-top:8px;min-height:42px;font-size:13.5px;background:#fff;" id="obLogin">이미 계정이 있어요 · 로그인</button>
         </div>
       </div>
-
-      <div style="display:flex;align-items:center;gap:10px;margin:14px 4px;color:var(--ink-3);font-size:12.5px;font-weight:600;">
-        <div style="flex:1;height:1px;background:var(--line);"></div>
-        <span>또는</span>
-        <div style="flex:1;height:1px;background:var(--line);"></div>
-      </div>
-
-      <div class="card" style="padding:16px 18px;">
-        <div style="font-size:14.5px;font-weight:800;">닉네임으로 둘러보기</div>
-        <p style="font-size:12.5px;color:var(--ink-3);margin:4px 0 10px;">가입 없이 가볍게 구경만 먼저 해 볼 수 있어요.</p>
-        <label class="label" for="obName" style="margin-top:6px;">닉네임</label>
-        <input id="obName" class="input" maxlength="12" placeholder="예: 하늘, 민서" value="${esc(st.obName)}" />
-        <label class="label" for="obAge">나이 (비공개)</label>
-        <input id="obAge" class="input" type="number" min="7" max="99" inputmode="numeric" placeholder="예: 15 (다른 사람에게 공개되지 않아요)" value="${esc(st.obAge||"")}" />
-        <label class="label">관심 분야</label>
-        <div class="pick-wrap">
-          ${CATS.map(c => `<button class="pick ${st.obCats.includes(c.id)?"on":""}" data-cat="${c.id}">${c.name}</button>`).join("")}
-        </div>
-        <label class="label">투자 시간</label>
-        <div class="pick-wrap">
-          ${TIMES.map(t => `<button class="pick ${st.obTime===t.id?"on":""}" data-tm="${t.id}">${t.name}</button>`).join("")}
-        </div>
-        <button class="btn btn-soft" style="margin-top:16px;min-height:46px;font-size:14.5px;" id="startBtn">게스트로 둘러보기</button>
-      </div>
     `;
-    document.getElementById("obName").addEventListener("input", e => { st.obName = e.target.value; });
-    const oa = document.getElementById("obAge");
-    if (oa) oa.addEventListener("input", e => { st.obAge = e.target.value; });
-    root.querySelectorAll("[data-cat]").forEach(b => b.addEventListener("click", () => {
-      const id = b.dataset.cat;
-      if (st.obCats.includes(id)) {
-        if (st.obCats.length > 1) st.obCats = st.obCats.filter(x => x !== id);
-        else toast("하나 이상 골라 주세요");
-      } else st.obCats = [...st.obCats, id];
-      render();
-    }));
-    root.querySelectorAll("[data-tm]").forEach(b => b.addEventListener("click", () => { st.obTime = b.dataset.tm; render(); }));
     const osg = document.getElementById("obSignup");
     if (osg) osg.addEventListener("click", () => openAuthModal("register"));
     const olg = document.getElementById("obLogin");
     if (olg) olg.addEventListener("click", () => openAuthModal("login"));
-    document.getElementById("startBtn").addEventListener("click", () => {
-      const parsedAge = st.obAge && String(st.obAge).trim() ? Math.max(7, Math.min(99, parseInt(st.obAge, 10))) : null;
-      st.profile = { name: st.obName.trim() || "참여자", age: Number.isFinite(parsedAge) ? parsedAge : null, cats: st.obCats, time: st.obTime };
-      st.mission = pickMission(st.profile);
-      wj(K.profile, st.profile); wj(K.mission, st.mission);
-      pushLeader(); setTab("today");
-    });
   }
 
   function renderToday(root) {
@@ -1705,13 +1662,13 @@ h1, h2, h3, p { margin: 0; }
         </div>
 
         <div class="card" style="padding:12px;margin-top:10px;border:1px solid #e6e8ec;border-radius:16px;">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;${luckyLeft===0?"opacity:0.5;":""}" id="luckyBtn">${luckyLeft > 0 ? `행운 뽑기 (${luckyLeft}/${LUCKY_DAILY_LIMIT})` : `행운 뽑기 (0/${LUCKY_DAILY_LIMIT})`}</button>
+          <div style="display:grid;grid-template-columns:${isStudyMission(m) ? "1fr 1fr" : "1fr 1fr 1fr"};gap:8px;">
+            <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;${luckyLeft===0?"opacity:0.5;":""}" id="luckyBtn">${luckyLeft > 0 ? `행운 (${luckyLeft}/${LUCKY_DAILY_LIMIT})` : `행운 (0/${LUCKY_DAILY_LIMIT})`}</button>
             <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;" id="rouletteBtn">룰렛</button>
-            <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;" id="editOb">관심사 설정</button>
-            ${(!st.profile || !st.profile.age || Number(st.profile.age) <= 19) ? `
+            <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;" id="editOb">관심사</button>
+            ${isStudyMission(m) ? `
               <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;color:#1d63ff;background:#eef4ff;" id="studyQuizBtn">공부 퀴즈</button>
-            ` : `<div></div>`}
+            ` : ""}
           </div>
         </div>
 
@@ -1869,13 +1826,13 @@ h1, h2, h3, p { margin: 0; }
           </div>
           ${st.tokens >= 4 ? `<button class="btn btn-pink" style="margin-bottom:10px;min-height:46px;font-size:14.5px;" id="craftNow">토큰 4개로 나만의 뱃지 만들기</button>` : ""}
 
-          <div class="label" style="margin:6px 0 6px;">수료증 사진 (선택)</div>
+          <div class="label" style="margin:6px 0 6px;">수료증에 넣을 이미지 (선택 · 인증 파일과 별도)</div>
           <div style="display:grid;grid-template-columns:${hasCertPhoto ? "1fr 1fr" : "1fr"};gap:8px;margin-bottom:12px;">
             <label class="btn btn-soft" style="width:100%;min-height:44px;padding:0 12px;font-size:13.5px;white-space:nowrap;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--blue);background:var(--blue-soft);">
               <input type="file" id="certPhotoIn" accept="image/*" style="display:none;" />
-              ${hasCertPhoto ? "다른 사진 바꾸기" : "수료증에 사진 넣기"}
+              ${hasCertPhoto ? "다른 이미지 바꾸기" : "수료증 이미지 고르기"}
             </label>
-            ${hasCertPhoto ? `<button type="button" class="btn btn-soft" style="width:100%;min-height:44px;padding:0 12px;font-size:13.5px;white-space:nowrap;color:var(--ink-2);" id="certPhotoRm">사진 빼기</button>` : ""}
+            ${hasCertPhoto ? `<button type="button" class="btn btn-soft" style="width:100%;min-height:44px;padding:0 12px;font-size:13.5px;white-space:nowrap;color:var(--ink-2);" id="certPhotoRm">이미지 빼기</button>` : ""}
           </div>
 
           <div class="label" style="margin:6px 0 4px;">수료증 디자인 고르기</div>
@@ -1971,7 +1928,7 @@ h1, h2, h3, p { margin: 0; }
         ` : ""}
 
         <button class="btn btn-main" style="margin-top:14px;" id="goCheck" ${st.loading ? "disabled" : ""}>${st.loading ? "AI가 확인하고 있어요..." : "AI 확인 후 수료증 받기"}</button>
-        <div class="hint-box">인증 영상·사진이나 글을 보내면 AI가 검사해요. 통과되면 바로 수료증을 드리고, <b>수료증 사진</b>은 다음 화면에서 넣거나 뺄 수 있어요.</div>
+        <div class="hint-box">올린 사진·영상(또는 글)이 미션과 맞는지 AI가 꼼꼼히 확인해요. 통과하면 다음 화면에서 <b>수료증에 넣을 이미지</b>를 따로 고를 수 있어요.</div>
       </div>
     `;
 
@@ -2035,7 +1992,7 @@ h1, h2, h3, p { margin: 0; }
         if (!dataUrl || !dataUrl.startsWith("data:image/")) return resolve(null);
         const img = new Image();
         img.onload = () => {
-          const maxSide = 768;
+          const maxSide = 512;
           let w = img.width, h = img.height;
           if (w > maxSide || h > maxSide) {
             if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
@@ -2045,26 +2002,80 @@ h1, h2, h3, p { margin: 0; }
           c.width = w; c.height = h;
           const ctx = c.getContext("2d");
           ctx.drawImage(img, 0, 0, w, h);
-          try { resolve(c.toDataURL("image/jpeg", 0.72)); } catch (_) { resolve(dataUrl); }
+          try { resolve(c.toDataURL("image/jpeg", 0.65)); } catch (_) { resolve(dataUrl); }
         };
         img.onerror = () => resolve(null);
         img.src = dataUrl;
+      });
+    }
+    async function extractVideoFrames(videoUrl, count = 3) {
+      return new Promise((resolve) => {
+        if (!videoUrl) return resolve([]);
+        const v = document.createElement("video");
+        v.muted = true;
+        v.playsInline = true;
+        v.preload = "auto";
+        v.src = videoUrl;
+        const frames = [];
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          try { v.src = ""; v.load(); } catch (_) {}
+          resolve(frames);
+        };
+        const timer = setTimeout(finish, 7000);
+        v.onerror = finish;
+        v.onloadedmetadata = async () => {
+          const dur = isFinite(v.duration) && v.duration > 0 ? v.duration : 1;
+          const ratios = count === 1 ? [0.3] : count === 2 ? [0.25, 0.75] : [0.15, 0.5, 0.85];
+          const maxSide = 512;
+          const c = document.createElement("canvas");
+          const ctx = c.getContext("2d");
+          for (const r of ratios) {
+            const target = Math.min(Math.max(0.05, dur * r), Math.max(0.05, dur - 0.05));
+            await new Promise((res) => {
+              const onSeek = () => { v.removeEventListener("seeked", onSeek); res(); };
+              v.addEventListener("seeked", onSeek);
+              try { v.currentTime = target; } catch (_) { v.removeEventListener("seeked", onSeek); res(); }
+            });
+            try {
+              const vw = v.videoWidth || 320, vh = v.videoHeight || 240;
+              let w = vw, h = vh;
+              if (w > maxSide || h > maxSide) {
+                if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+                else { w = Math.round(w * maxSide / h); h = maxSide; }
+              }
+              c.width = w; c.height = h;
+              ctx.drawImage(v, 0, 0, w, h);
+              frames.push(c.toDataURL("image/jpeg", 0.65));
+            } catch (_) {}
+          }
+          finish();
+        };
       });
     }
     document.getElementById("goCheck").addEventListener("click", async () => {
       if (st.loading) return;
       const isVideo = !!(st.upMeta && st.upMeta.isVideo);
       const rawImgs = [];
+      const videoUrls = [];
       if (st.upFiles && st.upFiles.length) {
-        st.upFiles.forEach(it => { if (!it.isVideo && it.dataUrl) rawImgs.push(it.dataUrl); });
+        st.upFiles.forEach(it => {
+          if (it.isVideo && it.url) videoUrls.push(it.url);
+          else if (!it.isVideo && it.dataUrl) rawImgs.push(it.dataUrl);
+        });
+      } else if (isVideo && st.upUrl) {
+        videoUrls.push(st.upUrl);
       } else if (st.upDataUrl && !isVideo) {
         rawImgs.push(st.upDataUrl);
       }
       const noteText = st.note.trim();
       // Fast local empty guard so it doesn't spin unnecessarily
-      if (!rawImgs.length && !isVideo && noteText.length < 8) {
-        st.verifyError = { score: 0, reason: "인증 사진이나 짧은 기록(8자 이상)을 먼저 남겨 주세요!" };
-        toast("사진이나 짧은 기록을 먼저 남겨 주세요!");
+      if (!rawImgs.length && !videoUrls.length && noteText.length < 8) {
+        st.verifyError = { score: 0, reason: "미션 인증 사진·영상이나 구체적인 기록(8자 이상)을 먼저 남겨 주세요!" };
+        toast("사진·영상이나 기록을 먼저 남겨 주세요!");
         render();
         return;
       }
@@ -2074,9 +2085,12 @@ h1, h2, h3, p { margin: 0; }
       let verdict = null;
       try {
         const compressed = [];
-        for (const d of rawImgs.slice(0, 3)) {
-          const out = await compressImgForAI(d);
-          if (out) compressed.push(out);
+        const imgRes = await Promise.all(rawImgs.slice(0, 3).map(d => compressImgForAI(d)));
+        imgRes.forEach(out => { if (out) compressed.push(out); });
+        if (compressed.length < 3 && videoUrls.length) {
+          const need = 3 - compressed.length;
+          const vFrames = await extractVideoFrames(videoUrls[0], need);
+          vFrames.forEach(f => { if (f && compressed.length < 3) compressed.push(f); });
         }
         const r = await apiFetch("api/ai/verify", {
           method: "POST",
@@ -2086,7 +2100,7 @@ h1, h2, h3, p { margin: 0; }
             cat: m.cat || "",
             note: noteText,
             images: compressed,
-            isVideo,
+            isVideo: isVideo || videoUrls.length > 0,
           }),
         });
         if (r.status === 401) {
@@ -2098,23 +2112,21 @@ h1, h2, h3, p { margin: 0; }
         }
       } catch (_) {}
 
-      // Safe fallback only when server is unreachable (e.g. view-only / offline sandbox)
+      // Fail closed: never auto-pass when AI verification cannot be confirmed
       if (!verdict || typeof verdict.passed !== "boolean") {
-        const stripped = noteText.replace(/[\s.,!?~^ㅋㅎㅠㅜㅇㄴㄹㄱㄷㅂㅅㅈㅊㅌㅍㅏㅓㅗㅜㅡㅣ]+/g, "");
-        const junk = ["했음","완료","완료함","미션완료","끝","다했음","했어요","인증","인증함","성공","패스","테스트","test","done"];
-        const okLocal = !!(rawImgs.length || isVideo || (stripped.length >= 10 && !junk.includes(stripped)));
         verdict = {
-          passed: okLocal,
-          score: okLocal ? 84 : 15,
-          reason: okLocal ? "인증 내용을 확인했어요!" : "실제로 미션을 한 사진이나 구체적인 기록을 더 남겨 주세요.",
+          passed: false,
+          score: 0,
+          reason: "AI 확인 서버와 연결이 원활하지 않아요. 잠시 후 다시 눌러 주세요.",
         };
       }
 
       if (!verdict.passed) {
         st.loading = false;
+        const obs = verdict.observed ? ` (확인된 내용: ${verdict.observed})` : "";
         st.verifyError = {
           score: typeof verdict.score === "number" ? verdict.score : undefined,
-          reason: verdict.reason || "아직 미션 완료로 확인되지 않았어요. 다시 인증해 주세요!",
+          reason: (verdict.reason || "올린 내용과 미션이 맞지 않아요. 다시 인증해 주세요!") + obs,
         };
         toast("아직 통과하지 못했어요. 다시 인증해 주세요!");
         render();
@@ -2124,12 +2136,12 @@ h1, h2, h3, p { margin: 0; }
       const tInfo = TIERS[m.tier] || TIERS.normal;
       const earnedTokens = tInfo.tokens || 1;
       const xp = { easy: 60, normal: 120, hard: 220, legend: 400 }[m.tier] || 100;
-      const score = Math.max(60, Math.min(100, Number(verdict.score) || 88));
+      const score = Math.max(70, Math.min(100, Number(verdict.score) || 85));
       const rec = {
         id: "r_"+Date.now(), name: st.profile.name, title: m.title, cat: m.cat, tier: m.tier,
         source: m.source, score, xp, tokens: earnedTokens, date: todayStr(), note: noteText,
         reason: verdict.reason || "",
-        tpl: st.upDataUrl ? "photo" : "sky"
+        tpl: "ticket"
       };
       st.completions = [rec, ...st.completions];
       st.xp += xp; st.streak += 1; st.tokens += earnedTokens;
@@ -2138,10 +2150,10 @@ h1, h2, h3, p { margin: 0; }
       localStorage.setItem(K.streak, String(st.streak));
       localStorage.setItem(K.tokens, String(st.tokens));
       const newly = addBadges(rec, isVideo);
-      // Always issue a certificate once AI passes! Photo is optional and editable on the cert screen.
-      st.certPhotoUrl = st.upDataUrl || null;
-      st.certTpl = st.certPhotoUrl ? "photo" : "ticket";
-      st.certUrl = await makeCertAsync(rec, st.certTpl, st.certPhotoUrl);
+      // Separate verification media from certificate photo: user picks cert image separately after passing
+      st.certPhotoUrl = null;
+      st.certTpl = "ticket";
+      st.certUrl = await makeCertAsync(rec, st.certTpl, null);
       st.result = rec;
       st.loading = false;
       st.verifyError = null;
@@ -3427,7 +3439,7 @@ h1, h2, h3, p { margin: 0; }
     if (!bgm.audio) {
       const a = document.createElement("audio");
       a.loop = true;
-      a.preload = "auto";
+      a.preload = "none";
       a.setAttribute("playsinline", "");
       a.addEventListener("play", () => { bgm.playing = true; });
       a.addEventListener("pause", () => { bgm.playing = false; });
@@ -3435,7 +3447,14 @@ h1, h2, h3, p { margin: 0; }
     }
     return bgm.audio;
   }
+  function stopBgmNow() {
+    if (bgm.audio) {
+      try { bgm.audio.pause(); } catch (_) {}
+    }
+    bgm.playing = false;
+  }
   function startBgm() {
+    if (document.hidden) return;
     const cur = BGM_MOODS.find(x => x.id === bgm.mood) || BGM_MOODS[0];
     const a = getAudioEl();
     if (!a.getAttribute("src") || a.getAttribute("src") !== cur.src) {
@@ -3449,11 +3468,17 @@ h1, h2, h3, p { margin: 0; }
     }
   }
   const _unlockAudio = () => {
-    if (!bgm.playing) startBgm();
+    if (!document.hidden && !bgm.playing) startBgm();
   };
   document.addEventListener("pointerdown", _unlockAudio, { passive: true });
   document.addEventListener("touchstart", _unlockAudio, { passive: true });
   document.addEventListener("click", _unlockAudio, { passive: true });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopBgmNow();
+  });
+  window.addEventListener("pagehide", stopBgmNow);
+  window.addEventListener("beforeunload", stopBgmNow);
+  document.addEventListener("freeze", stopBgmNow);
 
   document.querySelectorAll(".nb").forEach(b => b.addEventListener("click", () => setTab(b.dataset.t)));
   render();

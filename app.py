@@ -93,9 +93,27 @@ else:
 _DB_INIT_DONE = False
 
 
+_INDEX_CACHE = {"raw": None, "gz": None}
+
+
 @app.get("/")
 def serve_index():
-    return send_from_directory(BASE_DIR, "index.html")
+    if _INDEX_CACHE["raw"] is None:
+        with open(os.path.join(BASE_DIR, "index.html"), "rb") as f:
+            raw = f.read()
+        _INDEX_CACHE["raw"] = raw
+        _INDEX_CACHE["gz"] = gzip.compress(raw, compresslevel=6)
+    accept = request.headers.get("Accept-Encoding", "")
+    if "gzip" in accept:
+        resp = app.response_class(_INDEX_CACHE["gz"], mimetype="text/html")
+        resp.headers["Content-Encoding"] = "gzip"
+        resp.headers["Content-Length"] = str(len(_INDEX_CACHE["gz"]))
+        resp.headers["Vary"] = "Accept-Encoding"
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
+    resp = app.response_class(_INDEX_CACHE["raw"], mimetype="text/html")
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
 
 
 @app.get("/bgm-piano.mp3")
@@ -608,7 +626,7 @@ def health():
     return jsonify({"ok": True, "db": "postgres" if USE_PG else "sqlite", "ai": bool(GEMINI_API_KEY)})
 
 
-def _call_gemini_json(prompt_text, images=None):
+def _call_gemini_json(prompt_text, images=None, temperature=0.4, timeout_s=16):
     if not GEMINI_API_KEY:
         return None
     parts = [{"text": prompt_text}]
@@ -620,7 +638,7 @@ def _call_gemini_json(prompt_text, images=None):
                 parts.append({"inline_data": {"mime_type": mime, "data": b64}})
     payload = {
         "contents": [{"parts": parts}],
-        "generationConfig": {"temperature": 0.4, "responseMimeType": "application/json"}
+        "generationConfig": {"temperature": temperature, "responseMimeType": "application/json"}
     }
     last_err = None
     for model in GEMINI_MODELS:
@@ -632,7 +650,7 @@ def _call_gemini_json(prompt_text, images=None):
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=18) as resp:
+            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             txt = data["candidates"][0]["content"]["parts"][0]["text"]
             return json.loads(txt)
@@ -672,16 +690,17 @@ def ai_verify():
                 continue
 
     # Hard empty guard before calling AI
-    if not parsed_images and not is_video and len(note) < 8:
+    if not parsed_images and len(note) < 8:
+        msg = "영상 화면을 읽지 못했어요. 사진이나 구체적인 기록(8자 이상)을 함께 올려 주세요." if is_video else "미션 인증 사진·영상이나 구체적인 기록(8자 이상)을 먼저 남겨 주세요."
         return jsonify({
             "ok": True,
             "passed": False,
             "score": 0,
-            "reason": "미션 인증 사진이나 짧은 기록(8자 이상)을 먼저 남겨 주세요.",
+            "reason": msg,
             "ai": False,
         })
 
-    # Local nonsense / lazy text detector for fallback & fast reject
+    # Local nonsense / lazy text detector for fast reject
     def _is_junk_text(t):
         s = re.sub(r"[\s.,!?~^ㅋㅎㅠㅜㅇㄴㄹㄱㄷㅂㅅㅈㅊㅌㅍㅏㅓㅗㅜㅡㅣ]+", "", t)
         if len(s) < 6:
@@ -690,62 +709,82 @@ def ai_verify():
             return True
         return False
 
-    if not parsed_images and not is_video and _is_junk_text(note):
+    if not parsed_images and _is_junk_text(note):
         return jsonify({
             "ok": True,
             "passed": False,
             "score": 15,
-            "reason": "장난이거나 너무 짧은 내용이에요. 실제로 무엇을 했는지 구체적으로 적어 주세요.",
+            "reason": "너무 짧거나 장난스러운 내용이에요. 실제로 무엇을 했는지 구체적으로 적어 주세요.",
             "ai": False,
         })
 
     if not GEMINI_API_KEY:
-        passed = bool(parsed_images or is_video or (len(note) >= 12 and not _is_junk_text(note)))
         return jsonify({
             "ok": True,
-            "passed": passed,
-            "score": 82 if passed else 20,
-            "reason": "인증 내용을 확인했어요!" if passed else "사진이나 구체적인 기록을 더 남겨 주세요.",
+            "passed": False,
+            "score": 0,
+            "reason": "지금 AI 심사 서버가 연결돼 있지 않아요. 잠시 후 다시 시도해 주세요.",
             "ai": False,
+            "retryable": True,
         })
 
-    photo_info = f"첨부된 인증 사진 {len(parsed_images)}장" if parsed_images else ("동영상 파일 1개 첨부됨(프레임 미분석)" if is_video else "첨부 사진 없음")
+    if parsed_images and is_video:
+        photo_info = f"첨부된 인증 동영상에서 추출한 주요 프레임 {len(parsed_images)}장"
+    elif parsed_images:
+        photo_info = f"첨부된 인증 사진 {len(parsed_images)}장"
+    else:
+        photo_info = "첨부 사진/영상 없음 (글로만 인증)"
+
     prompt = (
-        f"당신은 하루 미션 인증 심사자입니다. 사용자가 아래 미션을 실제로 했는지 공정하고 자연스럽게 판별하세요.\n"
+        f"당신은 하루 미션 인증의 엄격하고 공정한 심사관입니다. "
+        f"사용자가 아무 사진이나 아무 글로 통과하지 못하도록 **실제로 이 미션을 수행했는지** 정확히 판별하세요.\n\n"
+        f"[미션 정보]\n"
         f"- 미션 제목: {title}\n"
         f"- 미션 설명: {desc}\n"
         f"- 분야: {cat}\n"
         f"- 첨부 자료: {photo_info}\n"
         f"- 사용자 기록: {note or '(작성 안 함)'}\n\n"
-        f"판정 기준:\n"
-        f"1. 사진이 있으면 미션과 실제로 관련 있는 사진인지 확인하세요. 검은 화면, 무관한 사진, 장난/아무 사진이면 passed=false.\n"
-        f"2. 사진이 없고 글만 있을 때는 미션을 실제로 한 뒤 쓸 수 있는 구체적인 내용(행동, 느낀 점, 결과 등)이면 passed=true.\n"
-        f"3. '했음', '완료', '좋았다', '재밌었다', 'ㅋㅋ', 의미 없는 글자 반복처럼 미션을 안 하고도 쓸 수 있는 성의 없는 글이면 passed=false.\n"
-        f"4. 완벽할 필요는 없지만 실제로 시도한 흔적이 있으면 따뜻하게 passed=true를 주세요.\n"
-        f"반드시 JSON 객체 하나만 반환하세요: "
-        f'{{"passed":true 또는 false,"score":0~100 정수,"reason":"사용자에게 보여 줄 1문장 한국어 이유(친근하고 담백하게, 미통과면 다시 어떻게 인증하면 좋을지 안내)"}}'
+        f"[필수 판정 규칙]\n"
+        f"1. 첨부 이미지(또는 영상 프레임)가 있다면, 먼저 이미지에 **실제로 보이는 사물·장소·행동**을 그대로 `observed`에 적으세요.\n"
+        f"2. 이미지가 미션 제목·설명과 **직접적으로 관련**이 없으면(예: 책/공부 미션인데 음식·풍경·동물·게임 화면·셀카·빈 책상, 산책 미션인데 침대·실내·모니터, 정리 미션인데 어질러진 방·무관한 물건, 검은 화면, 흔들려 식별 불가, 의미 없는 캡처/밈) 반드시 `matched: false`, `passed: false`, `score: 0~45`를 주세요.\n"
+        f"3. 사진 없이 글만 있을 때는 미션 제목의 키워드를 대충 반복했거나('산책했음', '공부 완료', '재밌었다', '오늘 미션 끝', 'ㅋㅋ', 'asdf' 등) 아무나 지어낼 수 있는 뻔한 문장이면 반드시 `matched: false`, `passed: false`, `score: 0~55`를 주세요.\n"
+        f"4. 실제 미션 수행 장면·결과물·구체적인 행동/감각/장소/시간 디테일이 확실히 일치할 때만 `matched: true`, `passed: true`, `score: 70~100`을 주세요.\n"
+        f"5. 애매하거나 확인이 안 되면 절대 봐주지 말고 `passed: false`로 판정하고, 어떤 사진이나 내용을 올려야 통과되는지 `reason`에 친절하고 명확하게 1문장으로 안내하세요.\n\n"
+        f"반드시 JSON 객체 하나만 반환하세요:\n"
+        f'{{"observed":"이미지나 글에서 실제로 확인된 내용 한 줄","matched":true 또는 false,"passed":true 또는 false,"score":0~100 정수,"reason":"사용자에게 보여 줄 1문장 한국어 판정 이유(미통과면 왜 안 맞는지와 다시 올릴 것 안내)"}}'
     )
     try:
-        res = _call_gemini_json(prompt, images=parsed_images)
+        res = _call_gemini_json(prompt, images=parsed_images, temperature=0.1, timeout_s=18)
         if not isinstance(res, dict) or "passed" not in res:
             raise ValueError("bad_verify_output")
-        passed = bool(res.get("passed"))
         try:
-            score = max(0, min(100, int(res.get("score", 85 if passed else 25))))
+            score = max(0, min(100, int(res.get("score", 0))))
         except (TypeError, ValueError):
-            score = 85 if passed else 25
-        reason = str(res.get("reason", "")).strip()[:120]
+            score = 0
+        matched = bool(res.get("matched", res.get("passed")))
+        # Strictly enforce all three gates so borderline/unrelated submissions never slip through
+        passed = bool(res.get("passed")) and matched and score >= 70
+        reason = str(res.get("reason", "")).strip()[:140]
         if not reason:
-            reason = "미션 인증을 확인했어요!" if passed else "미션을 했다는 흔적이 잘 안 보여요. 사진이나 구체적인 기록을 다시 올려 주세요."
-        return jsonify({"ok": True, "passed": passed, "score": score, "reason": reason, "ai": True})
-    except Exception:
-        passed = bool(parsed_images or is_video or (len(note) >= 12 and not _is_junk_text(note)))
+            reason = "미션 수행 내용을 확인했어요!" if passed else "올린 내용과 미션이 잘 맞지 않아요. 미션과 직접 관련된 사진이나 구체적인 기록을 올려 주세요."
         return jsonify({
             "ok": True,
             "passed": passed,
-            "score": 80 if passed else 20,
-            "reason": "지금 AI 응답이 늦어 기본 확인으로 통과했어요!" if passed else "미션 사진이나 구체적인 기록을 다시 남겨 주세요.",
+            "matched": matched,
+            "score": score,
+            "reason": reason,
+            "observed": str(res.get("observed", "")).strip()[:120],
+            "ai": True,
+        })
+    except Exception:
+        # Fail closed! Never auto-pass unrelated submissions when AI errors or times out.
+        return jsonify({
+            "ok": True,
+            "passed": False,
+            "score": 0,
+            "reason": "AI 확인 중 일시적인 오류가 났어요. 잠시 후 다시 눌러 주세요.",
             "ai": False,
+            "retryable": True,
         })
 
 
