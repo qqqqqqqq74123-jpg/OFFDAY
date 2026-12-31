@@ -181,6 +181,46 @@ h1, h2, h3, p { margin: 0; }
 .hero-card .btn-soft {
   background: #eef3fc; color: #3b4b68; border: none;
 }
+/* Special Golden Lucky Mission Card */
+.hero-card.lucky {
+  background: linear-gradient(150deg, #fffdf4 0%, #fff7d6 55%, #ffefc2 100%);
+  border: 1.5px solid #f59e0b;
+  box-shadow: 0 8px 26px rgba(245, 158, 11, 0.16);
+}
+.hero-card.lucky .m-meta-txt {
+  background: rgba(255,255,255,0.85); color: #b45309; border: 1px solid #fcd34d;
+}
+.hero-card.lucky .m-tok-txt {
+  background: #f59e0b; color: #fff; font-weight: 800;
+}
+.hero-card.lucky .m-bar {
+  background: rgba(255,255,255,0.72); border-color: #fde68a;
+}
+.hero-card.lucky .btn-main {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  box-shadow: 0 6px 16px rgba(217, 119, 6, 0.25);
+}
+.lucky-banner {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11.5px; font-weight: 800; letter-spacing: 0.04em;
+  color: #92400e; background: #fde68a;
+  padding: 4px 10px; border-radius: 999px; margin-bottom: 10px;
+}
+.walk-btn {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  width: 100%; min-height: 44px; margin-top: 10px; border-radius: 14px;
+  background: #ecfdf5; border: 1.5px solid #a7f3d0; color: #047857;
+  font-size: 13.5px; font-weight: 800;
+}
+.walk-prog-bg {
+  width: 100%; height: 12px; border-radius: 999px; background: #e2e8f0;
+  overflow: hidden; margin: 12px 0;
+}
+.walk-prog-fill {
+  height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, #2563eb);
+  transition: width 0.2s ease;
+}
 .hero-card .label { color: #374151; }
 .hero-card .textarea {
   background: #f7f8fa !important; color: #111827; border-color: #e5e7eb;
@@ -765,11 +805,33 @@ h1, h2, h3, p { margin: 0; }
   ];
 
   const SURPRISE_MISSIONS = [
-    { id: "x1", cat: "photo", tier: "normal", time: "5분", mins: 5, title: "오늘 가장 예쁜 색깔 하나 찍기", desc: "행운 뽑기 미션! 주변에서 기분 좋아지는 색을 하나 찾아 찍어 보세요." },
-    { id: "x2", cat: "outdoor", tier: "easy", time: "10분", mins: 10, title: "하늘 보고 깊게 숨 10번 쉬기", desc: "행운 뽑기 미션! 창문이나 밖에서 하늘을 보며 잠깐 쉬어 가세요." },
-    { id: "x3", cat: "cafe", tier: "easy", time: "10분", mins: 10, title: "시원하거나 따뜻한 물 한 잔 챙기기", desc: "행운 뽑기 미션! 예쁜 컵에 물을 담아 천천히 마셔 보세요." },
-    { id: "x4", cat: "creative", tier: "normal", time: "15분", mins: 15, title: "미래의 나에게 딱 3문장 쓰기", desc: "행운 뽑기 미션! 한 달 뒤 나에게 응원 3줄을 남겨 보세요." }
+    { id: "x1", cat: "photo", tier: "normal", time: "5분", mins: 5, title: "오늘 가장 예쁜 색깔 하나 찍기", desc: "보상 2배 행운 미션! 주변에서 기분 좋아지는 색 하나를 찾아 찍어 보세요." },
+    { id: "x2", cat: "outdoor", tier: "easy", time: "10분", mins: 10, title: "하늘 보고 깊게 숨 10번 쉬기", desc: "보상 2배 행운 미션! 창문이나 밖에서 하늘을 보며 잠깐 쉬어 가세요." },
+    { id: "x3", cat: "cafe", tier: "easy", time: "10분", mins: 10, title: "시원하거나 따뜻한 물 한 잔 챙기기", desc: "보상 2배 행운 미션! 예쁜 컵에 물을 담아 천천히 마셔 보세요." },
+    { id: "x4", cat: "creative", tier: "normal", time: "15분", mins: 15, title: "미래의 나에게 딱 3문장 쓰기", desc: "보상 2배 행운 미션! 한 달 뒤 나에게 응원 3줄을 남겨 보세요." },
+    { id: "x5", cat: "photo", tier: "normal", time: "10분", mins: 10, title: "동그란 모양 물건 3개 찾아 찍기", desc: "보상 2배 행운 미션! 주변을 관찰하며 동그라미를 3개 모아 보세요." },
+    { id: "x6", cat: "social", tier: "easy", time: "5분", mins: 5, title: "고마운 사람에게 짧은 이모티콘 안부", desc: "보상 2배 행운 미션! 생각나는 한 사람에게 반가운 인사를 보내 보세요." },
+    { id: "x7", cat: "music", tier: "normal", time: "10분", mins: 10, title: "창문 열고 계절 소리 1분 듣기", desc: "보상 2배 행운 미션! 이어폰 없이 바람·새·도시 소리에 귀 기울여 보세요." },
+    { id: "x8", cat: "room", tier: "easy", time: "10분", mins: 10, title: "안 쓰는 물건 딱 3개 비우기", desc: "보상 2배 행운 미션! 오래된 영수증이나 쓰레기 3개만 정리해도 개운해요." }
   ];
+
+  function isWalkMission(m) {
+    if (!m) return false;
+    const txt = `${m.title || ""} ${m.desc || ""}`;
+    return /산책|걷기|걸음|만보|\d[\d,]*\s*보/.test(txt);
+  }
+
+  function getWalkTarget(m) {
+    const txt = `${(m && m.title) || ""} ${(m && m.desc) || ""}`;
+    const match = txt.match(/(\d[\d,]*)\s*보/);
+    if (match) {
+      const n = Number(match[1].replace(/,/g, ""));
+      if (n >= 100 && n <= 100000) return n;
+    }
+    if (/만보/.test(txt)) return 10000;
+    const mins = Number((m && m.mins) || 15);
+    return Math.max(500, Math.round((mins * 90) / 100) * 100);
+  }
 
   /* 18 badges including 5 SECRET badges */
   const BADGES = [
@@ -2034,10 +2096,11 @@ h1, h2, h3, p { margin: 0; }
       </div>
 
       ${st.mode === "pick" ? `
-        <div class="hero-card">
+        <div class="hero-card ${m.source === "surprise" ? "lucky" : ""}">
+          ${m.source === "surprise" ? `<div class="lucky-banner">✨ LUCKY 미션 · 토큰 2배 +30pt 보너스</div>` : ""}
           <div class="m-top">
-            <span class="m-meta-txt">${catName(m.cat)} · ${t.name} · ${esc(m.time || "20분")}${m.source === "surprise" ? " · 행운" : ""}</span>
-            <span class="m-tok-txt">+${t.tokens}</span>
+            <span class="m-meta-txt">${catName(m.cat)} · ${t.name} · ${esc(m.time || "20분")}</span>
+            <span class="m-tok-txt">${m.source === "surprise" ? `2× +${t.tokens * 2}` : `+${t.tokens}`}</span>
           </div>
 
           <h1 class="m-title">${esc(m.title)}</h1>
@@ -2050,6 +2113,13 @@ h1, h2, h3, p { margin: 0; }
             </div>
             <button id="tmBtn">${st.timerOn ? "멈춤" : (st.timerLeft ? "계속" : "시작")}</button>
           </div>
+
+          ${isWalkMission(m) ? `
+            <button type="button" class="walk-btn" id="walkTrackBtn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M13 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/><path d="M7 20l3-6 2 2 3-4"/><path d="M10 10l4 2 3-1"/></svg>
+              <span>실시간 걸음 수 측정기 열기 (목표 ${getWalkTarget(m).toLocaleString()}보)</span>
+            </button>
+          ` : ""}
 
           ${isWriteMission(m) ? `
             <div style="margin-top:14px;">
@@ -2160,6 +2230,8 @@ h1, h2, h3, p { margin: 0; }
         if (st.timerOn) { stopTimer(); render(); }
         else startTimer(m.mins || 15);
       });
+      const wkBtn = document.getElementById("walkTrackBtn");
+      if (wkBtn) wkBtn.addEventListener("click", () => openWalkTrackerModal(m));
       document.getElementById("luckyBtn").addEventListener("click", () => {
         const curLucky = getLuckyState();
         if (curLucky.count >= LUCKY_DAILY_LIMIT) {
@@ -2543,8 +2615,10 @@ h1, h2, h3, p { margin: 0; }
       }
 
       const tInfo = TIERS[m.tier] || TIERS.normal;
-      const earnedTokens = tInfo.tokens || 1;
-      const xp = { easy: 60, normal: 120, hard: 220, legend: 400 }[m.tier] || 100;
+      const isLucky = m.source === "surprise";
+      const earnedTokens = (tInfo.tokens || 1) * (isLucky ? 2 : 1);
+      const baseXp = { easy: 60, normal: 120, hard: 220, legend: 400 }[m.tier] || 100;
+      const xp = baseXp + (isLucky ? 30 : 0);
       const score = Math.max(70, Math.min(100, Number(verdict.score) || 85));
       const rec = {
         id: "r_"+Date.now(), name: st.profile.name, title: m.title, cat: m.cat, tier: m.tier,
@@ -3260,14 +3334,128 @@ h1, h2, h3, p { margin: 0; }
     });
   }
 
+  function openWalkTrackerModal(m) {
+    const target = getWalkTarget(m);
+    const savedKey = `dq_walk_${m.id}`;
+    let steps = Math.max(0, Number(localStorage.getItem(savedKey) || 0));
+    let elapsedSec = 0;
+    let tracking = false;
+    let timerId = null;
+    let lastMag = 0;
+    let lastStepTs = 0;
+
+    const fmtElapsed = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    const updateView = () => {
+      const pct = Math.min(100, Math.round((steps / target) * 100));
+      const km = (steps * 0.0007).toFixed(2);
+      const elSteps = document.getElementById("wkSteps");
+      const elPct = document.getElementById("wkPct");
+      const elBar = document.getElementById("wkBar");
+      const elMeta = document.getElementById("wkMeta");
+      const elBtn = document.getElementById("wkToggle");
+      if (elSteps) elSteps.textContent = steps.toLocaleString();
+      if (elPct) elPct.textContent = `${pct}%`;
+      if (elBar) elBar.style.width = `${pct}%`;
+      if (elMeta) elMeta.textContent = `약 ${km} km · ${fmtElapsed(elapsedSec)}`;
+      if (elBtn) elBtn.textContent = tracking ? "측정 멈춤" : "실시간 측정 시작";
+    };
+
+    const onMotion = (e) => {
+      const acc = e.accelerationIncludingGravity || e.acceleration;
+      if (!acc) return;
+      const mag = Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2);
+      const delta = Math.abs(mag - lastMag);
+      const now = Date.now();
+      if (lastMag > 0 && delta > 3.2 && (now - lastStepTs) > 330) {
+        steps += 1;
+        lastStepTs = now;
+        localStorage.setItem(savedKey, String(steps));
+        updateView();
+      }
+      lastMag = mag;
+    };
+
+    const stopTracking = () => {
+      tracking = false;
+      window.removeEventListener("devicemotion", onMotion);
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      updateView();
+    };
+
+    openModal(`
+      <div class="modal-top"><strong style="font-size:18px;">실시간 걸음 수 측정기</strong><button class="x-btn" id="xm">×</button></div>
+      <p style="font-size:13px;color:var(--ink-2);line-height:1.45;">${esc(m.title)}</p>
+      <div style="text-align:center;margin:18px 0 6px;">
+        <div id="wkSteps" style="font-size:52px;font-weight:900;letter-spacing:-0.03em;color:var(--ink);line-height:1;">${steps.toLocaleString()}</div>
+        <div style="font-size:13.5px;color:var(--ink-3);font-weight:700;margin-top:6px;">목표 ${target.toLocaleString()}보 · <span id="wkPct" style="color:var(--blue);">${Math.min(100, Math.round((steps / target) * 100))}%</span></div>
+        <div class="walk-prog-bg"><div class="walk-prog-fill" id="wkBar" style="width:${Math.min(100, Math.round((steps / target) * 100))}%;"></div></div>
+        <div id="wkMeta" style="font-size:13px;font-weight:700;color:var(--ink-2);">약 ${(steps * 0.0007).toFixed(2)} km · 00:00</div>
+      </div>
+      <p id="wkHint" style="font-size:11.5px;color:var(--ink-3);text-align:center;margin-bottom:14px;line-height:1.45;">휴대폰 움직임 센서로 걸음을 세어요. 센서가 안 되는 환경에서는 아래 버튼으로 직접 더할 수 있어요.</p>
+      <div style="display:grid;gap:8px;">
+        <button class="btn btn-main" id="wkToggle">실시간 측정 시작</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+          <button class="btn btn-soft" style="min-height:42px;font-size:13px;" id="wkPlus100">+100보</button>
+          <button class="btn btn-soft" style="min-height:42px;font-size:13px;" id="wkPlus500">+500보</button>
+          <button class="btn btn-soft" style="min-height:42px;font-size:13px;" id="wkReset">초기화</button>
+        </div>
+        <button class="btn btn-soft" style="min-height:46px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;" id="wkDone">이 기록으로 인증하기</button>
+      </div>
+    `);
+
+    const closeClean = () => { stopTracking(); closeModal(); };
+    document.getElementById("xm").addEventListener("click", closeClean);
+    document.getElementById("wkToggle").addEventListener("click", async () => {
+      if (tracking) { stopTracking(); return; }
+      try {
+        if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+          const perm = await DeviceMotionEvent.requestPermission();
+          if (perm !== "granted") {
+            const h = document.getElementById("wkHint");
+            if (h) h.textContent = "모션 권한이 꺼져 있어요. 아래 +100보 / +500보 버튼으로 기록할 수 있어요.";
+            return;
+          }
+        }
+      } catch (_) {}
+      tracking = true;
+      window.addEventListener("devicemotion", onMotion);
+      timerId = setInterval(() => { elapsedSec += 1; updateView(); }, 1000);
+      updateView();
+      toast("걸음 측정을 시작했어요!");
+    });
+    document.getElementById("wkPlus100").addEventListener("click", () => {
+      steps += 100; localStorage.setItem(savedKey, String(steps)); updateView();
+    });
+    document.getElementById("wkPlus500").addEventListener("click", () => {
+      steps += 500; localStorage.setItem(savedKey, String(steps)); updateView();
+    });
+    document.getElementById("wkReset").addEventListener("click", () => {
+      steps = 0; elapsedSec = 0; localStorage.setItem(savedKey, "0"); updateView();
+    });
+    document.getElementById("wkDone").addEventListener("click", () => {
+      stopTracking();
+      const km = (steps * 0.0007).toFixed(2);
+      st.note = `실시간 걸음 측정 기록: ${steps.toLocaleString()}보 (목표 ${target.toLocaleString()}보, 약 ${km}km${elapsedSec > 0 ? `, ${fmtElapsed(elapsedSec)}` : ""})`;
+      st.result = null; st.certPhotoUrl = null; st.verifyError = "";
+      closeModal();
+      setTab("verify");
+      toast("측정 기록을 인증 칸에 담았어요!");
+    });
+  }
+
   function openRouletteModal() {
     const isAdult = Number.isFinite(Number(st.profile && st.profile.age)) && Number(st.profile.age) >= 20;
-    const pool = MISSIONS.filter(m => !isAdult || !STUDENT_ONLY_IDS.has(m.id));
+    const myCats = new Set((st.profile && Array.isArray(st.profile.cats)) ? st.profile.cats : []);
+    const ageSafe = MISSIONS.filter(m => !isAdult || !STUDENT_ONLY_IDS.has(m.id));
+    const otherCats = ageSafe.filter(m => !myCats.has(m.cat));
+    const isOtherOnly = otherCats.length > 0;
+    const pool = isOtherOnly ? otherCats : ageSafe;
     const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 6);
     const colors = ["#1d63ff", "#3b82f6", "#60a5fa", "#0f172a", "#2563eb", "#93c5fd"];
     let curAngle = 0, spinning = false, chosen = null;
     openModal(`
       <div class="modal-top"><strong style="font-size:18px;">랜덤 미션 룰렛</strong><button class="x-btn" id="xm">×</button></div>
+      <p style="font-size:12.5px;color:var(--blue);font-weight:700;text-align:center;margin-bottom:4px;">${isOtherOnly ? "내가 고르지 않은 새로운 분야 미션만 모았어요" : "모든 분야를 선택해서 전체 미션에서 뽑아요"}</p>
       <div style="position:relative;width:260px;height:260px;margin:10px auto;">
         <div style="position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-top:18px solid #111827;z-index:2;"></div>
         <canvas id="rlCanvas" width="260" height="260" style="width:260px;height:260px;display:block;border-radius:50%;"></canvas>
