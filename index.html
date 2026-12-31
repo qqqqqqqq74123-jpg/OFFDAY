@@ -2234,7 +2234,10 @@ h1, h2, h3, p { margin: 0; }
     return newly;
   }
 
-  async function refreshFeed() {
+  async function refreshFeed(force = false) {
+    const now = Date.now();
+    if (!force && window._lastFeedFetchAt && now - window._lastFeedFetchAt < 8000) return;
+    window._lastFeedFetchAt = now;
     try {
       const r = await fetch("api/feed", { cache: "no-store" });
       if (!r.ok) return;
@@ -4952,6 +4955,130 @@ h1, h2, h3, p { margin: 0; }
     });
   }
 
+  const PROFILE_BANNERS = ["#2563eb", "#7c3aed", "#0d9488", "#db2777", "#d97706", "#1e293b", "#0284c7", "#059669"];
+  function getMyBio() { return localStorage.getItem("dq_bio") || ""; }
+  function getMyBanner() { return localStorage.getItem("dq_banner_color") || "#2563eb"; }
+
+  function openEditProfileModal() {
+    let selBanner = getMyBanner();
+    openModal(`
+      <div class="modal-top"><strong style="font-size:18px;">내 프로필 꾸미기</strong><button class="x-btn" id="xm">×</button></div>
+      <div style="font-size:12px;color:#0f766e;background:#ecfdf5;border:1px solid #a7f3d0;padding:8px 11px;border-radius:11px;margin:4px 0 12px;">🔒 나이와 이메일·연락처는 다른 사람에게 절대 공개되지 않아요.</div>
+      <div class="label">한 줄 소개글 (최대 140자)</div>
+      <textarea class="textarea" id="epBio" maxlength="140" placeholder="나를 표현하는 짧은 소개글을 적어 보세요! (연락처·링크 자동 차단)" style="min-height:84px;margin-bottom:12px;">${esc(getMyBio())}</textarea>
+      <div class="label">프로필 배너 색상</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 16px;" id="epColors">
+        ${PROFILE_BANNERS.map(c => `<button type="button" data-bc="${c}" style="width:34px;height:34px;border-radius:999px;background:${c};border:${c===selBanner?"3px solid #0f172a":"2px solid #fff"};box-shadow:0 2px 6px rgba(15,23,42,0.16);cursor:pointer;"></button>`).join("")}
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn btn-soft" id="epCancel" style="min-height:46px;">취소</button>
+        <button class="btn btn-main" id="epSave" style="min-height:46px;">저장하기</button>
+      </div>
+    `);
+    document.getElementById("xm").addEventListener("click", closeModal);
+    document.getElementById("epCancel").addEventListener("click", closeModal);
+    document.querySelectorAll("#epColors [data-bc]").forEach(b => b.addEventListener("click", () => {
+      selBanner = b.dataset.bc;
+      document.querySelectorAll("#epColors [data-bc]").forEach(x => {
+        x.style.border = x.dataset.bc === selBanner ? "3px solid #0f172a" : "2px solid #fff";
+      });
+    }));
+    document.getElementById("epSave").addEventListener("click", async () => {
+      const bio = document.getElementById("epBio").value.trim().slice(0, 140);
+      localStorage.setItem("dq_bio", bio);
+      localStorage.setItem("dq_banner_color", selBanner);
+      if (authToken) {
+        try {
+          const res = await fetch("api/profile", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              bio, bannerColor: selBanner, avatarUrl: getAvatarUrl(), badges: (st.badges || []).slice(0, 30)
+            })
+          });
+          const d = await res.json();
+          if (!res.ok) { toast(d.error || "소개글을 저장하지 못했어요."); return; }
+        } catch (_) {}
+      }
+      toast("프로필을 저장했어요!");
+      closeModal();
+      render();
+    });
+  }
+
+  async function openUserProfileModal(name) {
+    const targetName = String(name || "").trim();
+    if (!targetName) return;
+    const isMe = !!(st.profile && st.profile.name === targetName);
+    let activeTab = "posts";
+    let profData = {
+      name: targetName,
+      bio: isMe ? getMyBio() : "",
+      bannerColor: isMe ? getMyBanner() : "#2563eb",
+      avatarUrl: isMe ? getAvatarUrl() : "",
+      xp: isMe ? st.xp : 0,
+      badges: isMe ? (st.badges || []) : [],
+      posts: (st.posts || []).filter(p => p.author === targetName),
+      certs: (st.posts || []).filter(p => p.author === targetName).map(p => ({ missionTitle: p.missionTitle || p.title, tier: p.tier, score: p.score, cat: p.cat }))
+    };
+    const draw = () => {
+      const lv = getLevel(profData.xp || 0).cur;
+      const badgeObjs = (profData.badges || []).map(bid => BADGES.find(b => b.id === bid)).filter(Boolean);
+      const avHtml = profData.avatarUrl
+        ? `<img src="${profData.avatarUrl}" alt="" style="width:66px;height:66px;border-radius:22px;object-fit:cover;border:3px solid #fff;box-shadow:0 6px 18px rgba(15,23,42,0.18);" />`
+        : `<div style="width:66px;height:66px;border-radius:22px;background:#eef3fc;color:${profData.bannerColor||"#2563eb"};display:grid;place-items:center;font-size:26px;font-weight:900;border:3px solid #fff;box-shadow:0 6px 18px rgba(15,23,42,0.18);">${esc(targetName.slice(0,1))}</div>`;
+      openModal(`
+        <div style="margin:-20px -20px 14px;padding:18px 20px 16px;background:linear-gradient(135deg,${esc(profData.bannerColor||"#2563eb")},#1e293b);border-radius:24px 24px 0 0;position:relative;color:#fff;">
+          <button class="x-btn" id="xm" style="position:absolute;top:14px;right:14px;background:rgba(255,255,255,0.22);color:#fff;">×</button>
+          <div style="display:flex;align-items:center;gap:13px;">
+            ${avHtml}
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:20px;font-weight:900;letter-spacing:-0.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(profData.name)}</div>
+              <div style="font-size:12.5px;opacity:0.9;margin-top:2px;">${esc(lv.name)} · ${profData.xp || 0} pt</div>
+              <div style="display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,0.18);font-size:11px;font-weight:700;">🔒 나이 · 개인정보 비공개</div>
+            </div>
+          </div>
+          ${profData.bio ? `<p data-no-i18n="1" style="margin:12px 0 0;font-size:13.5px;line-height:1.5;opacity:0.95;">${esc(profData.bio)}</p>` : `<p style="margin:12px 0 0;font-size:13px;opacity:0.75;">아직 등록된 소개글이 없어요.</p>`}
+        </div>
+        ${isMe ? `<button class="btn btn-soft" id="upEditMine" style="min-height:40px;font-size:13.5px;margin-bottom:12px;width:100%;">내 프로필 꾸미기</button>` : ""}
+        <div class="sub-tabs-3" style="margin-bottom:12px;">
+          <button class="sub-t ${activeTab==="posts"?"on":""}" data-upt="posts">게시물 (${(profData.posts||[]).length})</button>
+          <button class="sub-t ${activeTab==="badges"?"on":""}" data-upt="badges">뱃지 (${badgeObjs.length})</button>
+          <button class="sub-t ${activeTab==="certs"?"on":""}" data-upt="certs">수료증 (${(profData.certs||[]).length})</button>
+        </div>
+        <div style="max-height:280px;overflow-y:auto;">
+          ${activeTab === "posts" ? (
+            (profData.posts||[]).length
+              ? profData.posts.map(p => `<div style="padding:10px 12px;border-radius:14px;background:var(--soft);margin-bottom:8px;"><div style="font-size:13.5px;font-weight:800;color:var(--ink);" data-no-i18n="1">${esc(p.missionTitle||p.title||"기록")}</div>${p.caption||p.note ? `<div style="font-size:12.5px;color:var(--ink-2);margin-top:3px;" data-no-i18n="1">${esc(p.caption||p.note)}</div>` : ""}<div style="font-size:11.5px;color:var(--ink-3);margin-top:4px;">${esc(catName(p.cat))} · ${p.score||100}점</div></div>`).join("")
+              : `<div style="text-align:center;color:var(--ink-3);font-size:13px;padding:24px 0;">아직 올린 게시물이 없어요.</div>`
+          ) : activeTab === "badges" ? (
+            badgeObjs.length
+              ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">${badgeObjs.map(b => `<div style="text-align:center;padding:10px 6px;border-radius:14px;background:var(--soft);"><div style="font-size:20px;">${esc(b.icon||"✦")}</div><div style="font-size:11.5px;font-weight:800;margin-top:4px;">${esc(b.name)}</div></div>`).join("")}</div>`
+              : `<div style="text-align:center;color:var(--ink-3);font-size:13px;padding:24px 0;">아직 공개된 뱃지가 없어요.</div>`
+          ) : (
+            (profData.certs||[]).length
+              ? profData.certs.map(c => `<div style="padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#f8fbff,#eef4ff);border:1px solid #dbeafe;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;"><div style="min-width:0;"><div style="font-size:13px;font-weight:800;color:#1e3a8a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" data-no-i18n="1">${esc(c.missionTitle||"수료증")}</div><div style="font-size:11.5px;color:#64748b;margin-top:2px;">${esc((TIERS[c.tier]||TIERS.normal).cert)}</div></div><span style="font-size:13px;font-weight:900;color:#2563eb;flex-shrink:0;">${c.score||100}점</span></div>`).join("")
+              : `<div style="text-align:center;color:var(--ink-3);font-size:13px;padding:24px 0;">아직 공개된 수료증이 없어요.</div>`
+          )}
+        </div>
+      `);
+      document.getElementById("xm").addEventListener("click", closeModal);
+      const em = document.getElementById("upEditMine");
+      if (em) em.addEventListener("click", () => openEditProfileModal());
+      document.querySelectorAll("[data-upt]").forEach(b => b.addEventListener("click", () => {
+        activeTab = b.dataset.upt; draw();
+      }));
+    };
+    draw();
+    try {
+      const r = await fetch(`api/profile/${encodeURIComponent(targetName)}`, { cache: "no-store" });
+      if (r.ok) {
+        const d = await r.json();
+        if (d && d.ok && d.profile) { profData = { ...profData, ...d.profile }; draw(); }
+      }
+    } catch (_) {}
+  }
+
   function openFreePostModal() {
     const done = (st.completions || []).slice(0, 12);
     let mode = "free";
@@ -5364,9 +5491,9 @@ h1, h2, h3, p { margin: 0; }
         })() : ""}
         <div class="card">
           ${st.rankTab === "people" ? (leaders.length ? leaders.map((l, i) => `
-            <div class="rk-row">
+            <div class="rk-row" data-prof="${esc(l.name)}" style="cursor:pointer;">
               <div class="rk-no ${i<3?"top":""}">${i+1}</div>
-              <div style="flex:1;min-width:0;"><b style="font-size:15px;">${esc(l.name)}</b></div>
+              <div style="flex:1;min-width:0;"><b style="font-size:15px;text-decoration:underline;text-decoration-color:rgba(37,99,235,0.22);text-underline-offset:3px;">${esc(l.name)}</b></div>
               <span style="font-size:13.5px;font-weight:700;color:var(--blue);">${l.xp} pt</span>
             </div>
           `).join("") : `<div class="empty-comm"><strong>아직 랭킹 기록이 없어요</strong><p>미션을 완료하면 자동으로 올라가요.</p></div>`)
@@ -5383,7 +5510,8 @@ h1, h2, h3, p { margin: 0; }
         </div>
       `;
       bindSub();
-      root.querySelectorAll("[data-rt]").forEach(b => b.addEventListener("click", () => { st.rankTab = b.dataset.rt; render(); }));
+      root.querySelectorAll("[data-prof]").forEach(el => el.addEventListener("click", () => openUserProfileModal(el.dataset.prof)));
+    root.querySelectorAll("[data-rt]").forEach(b => b.addEventListener("click", () => { st.rankTab = b.dataset.rt; render(); }));
       return;
     }
 
@@ -5411,7 +5539,7 @@ h1, h2, h3, p { margin: 0; }
         return `
           <article class="post">
             <div class="post-top">
-              <div class="who">
+              <div class="who" data-prof="${esc(p.author)}" style="cursor:pointer;">
                 ${p.isMine ? renderAvatarHtml(p.author, 38, 13, true) : `<div class="ava" style="background:var(--blue-soft);color:var(--blue);font-weight:800;">${esc(p.author.slice(0,1))}</div>`}
                 <div>
                   <b data-no-i18n="1" style="font-size:15px;letter-spacing:-0.01em;${p.isMine ? nickStyle(getLevel(st.xp).cur) : ""}">${esc(p.author)}</b>
@@ -5438,7 +5566,7 @@ h1, h2, h3, p { margin: 0; }
             </div>
             <div class="cmt-area">
               <div style="font-size:11.5px;font-weight:700;color:var(--ink-3);margin-bottom:6px;">댓글 ${(p.comments||[]).length}개</div>
-              ${(p.comments||[]).map(c => `<div class="cmt-line"><b>${esc(c.who)}</b><span data-no-i18n="1">${esc(c.text)}</span></div>`).join("")}
+              ${(p.comments||[]).map(c => `<div class="cmt-line" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;"><div style="min-width:0;flex:1;"><b data-prof="${esc(c.who)}" style="cursor:pointer;">${esc(c.who)}</b><span data-no-i18n="1">${esc(c.text)}</span></div>${c.isMine ? `<button type="button" class="rep-btn" data-delc="${esc(c.id)}" style="color:#dc2626;flex-shrink:0;">삭제</button>` : ""}</div>`).join("")}
               <form class="cmt-form" data-f="${esc(p.id)}">
                 <input type="text" maxlength="100" placeholder="댓글로 따뜻한 한마디 남기기" />
                 <button type="submit">등록</button>
@@ -5501,10 +5629,38 @@ h1, h2, h3, p { margin: 0; }
     }));
     const gt = document.getElementById("goTodayC");
     if (gt) gt.addEventListener("click", () => openFreePostModal());
-    root.querySelectorAll("[data-l]").forEach(b => b.addEventListener("click", async () => {
+    root.querySelectorAll("[data-prof]").forEach(el => el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openUserProfileModal(el.dataset.prof);
+    }));
+    root.querySelectorAll("[data-delc]").forEach(btn => btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const cid = btn.dataset.delc;
       try {
-        const res = await fetch(`api/posts/${encodeURIComponent(b.dataset.l)}/react`, {
-          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: b.dataset.k })
+        const res = await fetch(`api/comments/${encodeURIComponent(cid)}/delete`, { method: "POST" });
+        const d = await res.json();
+        if (res.ok) { applySnap(d); toast("댓글·도장을 지웠어요."); render(); }
+        else toast("지우지 못했어요.");
+      } catch (_) { toast("연결을 확인해 주세요."); }
+    }));
+    root.querySelectorAll("[data-l]").forEach(b => b.addEventListener("click", async () => {
+      const pid = b.dataset.l, kind = b.dataset.k;
+      const post = (st.posts || []).find(x => x.id === pid);
+      if (post) {
+        post.myLikes = post.myLikes || [];
+        const has = post.myLikes.includes(kind);
+        if (has) {
+          post.myLikes = post.myLikes.filter(k => k !== kind);
+          post[kind] = Math.max(0, (post[kind] || 0) - 1);
+        } else {
+          post.myLikes.push(kind);
+          post[kind] = (post[kind] || 0) + 1;
+        }
+        render();
+      }
+      try {
+        const res = await fetch(`api/posts/${encodeURIComponent(pid)}/react`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind })
         });
         if (res.ok) { const d = await res.json(); applySnap(d); bumpCheer(); render(); }
       } catch (_) {}
@@ -6724,6 +6880,8 @@ h1, h2, h3, p { margin: 0; }
       toast("로그아웃했어요.");
       render();
     });
+    const aep = document.getElementById("accEditProf");
+    if (aep) aep.addEventListener("click", openEditProfileModal);
     const avBtn = document.getElementById("accAvatarBtn");
     const avIn = document.getElementById("accAvatarIn");
     if (avBtn && avIn) {

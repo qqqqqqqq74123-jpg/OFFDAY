@@ -445,6 +445,15 @@ def init_db():
                 user_id TEXT NOT NULL,
                 created_at INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS user_profiles (
+                user_id TEXT PRIMARY KEY,
+                display_name TEXT NOT NULL,
+                bio TEXT DEFAULT '',
+                banner_color TEXT DEFAULT '#2563eb',
+                avatar_url TEXT DEFAULT '',
+                badges_json TEXT DEFAULT '[]',
+                updated_at INTEGER NOT NULL
+            );
             """
         )
         conn.execute("DELETE FROM posts WHERE id LIKE 'seed_%' OR user_id LIKE 'seed_%'")
@@ -492,10 +501,20 @@ def build_snapshot(current_user=None):
             "SELECT * FROM group_missions ORDER BY created_at DESC"
         ).fetchall()
 
+        my_display_name = None
+        if current_user:
+            _acc = conn.execute("SELECT display_name FROM accounts WHERE user_id = ?", (current_user,)).fetchone()
+            if _acc:
+                my_display_name = _acc["display_name"]
         cmt_map = {}
         for c in cmt_rows:
             cmt_map.setdefault(c["post_id"], []).append(
-                {"id": c["id"], "who": c["who"], "text": c["text"]}
+                {
+                    "id": c["id"],
+                    "who": c["who"],
+                    "text": c["text"],
+                    "isMine": bool(my_display_name and c["who"] == my_display_name),
+                }
             )
 
         my_react_map = {}
@@ -1180,7 +1199,170 @@ def react_post(post_id):
                 (post_id,),
             )
         conn.commit()
+    _clear_snap_cache()
     return jsonify({"ok": True, **build_snapshot(uid)})
+
+
+@app.post("/api/comments/<comment_id>/delete")
+def delete_comment(comment_id):
+    init_db()
+    uid, err = require_member()
+    if err:
+        return err
+    with get_conn() as conn:
+        acc = conn.execute("SELECT display_name FROM accounts WHERE user_id=?", (uid,)).fetchone()
+        my_name = acc["display_name"] if acc else None
+        row = conn.execute("SELECT who FROM comments WHERE id=?", (comment_id,)).fetchone()
+        if not row:
+            return jsonify({"ok": False, "error": "not_found"}), 404
+        if not my_name or row["who"] != my_name:
+            return jsonify({"ok": False, "error": "forbidden"}), 403
+        conn.execute("DELETE FROM comments WHERE id=?", (comment_id,))
+        conn.commit()
+    _clear_snap_cache()
+    return jsonify({"ok": True, **build_snapshot(uid)})
+
+
+ALLOWED_BANNER_COLORS = {
+    "#2563eb", "#7c3aed", "#0d9488", "#db2777",
+    "#d97706", "#1e293b", "#0284c7", "#059669",
+}
+
+
+@app.post("/api/profile")
+def save_profile():
+    init_db()
+    uid, err = require_member()
+    if err:
+        return err
+    if not _rate_ok("profile_update", 25, 60):
+        return jsonify({"ok": False, "error": "rate_limit"}), 429
+    body = request.get_json(silent=True) or {}
+    bio = str(body.get("bio", "")).strip()[:140]
+    if bio:
+        reason = check_safety(bio)
+        if reason:
+            return jsonify({"ok": False, "error": reason}), 400
+    banner = str(body.get("bannerColor", "#2563eb")).strip().lower()
+    if banner not in ALLOWED_BANNER_COLORS:
+        banner = "#2563eb"
+    avatar = str(body.get("avatarUrl", "")).strip()
+    if avatar:
+        valid_mime = (
+            avatar.startswith("data:image/jpeg;base64,")
+            or avatar.startswith("data:image/png;base64,")
+            or avatar.startswith("data:image/webp;base64,")
+        )
+        if not valid_mime or len(avatar) > 95000:
+            return jsonify({"ok": False, "error": "이미지 형식이나 크기를 확인해 주세요."}), 400
+    raw_badges = body.get("badges", [])
+    clean_badges = []
+    if isinstance(raw_badges, list):
+        for b in raw_badges[:30]:
+            bs = str(b).strip()
+            if re.match(r"^[a-zA-Z0-9_]{1,24}$", bs):
+                clean_badges.append(bs)
+    with get_conn() as conn:
+        acc = conn.execute("SELECT display_name FROM accounts WHERE user_id=?", (uid,)).fetchone()
+        display_name = (acc["display_name"] if acc else str(body.get("name", "")).strip()[:20]) or "참여자"
+        now_ts = int(time.time())
+        conn.execute(
+            """INSERT INTO user_profiles (user_id, display_name, bio, banner_color, avatar_url, badges_json, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(user_id) DO UPDATE SET
+                 display_name=excluded.display_name,
+                 bio=excluded.bio,
+                 banner_color=excluded.banner_color,
+                 avatar_url=excluded.avatar_url,
+                 badges_json=excluded.badges_json,
+                 updated_at=excluded.updated_at""",
+            (uid, display_name, bio, banner, avatar, json.dumps(clean_badges), now_ts),
+        )
+        conn.commit()
+    _clear_snap_cache()
+    # STRICT PRIVACY: never return age, username, password_hash, user_id, or sessions
+    return jsonify({
+        "ok": True,
+        "profile": {
+            "name": display_name,
+            "bio": bio,
+            "bannerColor": banner,
+            "avatarUrl": avatar,
+            "badges": clean_badges,
+        },
+    })
+
+
+@app.get("/api/profile/<path:name>")
+def get_public_profile(name):
+    init_db()
+    if not _rate_ok("profile_view", 80, 60):
+        return jsonify({"ok": False, "error": "rate_limit"}), 429
+    target = str(name or "").strip()[:40]
+    if not target:
+        return jsonify({"ok": False, "error": "invalid_name"}), 400
+    with get_conn() as conn:
+        hide_posts = hidden_ids(conn, "post")
+        prof = conn.execute(
+            "SELECT display_name, bio, banner_color, avatar_url, badges_json FROM user_profiles WHERE display_name = ? LIMIT 1",
+            (target,),
+        ).fetchone()
+        ldr = conn.execute(
+            "SELECT xp FROM leaders WHERE name = ? ORDER BY xp DESC LIMIT 1",
+            (target,),
+        ).fetchone()
+        p_rows = conn.execute(
+            "SELECT id, cat, tier, mission_title, score, caption, clap, fire, spark, created_at FROM posts WHERE author = ? ORDER BY created_at DESC LIMIT 30",
+            (target,),
+        ).fetchall()
+    bio = (prof["bio"] if prof else "") or ""
+    banner = (prof["banner_color"] if prof else "#2563eb") or "#2563eb"
+    avatar = (prof["avatar_url"] if prof else "") or ""
+    try:
+        badges = json.loads(prof["badges_json"]) if prof and prof["badges_json"] else []
+        if not isinstance(badges, list):
+            badges = []
+    except Exception:
+        badges = []
+    xp = int(ldr["xp"]) if ldr else 0
+    posts_out = []
+    certs_out = []
+    for r in p_rows:
+        if r["id"] in hide_posts:
+            continue
+        posts_out.append({
+            "id": r["id"],
+            "cat": r["cat"],
+            "tier": r["tier"],
+            "missionTitle": r["mission_title"],
+            "score": int(r["score"] or 0),
+            "caption": r["caption"] or "",
+            "clap": int(r["clap"] or 0),
+            "fire": int(r["fire"] or 0),
+            "spark": int(r["spark"] or 0),
+            "createdAt": int(r["created_at"] or 0),
+        })
+        certs_out.append({
+            "missionTitle": r["mission_title"],
+            "tier": r["tier"],
+            "score": int(r["score"] or 0),
+            "cat": r["cat"],
+            "createdAt": int(r["created_at"] or 0),
+        })
+    # STRICT PRIVACY ALLOW-LIST: age, birthday, email, username, password_hash, user_id, session are NEVER exposed
+    return jsonify({
+        "ok": True,
+        "profile": {
+            "name": target,
+            "bio": bio,
+            "bannerColor": banner,
+            "avatarUrl": avatar,
+            "xp": xp,
+            "badges": badges[:30],
+            "posts": posts_out,
+            "certs": certs_out,
+        },
+    })
 
 
 @app.post("/api/posts/<post_id>/comment")
