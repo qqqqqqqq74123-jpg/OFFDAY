@@ -650,25 +650,25 @@ h1, h2, h3, p { margin: 0; }
 
   /* 18 badges including 5 SECRET badges */
   const BADGES = [
-    { id: "b_first",   name: "시작",      tier: "easy",   desc: "첫 완료",         shape: "leaf" },
-    { id: "b_easy",    name: "가벼움",    tier: "easy",   desc: "가볍게 완료",     shape: "circle" },
-    { id: "b_normal",  name: "꾸준함",    tier: "normal", desc: "보통 완료",       shape: "bolt" },
-    { id: "b_hard",    name: "도전",      tier: "hard",   desc: "도전 완료",       shape: "crown" },
-    { id: "b_legend",  name: "몰입",      tier: "legend", desc: "어려움 완료",     shape: "star" },
-    { id: "b_custom",  name: "직접 기록", tier: "normal", desc: "내 미션 완료",    shape: "pen" },
-    { id: "b_photo",   name: "사진",      tier: "easy",   desc: "사진 인증",       shape: "camera" },
-    { id: "b_video",   name: "영상",      tier: "normal", desc: "영상 인증",       shape: "play" },
-    { id: "b_three",   name: "3회",       tier: "normal", desc: "누적 3회",        shape: "flame" },
-    { id: "b_ten",     name: "10회",      tier: "hard",   desc: "누적 10회",       shape: "trophy" },
-    { id: "b_share",   name: "공유",      tier: "easy",   desc: "피드 공유",       shape: "heart" },
-    { id: "b_cheer",   name: "응원",      tier: "easy",   desc: "공감·댓글 3회",   shape: "spark" },
-    { id: "b_variety", name: "다양함",    tier: "normal", desc: "3개 분야 완료",   shape: "compass" },
+    { id: "b_first",   name: "시작",      tier: "easy",   desc: "첫 완료 (1회)",       shape: "leaf" },
+    { id: "b_easy",    name: "가벼움",    tier: "easy",   desc: "가볍게 5회 완료",     shape: "circle" },
+    { id: "b_normal",  name: "꾸준함",    tier: "normal", desc: "보통 5회 완료",       shape: "bolt" },
+    { id: "b_hard",    name: "도전",      tier: "hard",   desc: "도전 3회 완료",       shape: "crown" },
+    { id: "b_legend",  name: "몰입",      tier: "legend", desc: "어려움 3회 완료",     shape: "star" },
+    { id: "b_custom",  name: "직접 기록", tier: "normal", desc: "내 미션 3회 완료",    shape: "pen" },
+    { id: "b_photo",   name: "사진",      tier: "easy",   desc: "사진 인증 5회",       shape: "camera" },
+    { id: "b_video",   name: "영상",      tier: "normal", desc: "영상 인증 3회",       shape: "play" },
+    { id: "b_three",   name: "7회",       tier: "normal", desc: "누적 7회 완료",       shape: "flame" },
+    { id: "b_ten",     name: "20회",      tier: "hard",   desc: "누적 20회 완료",      shape: "trophy" },
+    { id: "b_share",   name: "공유",      tier: "easy",   desc: "피드 공유 3회",       shape: "heart" },
+    { id: "b_cheer",   name: "응원",      tier: "easy",   desc: "공감·댓글 10회",      shape: "spark" },
+    { id: "b_variety", name: "다양함",    tier: "normal", desc: "5개 분야 완료",       shape: "compass" },
     /* 5 SECRET BADGES */
-    { id: "s_lucky",   name: "행운",      tier: "legend", desc: "행운 뽑기 완료",  shape: "clover", secret: true },
-    { id: "s_night",   name: "밤",        tier: "legend", desc: "21시 이후 완료",  shape: "moon",   secret: true },
-    { id: "s_morning", name: "아침",      tier: "hard",   desc: "09시 이전 완료",  shape: "sun",    secret: true },
-    { id: "s_note",    name: "메모",      tier: "normal", desc: "소감 30자 이상",  shape: "book",   secret: true },
-    { id: "s_streak7", name: "일주일",    tier: "legend", desc: "7일 연속 완료",   shape: "gem",    secret: true }
+    { id: "s_lucky",   name: "행운",      tier: "legend", desc: "행운 뽑기 3회 완료",  shape: "clover", secret: true },
+    { id: "s_night",   name: "밤",        tier: "legend", desc: "21시 이후 3회 완료",  shape: "moon",   secret: true },
+    { id: "s_morning", name: "아침",      tier: "hard",   desc: "09시 이전 3회 완료",  shape: "sun",    secret: true },
+    { id: "s_note",    name: "메모",      tier: "normal", desc: "소감 50자+ 3회",      shape: "book",   secret: true },
+    { id: "s_streak7", name: "일주일",    tier: "legend", desc: "7일 연속 완료",       shape: "gem",    secret: true }
   ];
 
   const LEVELS = [
@@ -1686,23 +1686,27 @@ h1, h2, h3, p { margin: 0; }
     const s = new Set(st.badges);
     const newly = [];
     const add = (id) => { if (!s.has(id)) { s.add(id); newly.push(id); } };
-    add("b_first");
-    if (rec.tier === "easy") add("b_easy");
-    if (rec.tier === "normal") add("b_normal");
-    if (rec.tier === "hard") add("b_hard");
-    if (rec.tier === "legend") add("b_legend");
-    if (rec.source === "custom") add("b_custom");
-    if (isVideo) add("b_video"); else add("b_photo");
-    if (st.completions.length >= 3) add("b_three");
-    if (st.completions.length >= 10) add("b_ten");
-    const catsDone = new Set(st.completions.map(x => x.cat));
-    if (catsDone.size >= 3) add("b_variety");
+    const list = st.completions || [];
+    const cnt = (fn) => list.filter(fn).length;
+
+    // Meaningful achievement thresholds instead of instant 1-mission grants
+    if (list.length >= 1) add("b_first");
+    if (cnt(x => x.tier === "easy") >= 5) add("b_easy");
+    if (cnt(x => x.tier === "normal") >= 5) add("b_normal");
+    if (cnt(x => x.tier === "hard") >= 3) add("b_hard");
+    if (cnt(x => x.tier === "legend") >= 3) add("b_legend");
+    if (cnt(x => x.source === "custom") >= 3) add("b_custom");
+    if (cnt(x => x.hadPhoto) >= 5) add("b_photo");
+    if (cnt(x => x.hadVideo) >= 3) add("b_video");
+    if (list.length >= 7) add("b_three");
+    if (list.length >= 20) add("b_ten");
+    const catsDone = new Set(list.map(x => x.cat));
+    if (catsDone.size >= 5) add("b_variety");
     /* Secrets */
-    if (rec.source === "surprise") add("s_lucky");
-    const hr = new Date().getHours();
-    if (hr >= 21 || hr < 5) add("s_night");
-    if (hr >= 5 && hr < 9) add("s_morning");
-    if ((rec.note || "").length >= 30) add("s_note");
+    if (cnt(x => x.source === "surprise") >= 3) add("s_lucky");
+    if (cnt(x => typeof x.hour === "number" && (x.hour >= 21 || x.hour < 5)) >= 3) add("s_night");
+    if (cnt(x => typeof x.hour === "number" && (x.hour >= 5 && x.hour < 9)) >= 3) add("s_morning");
+    if (cnt(x => (x.note || "").length >= 50) >= 3) add("s_note");
     if (st.streak >= 7) add("s_streak7");
 
     st.badges = Array.from(s);
@@ -2380,6 +2384,9 @@ h1, h2, h3, p { margin: 0; }
         id: "r_"+Date.now(), name: st.profile.name, title: m.title, cat: m.cat, tier: m.tier,
         source: m.source, score, xp, tokens: earnedTokens, date: todayStr(), note: noteText,
         reason: verdict.reason || "",
+        hadPhoto: rawImgs.length > 0,
+        hadVideo: !!(isVideo || videoUrls.length > 0),
+        hour: new Date().getHours(),
         tpl: "ticket"
       };
       const prevLv = getLevel(st.xp);
@@ -2579,8 +2586,15 @@ h1, h2, h3, p { margin: 0; }
         toast("잠시 후 다시 시도해 주세요.");
         return;
       }
-      if (!st.badges.includes("b_share")) { st.badges = [...st.badges, "b_share"]; wj(K.badges, st.badges); }
-      closeModal(); st.commSub = "feed"; st.commOnlyMine = false; setTab("comm"); toast("피드에 올렸어요!");
+      const sc = Number(localStorage.getItem("dq_share_count") || 0) + 1;
+      localStorage.setItem("dq_share_count", String(sc));
+      if (sc >= 3 && !st.badges.includes("b_share")) {
+        st.badges = [...st.badges, "b_share"]; wj(K.badges, st.badges);
+        toast("새 뱃지 획득: 공유 (3회)");
+      } else {
+        toast("피드에 올렸어요!");
+      }
+      closeModal(); st.commSub = "feed"; st.commOnlyMine = false; setTab("comm");
     });
   }
 
@@ -3012,9 +3026,9 @@ h1, h2, h3, p { margin: 0; }
 
   function bumpCheer() {
     st.cheer += 1; localStorage.setItem(K.cheer, String(st.cheer));
-    if (st.cheer >= 3 && !st.badges.includes("b_cheer")) {
+    if (st.cheer >= 10 && !st.badges.includes("b_cheer")) {
       st.badges = [...st.badges, "b_cheer"]; wj(K.badges, st.badges);
-      toast("새 뱃지 획득: 응원의 힘");
+      toast("새 뱃지 획득: 응원 (10회)");
     }
   }
 
