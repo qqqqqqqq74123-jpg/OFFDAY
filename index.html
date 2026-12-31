@@ -665,6 +665,15 @@ h1, h2, h3, p { margin: 0; }
 .start-feat b { display: block; font-size: 14px; font-weight: 800; color: #0f172a; }
 .start-feat span { display: block; font-size: 12.5px; color: #64748b; margin-top: 2px; }
 .start-actions { display: grid; gap: 10px; padding-top: 16px; }
+  @keyframes viewFadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  #view > * { animation: viewFadeIn 0.22s cubic-bezier(.22,.61,.36,1) both; }
+  button, .b-item, .hero-card, .card { -webkit-tap-highlight-color: transparent; }
+  button:active:not(:disabled) { transform: scale(0.97); transition: transform 0.08s ease; }
+  :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  * { scroll-behavior: smooth; }
 </style>
 </head>
 <body>
@@ -4442,7 +4451,7 @@ h1, h2, h3, p { margin: 0; }
 
       if (!verdict.passed) {
         st.loading = false;
-        const obs = verdict.observed ? ` (확인된 내용: ${verdict.observed})` : "";
+        const obs = verdict.observed ? ` (${translateStr("확인된 내용: ")}${String(verdict.observed).slice(0, 120)})` : "";
         st.verifyError = {
           score: typeof verdict.score === "number" ? verdict.score : undefined,
           reason: (verdict.reason || "올린 내용과 미션이 맞지 않아요. 다시 인증해 주세요!") + obs,
@@ -5378,9 +5387,19 @@ h1, h2, h3, p { margin: 0; }
         ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.2; ctx.stroke();
         ctx.save();
         ctx.translate(cx, cy); ctx.rotate(a0 + slice / 2);
-        ctx.fillStyle = "#ffffff"; ctx.font = "700 12px Pretendard, sans-serif";
+        const maxW = r - 40; // safe radial width between rim and center hub
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 10.5px Pretendard, sans-serif";
         ctx.textAlign = "right";
-        ctx.fillText(locMission(m).title.slice(0, 9), r - 12, 4.5);
+        let rawLbl = String(locMission(m).title || "").trim();
+        let lbl = rawLbl;
+        if (ctx.measureText(lbl).width > maxW) {
+          while (lbl.length > 1 && ctx.measureText(lbl + "…").width > maxW) {
+            lbl = lbl.slice(0, -1).trim();
+          }
+          lbl = lbl + "…";
+        }
+        ctx.fillText(lbl, r - 11, 3.8, maxW);
         ctx.restore();
       });
       // Outer crisp ring & sleek center hub
@@ -5410,7 +5429,7 @@ h1, h2, h3, p { margin: 0; }
         const norm = (Math.PI * 1.5 - curAngle % (Math.PI * 2) + Math.PI * 4) % (Math.PI * 2);
         const idx = Math.floor(norm / ((Math.PI * 2) / shuffled.length)) % shuffled.length;
         chosen = shuffled[idx];
-        document.getElementById("rlResult").textContent = `당첨: ${chosen.title}`;
+        document.getElementById("rlResult").textContent = translateStr(`당첨: ${locMission(chosen).title}`);
         startBtn.style.display = "flex";
       };
       requestAnimationFrame(step);
@@ -6303,6 +6322,14 @@ h1, h2, h3, p { margin: 0; }
     setTimeout(hideSplash, 1350);
     splashEl.addEventListener("click", hideSplash);
   }
+
+  // Global runtime safety guards
+  window.addEventListener("error", (e) => {
+    try { console.warn("[OFFDAY]", e.message || e); } catch (_) {}
+  });
+  window.addEventListener("unhandledrejection", (e) => {
+    try { console.warn("[OFFDAY promise]", e.reason || e); } catch (_) {}
+  });
 
   // PWA service worker & install prompt capture (safe on web only)
   window._deferredPwaPrompt = null;

@@ -12,6 +12,7 @@ from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024  # 8 MB ceiling prevents OOM/DoS payloads
 
 _RATE_BUCKETS = {}
 _PG_TLS = threading.local()
@@ -50,6 +51,10 @@ def _security_headers(resp):
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["X-Frame-Options"] = "DENY"
     resp.headers["Referrer-Policy"] = "no-referrer"
+    resp.headers["Permissions-Policy"] = "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
+    resp.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    resp.headers["X-Permitted-Cross-Domain-Policies"] = "none"
+    resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     # Long cache for static audio files so repeat opens are instant
     if request.path.endswith(".mp3"):
         resp.headers["Cache-Control"] = "public, max-age=86400"
@@ -981,6 +986,21 @@ def ai_translate():
         })
     except Exception:
         return jsonify({"ok": False, "error": "ai_unavailable"}), 502
+
+
+@app.errorhandler(413)
+def _err_too_large(_e):
+    return jsonify({"ok": False, "error": "파일 크기가 너무 커요. (최대 8MB)"}), 413
+
+
+@app.errorhandler(404)
+def _err_not_found(_e):
+    return jsonify({"ok": False, "error": "not_found"}), 404
+
+
+@app.errorhandler(500)
+def _err_internal(_e):
+    return jsonify({"ok": False, "error": "server_error"}), 500
 
 
 @app.get("/api/load")
