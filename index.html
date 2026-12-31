@@ -5966,6 +5966,14 @@ h1, h2, h3, p { margin: 0; }
     });
   }
 
+  function apiFetch(url, opts = {}) {
+    const headers = { ...(opts.headers || {}) };
+    if (opts.body && typeof opts.body === "string" && !headers["Content-Type"]) {
+      headers["Content-Type"] = "application/json";
+    }
+    return window.fetch(url, { ...opts, headers });
+  }
+
   const _origFetch = window.fetch.bind(window);
   window.fetch = async (url, opts = {}) => {
     const tok = localStorage.getItem("dq_session_token") || "";
