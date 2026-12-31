@@ -1077,7 +1077,9 @@ h1, h2, h3, p { margin: 0; }
     { id: "b_streak14",name: "2주 완주",  tier: "hard",   desc: "14일 연속 완료",      shape: "gem" },
     { id: "b_streak30",name: "한 달 습관",tier: "legend", desc: "30일 연속 완료",      shape: "star" },
     { id: "b_all_cat", name: "올라운더",  tier: "legend", desc: "모든 8개 분야 완료",  shape: "compass" },
-    { id: "b_perf10",  name: "장인",      tier: "hard",   desc: "95점 이상 10회 달성", shape: "bolt" }
+    { id: "b_perf10",  name: "장인",      tier: "hard",   desc: "95점 이상 10회 달성", shape: "bolt" },
+    { id: "b_stamp7",  name: "도장 완주", tier: "normal", desc: "7일 도장 1판 완주",   shape: "clover" },
+    { id: "b_stamp21", name: "도장 3판",  tier: "legend", desc: "7일 도장 3판 완주",   shape: "crown" }
   ];
 
   const LEVELS = [
@@ -2249,6 +2251,8 @@ h1, h2, h3, p { margin: 0; }
     if (st.streak >= 30) add("b_streak30");
     if (catsDone.size >= 8) add("b_all_cat");
     if (cnt(x => Number(x.score) >= 95) >= 10) add("b_perf10");
+    if (st.streak >= 7) add("b_stamp7");
+    if (st.streak >= 21) add("b_stamp21");
 
     st.badges = Array.from(s);
     wj(K.badges, st.badges);
@@ -4069,7 +4073,9 @@ h1, h2, h3, p { margin: 0; }
       b_streak14:["2 Weeks", "14-day streak"],
       b_streak30:["Month", "30-day streak"],
       b_all_cat: ["All-Round", "All 8 categories"],
-      b_perf10:  ["Master", "10 scores 95+"]
+      b_perf10:  ["Master", "10 scores 95+"],
+      b_stamp7:  ["7-Stamp", "1 full 7-day card"],
+      b_stamp21: ["3 Cards", "3 full 7-day cards"]
     },
     ja: {
       b_first:   ["スタート", "初クリア (1回)"],
@@ -4099,7 +4105,9 @@ h1, h2, h3, p { margin: 0; }
       b_streak14:["2週間", "14日連続達成"],
       b_streak30:["1か月習慣", "30日連続達成"],
       b_all_cat: ["オール", "全8分野達成"],
-      b_perf10:  ["達人", "95点以上10回"]
+      b_perf10:  ["達人", "95点以上10回"],
+      b_stamp7:  ["スタンプ完", "7日スタンプ1枚達成"],
+      b_stamp21: ["3枚達成", "7日スタンプ3枚達成"]
     },
     zh: {
       b_first:   ["启程", "首次完成 (1次)"],
@@ -4129,7 +4137,9 @@ h1, h2, h3, p { margin: 0; }
       b_streak14:["两周", "连续14天完成"],
       b_streak30:["一月习惯", "连续30天完成"],
       b_all_cat: ["全能", "完成全部8分类"],
-      b_perf10:  ["匠人", "95分以上10次"]
+      b_perf10:  ["匠人", "95分以上10次"],
+      b_stamp7:  ["集章完成", "集满1张7天印章"],
+      b_stamp21: ["集章3张", "集满3张7天印章"]
     }
   };
   function locBadge(b) {
