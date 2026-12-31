@@ -1988,16 +1988,184 @@ h1, h2, h3, p { margin: 0; }
   function closeModal() { document.getElementById("modalBg").classList.add("hidden"); }
   document.getElementById("modalBg").addEventListener("click", (e) => { if (e.target.id === "modalBg") closeModal(); });
 
+  /* === Multi-Language i18n (ko / en / ja / zh) === */
+  const LANG_OPTS = [
+    { id: "ko", label: "한국어" },
+    { id: "en", label: "EN" },
+    { id: "ja", label: "日本語" },
+    { id: "zh", label: "中文" }
+  ];
+  const I18N = {
+    ko: {
+      splashSub: "오늘 하루, 작은 변화 하나",
+      navToday: "오늘", navVerify: "인증", navFeed: "피드", navVault: "보관", navAccount: "계정",
+      obBadge: "매일 새로운 하루 미션",
+      obTitle: "하루가 너무<br/>비슷하신가요?",
+      obDesc: "작은 미션 하나를 해내고 기록으로 남겨 보세요.<br/>익숙한 하루에 기분 좋은 방향이 생깁니다.",
+      obF1t: "AI 맞춤 미션 & 인증 판별", obF1s: "내 관심사에 맞춘 미션과 사진·영상 확인",
+      obF2t: "수료증 · 뱃지 · 리포트 카드", obF2s: "6가지 테마 리포트와 나만의 한정 뱃지",
+      obF3t: "피드 · 그룹 챌린지", obF3s: "서로 응원하고 함께 랭킹을 쌓아 보세요",
+      obSignup: "회원가입으로 시작하기", obLogin: "이미 계정이 있어요 · 로그인",
+      obInstall: "웹앱 다운로드 / 홈 화면에 설치",
+      stampTitle: "7일 도장", stampSub: "매일 1개 · +10 토큰",
+      tabPick: "추천", tabCustom: "직접 입력",
+      btnVerify: "인증하기", btnReroll: "리롤",
+      btnLucky: "행운", btnRoulette: "룰렛", btnInterests: "관심사", btnQuiz: "공부 퀴즈",
+      walkBtn: "실시간 걸음 수 측정기 열기",
+      queueTitle: "쌓인 미션",
+      timerStart: "시작", timerPause: "멈춤", timerResume: "계속",
+      secData: "앱 · 언어 · 데이터",
+      langTitle: "언어 / Language",
+      pwaInstall: "웹앱 다운로드 / 홈 화면에 설치",
+      pwaClear: "웹앱 캐시 삭제 (오프라인 저장 정리)",
+      pwaClearDone: "웹앱 캐시를 깔끔하게 지웠어요!",
+      btnBackup: "내 기록 백업 (JSON)", btnSafety: "커뮤니티 안전 약속", btnReset: "기기 기록 초기화"
+    },
+    en: {
+      splashSub: "One small change every day",
+      navToday: "Today", navVerify: "Verify", navFeed: "Feed", navVault: "Vault", navAccount: "Account",
+      obBadge: "Daily Fresh Missions",
+      obTitle: "Does every day<br/>feel the same?",
+      obDesc: "Finish one small mission and turn it into a memory.<br/>A bright new rhythm starts today.",
+      obF1t: "AI Missions & Verification", obF1s: "Personalized missions with photo/video AI checks",
+      obF2t: "Certificates · Badges · Reports", obF2s: "6 report themes and collectible special badges",
+      obF3t: "Feed · Group Challenges", obF3s: "Cheer each other on and climb the rankings",
+      obSignup: "Get Started · Sign Up", obLogin: "I already have an account · Log In",
+      obInstall: "Download Web App / Add to Home",
+      stampTitle: "7-Day Stamp", stampSub: "1 per day · +10 Tokens",
+      tabPick: "For You", tabCustom: "Custom",
+      btnVerify: "Verify", btnReroll: "Reroll",
+      btnLucky: "Lucky", btnRoulette: "Roulette", btnInterests: "Interests", btnQuiz: "Study Quiz",
+      walkBtn: "Open Live Step Counter",
+      queueTitle: "Saved Missions",
+      timerStart: "Start", timerPause: "Pause", timerResume: "Resume",
+      secData: "App · Language · Data",
+      langTitle: "Language",
+      pwaInstall: "Download Web App / Install",
+      pwaClear: "Clear Web App Cache",
+      pwaClearDone: "Web app cache cleared!",
+      btnBackup: "Backup Data (JSON)", btnSafety: "Safety Guidelines", btnReset: "Reset Device Data"
+    },
+    ja: {
+      splashSub: "今日という日に、小さな変化をひとつ",
+      navToday: "今日", navVerify: "認証", navFeed: "フィード", navVault: "保管", navAccount: "設定",
+      obBadge: "毎日あたらしいデイリーミッション",
+      obTitle: "毎日がちょっと<br/>似すぎていませんか？",
+      obDesc: "小さなミッションをクリアして記録に残しましょう。<br/>いつもの毎日に心地よいリズムが生まれます。",
+      obF1t: "AIカスタムミッション＆認証", obF1s: "好みに合わせたミッションと写真・動画AIチェック",
+      obF2t: "修了証・バッジ・レポート", obF2s: "6種類のレポートテーマと限定バッジ",
+      obF3t: "フィード・グループ", obF3s: "応援し合って一緒にランキングを目指そう",
+      obSignup: "新規登録してはじめる", obLogin: "アカウントをお持ちの方・ログイン",
+      obInstall: "Webアプリをダウンロード / 追加",
+      stampTitle: "7日スタンプ", stampSub: "毎日1個・+10トークン",
+      tabPick: "おすすめ", tabCustom: "自分で入力",
+      btnVerify: "認証する", btnReroll: "リロール",
+      btnLucky: "ラッキー", btnRoulette: "ルーレット", btnInterests: "興味", btnQuiz: "学習クイズ",
+      walkBtn: "リアルタイム歩数計を開く",
+      queueTitle: "ストック中",
+      timerStart: "開始", timerPause: "停止", timerResume: "再開",
+      secData: "アプリ・言語・データ",
+      langTitle: "言語 / Language",
+      pwaInstall: "Webアプリをインストール",
+      pwaClear: "Webアプリキャッシュを削除",
+      pwaClearDone: "キャッシュを削除しました！",
+      btnBackup: "記録をバックアップ (JSON)", btnSafety: "コミュニティの約束", btnReset: "端末データを初期化"
+    },
+    zh: {
+      splashSub: "今天，来一点小小的改变",
+      navToday: "今天", navVerify: "认证", navFeed: "动态", navVault: "收藏", navAccount: "账号",
+      obBadge: "每天全新的每日任务",
+      obTitle: "每天是不是<br/>都差不多？",
+      obDesc: "完成一个小任务并记录下来，<br/>给熟悉的日常一点新的方向。",
+      obF1t: "AI 定制任务与智能认证", obF1s: "结合兴趣推荐任务与照片/视频AI审核",
+      obF2t: "结业证 · 徽章 · 月度报告", obF2s: "6种报告主题与限量专属徽章",
+      obF3t: "动态 · 小组挑战", obF3s: "互相鼓励，一起冲刺排行榜",
+      obSignup: "注册并开始使用", obLogin: "已有账号 · 登录",
+      obInstall: "下载网页应用 / 添加到主屏幕",
+      stampTitle: "7天打卡", stampSub: "每天1个 · +10代币",
+      tabPick: "推荐", tabCustom: "自定义",
+      btnVerify: "去认证", btnReroll: "刷新",
+      btnLucky: "幸运", btnRoulette: "转盘", btnInterests: "兴趣", btnQuiz: "学习测验",
+      walkBtn: "打开实时计步器",
+      queueTitle: "待完成任务",
+      timerStart: "开始", timerPause: "暂停", timerResume: "继续",
+      secData: "应用 · 语言 · 数据",
+      langTitle: "语言 / Language",
+      pwaInstall: "下载网页应用 / 安装",
+      pwaClear: "清除网页应用缓存",
+      pwaClearDone: "已清除缓存！",
+      btnBackup: "备份数据 (JSON)", btnSafety: "社区安全公约", btnReset: "重置本地数据"
+    }
+  };
+  function getLang() {
+    const saved = localStorage.getItem("dq_lang");
+    return (saved && I18N[saved]) ? saved : "ko";
+  }
+  function tr(key) {
+    const l = getLang();
+    return (I18N[l] && I18N[l][key]) || I18N.ko[key] || key;
+  }
+  function setLang(l) {
+    if (!I18N[l]) return;
+    localStorage.setItem("dq_lang", l);
+    document.documentElement.lang = l;
+    const sp = document.querySelector(".splash-sub");
+    if (sp) sp.textContent = tr("splashSub");
+    render();
+  }
+  document.documentElement.lang = getLang();
+
+  function openPwaInstallModal() {
+    if (window._deferredPwaPrompt) {
+      window._deferredPwaPrompt.prompt();
+      window._deferredPwaPrompt.userChoice.finally(() => { window._deferredPwaPrompt = null; });
+      return;
+    }
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const l = getLang();
+    const title = l === "en" ? "Install / Manage OFFDAY" : l === "ja" ? "OFFDAY アプリ追加・削除" : l === "zh" ? "安装与管理 OFFDAY" : "OFFDAY 웹앱 설치 · 삭제 안내";
+    const guide = l === "en"
+      ? (isIOS
+          ? `<b>iPhone (Safari)</b><br/>Install: Open <b>offday-0035.onrender.com</b> → Share (□↑) → <b>Add to Home Screen</b>.<br/><br/>Remove: Long-press icon → Edit Home Screen → tap <b>-</b> → Delete Bookmark (requires Screen Time “Deleting Apps” enabled).`
+          : `<b>Android / PC (Chrome)</b><br/>Install: Tap the <b>Install icon</b> in the address bar or menu (⋮) → <b>Install app</b>.<br/><br/>Remove: Long-press app icon → Uninstall.`)
+      : l === "ja"
+      ? (isIOS
+          ? `<b>iPhone (Safari)</b><br/>追加：Safariで開き、共有(□↑) → <b>ホーム画面に追加</b>。<br/><br/>削除：アイコン長押し → ホーム画面を編集 → 左上の<b>-</b>で削除。`
+          : `<b>Android / PC (Chrome)</b><br/>追加：アドレスバー右のインストールアイコン、またはメニュー(⋮) → <b>アプリをインストール</b>。<br/><br/>削除：アイコン長押し → アンインストール。`)
+      : l === "zh"
+      ? (isIOS
+          ? `<b>iPhone (Safari)</b><br/>安装：在 Safari 中点击分享(□↑) → <b>添加到主屏幕</b>。<br/><br/>卸载：长按图标 → 编辑主屏幕 → 点击左上角<b>-</b>删除。`
+          : `<b>Android / PC (Chrome)</b><br/>安装：点击地址栏右侧安装图标或菜单(⋮) → <b>安装应用</b>。<br/><br/>卸载：长按图标 → 卸载。`)
+      : (isIOS
+          ? `<b>iPhone (Safari)</b><br/><b>설치:</b> Safari로 <b>offday-0035.onrender.com</b> 열기 → 하단 <b>공유(□↑)</b> → <b>홈 화면에 추가</b>.<br/><br/><b>삭제:</b> 아이콘 길게 누르기 → <b>홈 화면 편집</b> → 왼쪽 위 <b>-</b> → <b>북마크 삭제</b>.<br/><span style="font-size:12px;color:var(--ink-3);">※ 스크린 타임에서 앱 삭제가 꺼져 있으면 - 버튼이 안 보일 수 있어요.</span>`
+          : `<b>Android / PC (Chrome)</b><br/><b>설치:</b> 주소창 오른쪽 <b>앱 설치 아이콘</b> 또는 메뉴(⋮) → <b>앱 설치</b>.<br/><br/><b>삭제:</b> 아이콘 길게 누르기 → <b>설치 제거</b>.`);
+    openModal(`
+      <div class="modal-top"><strong style="font-size:18px;">${title}</strong><button class="x-btn" id="xm">×</button></div>
+      <div style="text-align:center;margin:10px 0 14px;">
+        <img src="icon-192.png" alt="OFFDAY" style="width:68px;height:68px;border-radius:18px;box-shadow:0 6px 16px rgba(37,99,235,0.2);" />
+      </div>
+      <div style="font-size:13.5px;color:var(--ink-2);line-height:1.65;background:var(--soft);padding:14px;border-radius:14px;">${guide}</div>
+      <button class="btn btn-main" style="margin-top:14px;" id="okPwa">OK</button>
+    `);
+    document.getElementById("xm").addEventListener("click", closeModal);
+    document.getElementById("okPwa").addEventListener("click", closeModal);
+  }
+
   function render() {
     const has = !!st.profile;
     const hdr = document.getElementById("appHeader");
     if (hdr) hdr.classList.toggle("hidden", !has);
     document.getElementById("nav").classList.toggle("hidden", !has);
     document.getElementById("streakPill").classList.toggle("hidden", !has);
-    document.getElementById("streakPill").textContent = `${st.streak}일`;
+    document.getElementById("streakPill").textContent = `${st.streak}${getLang()==="en"?"d":getLang()==="zh"?"天":"일"}`;
     const subEl = document.getElementById("subText");
     if (subEl) { subEl.classList.toggle("hidden", !has); subEl.textContent = has ? `${st.profile.name} · ${getLevel(st.xp).cur.name}` : ""; }
-    document.querySelectorAll(".nb").forEach(b => b.classList.toggle("on", b.dataset.t === st.tab));
+    const navMap = { today: "navToday", verify: "navVerify", comm: "navFeed", vault: "navVault", account: "navAccount" };
+    document.querySelectorAll(".nb").forEach(b => {
+      b.classList.toggle("on", b.dataset.t === st.tab);
+      const sp = b.querySelector("span");
+      if (sp && navMap[b.dataset.t]) sp.textContent = tr(navMap[b.dataset.t]);
+    });
     const root = document.getElementById("root");
     if (!has) return renderStart(root);
     if (st.tab === "today") return renderToday(root);
@@ -2025,50 +2193,60 @@ h1, h2, h3, p { margin: 0; }
   }
 
   function renderStart(root) {
+    const curL = getLang();
     root.innerHTML = `
       <div class="start-screen">
-        <div class="start-top">
-          ${compassIconSVG(34)}
-          <span class="start-brand">OFFDAY</span>
+        <div class="start-top" style="justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            ${compassIconSVG(34)}
+            <span class="start-brand">OFFDAY</span>
+          </div>
+          <div style="display:flex;gap:4px;">
+            ${LANG_OPTS.map(o => `<button type="button" data-slang="${o.id}" style="padding:5px 8px;border-radius:999px;font-size:11.5px;font-weight:700;${curL===o.id?"background:var(--blue);color:#fff;":"background:#fff;color:var(--ink-2);border:1px solid var(--line);"}">${o.label}</button>`).join("")}
+          </div>
         </div>
 
         <div class="start-hero">
-          <div class="start-badge-row">매일 새로운 하루 미션</div>
-          <h1 class="start-title">하루가 너무<br/>비슷하신가요?</h1>
-          <p class="start-desc">작은 미션 하나를 해내고 기록으로 남겨 보세요.<br/>익숙한 하루에 기분 좋은 방향이 생깁니다.</p>
+          <div class="start-badge-row">${tr("obBadge")}</div>
+          <h1 class="start-title">${tr("obTitle")}</h1>
+          <p class="start-desc">${tr("obDesc")}</p>
 
           <div class="start-feats">
             <div class="start-feat">
               <div class="start-feat-ico">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>
               </div>
-              <div><b>AI 맞춤 미션 & 인증 판별</b><span>내 관심사에 맞춘 미션과 사진·영상 확인</span></div>
+              <div><b>${tr("obF1t")}</b><span>${tr("obF1s")}</span></div>
             </div>
             <div class="start-feat">
               <div class="start-feat-ico">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
               </div>
-              <div><b>수료증 · 뱃지 · 리포트 카드</b><span>6가지 테마 리포트와 나만의 한정 뱃지</span></div>
+              <div><b>${tr("obF2t")}</b><span>${tr("obF2s")}</span></div>
             </div>
             <div class="start-feat">
               <div class="start-feat-ico">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5"/><path d="M15 19c0-2.1 1.4-3.7 3.5-4.3"/></svg>
               </div>
-              <div><b>피드 · 그룹 챌린지</b><span>서로 응원하고 함께 랭킹을 쌓아 보세요</span></div>
+              <div><b>${tr("obF3t")}</b><span>${tr("obF3s")}</span></div>
             </div>
           </div>
         </div>
 
         <div class="start-actions">
-          <button class="btn btn-main" style="min-height:52px;font-size:16px;border-radius:16px;" id="obSignup">회원가입으로 시작하기</button>
-          <button class="btn btn-soft" style="min-height:48px;font-size:14.5px;border-radius:16px;background:#fff;border:1px solid var(--line);" id="obLogin">이미 계정이 있어요 · 로그인</button>
+          <button class="btn btn-main" style="min-height:52px;font-size:16px;border-radius:16px;" id="obSignup">${tr("obSignup")}</button>
+          <button class="btn btn-soft" style="min-height:48px;font-size:14.5px;border-radius:16px;background:#fff;border:1px solid var(--line);" id="obLogin">${tr("obLogin")}</button>
+          <button class="btn btn-soft" style="min-height:42px;font-size:13px;border-radius:14px;background:var(--blue-soft);color:var(--blue);" id="obInstall">${tr("obInstall")}</button>
         </div>
       </div>
     `;
+    document.querySelectorAll("[data-slang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.slang)));
     const osg = document.getElementById("obSignup");
     if (osg) osg.addEventListener("click", () => openAuthModal("register"));
     const olg = document.getElementById("obLogin");
     if (olg) olg.addEventListener("click", () => openAuthModal("login"));
+    const oin = document.getElementById("obInstall");
+    if (oin) oin.addEventListener("click", openPwaInstallModal);
   }
 
   function renderToday(root) {
@@ -2089,8 +2267,8 @@ h1, h2, h3, p { margin: 0; }
     root.innerHTML = `
       <div class="stamp-card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <div style="font-size:13px;font-weight:800;color:var(--ink-2);">7일 도장</div>
-          <div style="font-size:11.5px;font-weight:700;color:var(--blue);white-space:nowrap;">매일 1개 · +10 토큰</div>
+          <div style="font-size:13px;font-weight:800;color:var(--ink-2);">${tr("stampTitle")}</div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--blue);white-space:nowrap;">${tr("stampSub")}</div>
         </div>
         <div class="stamp-dots">
           ${[1,2,3,4,5,6,7].map(i => `<div class="s-dot ${i <= doneDays || (st.streak >= 7 && doneDays === 0) ? "done" : ""}">${i}</div>`).join("")}
@@ -2098,8 +2276,8 @@ h1, h2, h3, p { margin: 0; }
       </div>
 
       <div class="tabs-2">
-        <button class="tab-b ${st.mode==="pick"?"on":""}" id="mPick">추천</button>
-        <button class="tab-b ${st.mode==="custom"?"on":""}" id="mCust">직접 입력</button>
+        <button class="tab-b ${st.mode==="pick"?"on":""}" id="mPick">${tr("tabPick")}</button>
+        <button class="tab-b ${st.mode==="custom"?"on":""}" id="mCust">${tr("tabCustom")}</button>
       </div>
 
       ${st.mode === "pick" ? `
@@ -2136,18 +2314,18 @@ h1, h2, h3, p { margin: 0; }
           ` : ""}
 
           <div class="btn-row">
-            <button class="btn btn-main" id="goVer">인증하기</button>
-            <button class="btn" id="newM" ${st.rerolls > 0 ? "" : "disabled"} style="${st.rerolls > 0 ? "background:var(--blue);color:#fff;box-shadow:0 6px 14px rgba(29,99,255,0.28);" : "background:var(--soft);color:var(--ink-3);opacity:0.55;cursor:not-allowed;"}">리롤 (${st.rerolls})</button>
+            <button class="btn btn-main" id="goVer">${tr("btnVerify")}</button>
+            <button class="btn" id="newM" ${st.rerolls > 0 ? "" : "disabled"} style="${st.rerolls > 0 ? "background:var(--blue);color:#fff;box-shadow:0 6px 14px rgba(29,99,255,0.28);" : "background:var(--soft);color:var(--ink-3);opacity:0.55;cursor:not-allowed;"}">${tr("btnReroll")} (${st.rerolls})</button>
           </div>
         </div>
 
         <div class="card" style="padding:12px;margin-top:10px;border:1px solid #e6e8ec;border-radius:16px;">
           <div style="display:grid;grid-template-columns:${isStudyMission(m) ? "1fr 1fr" : "1fr 1fr 1fr"};gap:8px;">
-            <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;${luckyLeft===0?"opacity:0.5;":""}" id="luckyBtn">${luckyLeft > 0 ? `행운 (${luckyLeft}/${LUCKY_DAILY_LIMIT})` : `행운 (0/${LUCKY_DAILY_LIMIT})`}</button>
-            <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;" id="rouletteBtn">룰렛</button>
-            <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;" id="editOb">관심사</button>
+            <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;${luckyLeft===0?"opacity:0.5;":""}" id="luckyBtn">${tr("btnLucky")} (${luckyLeft}/${LUCKY_DAILY_LIMIT})</button>
+            <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;" id="rouletteBtn">${tr("btnRoulette")}</button>
+            <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;" id="editOb">${tr("btnInterests")}</button>
             ${isStudyMission(m) ? `
-              <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;color:#1d63ff;background:#eef4ff;" id="studyQuizBtn">공부 퀴즈</button>
+              <button class="btn btn-soft" style="min-height:42px;font-size:13.5px;color:#1d63ff;background:#eef4ff;" id="studyQuizBtn">${tr("btnQuiz")}</button>
             ` : ""}
           </div>
         </div>
@@ -2155,7 +2333,7 @@ h1, h2, h3, p { margin: 0; }
         ${others.length ? `
           <div class="card" style="padding:14px;margin-top:10px;border:1px solid #e6e8ec;border-radius:16px;">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-              <div style="font-size:13.5px;font-weight:800;color:var(--ink);">쌓인 미션</div>
+              <div style="font-size:13.5px;font-weight:800;color:var(--ink);">${tr("queueTitle")}</div>
               <div style="font-size:12px;font-weight:700;color:var(--ink-2);">${queue.length}개</div>
             </div>
             <div style="display:flex;flex-direction:column;gap:8px;">
@@ -4270,38 +4448,38 @@ h1, h2, h3, p { margin: 0; }
       </div>
 
       <div class="card">
-        <h2 style="font-size:16px;font-weight:800;margin-bottom:10px;">데이터 및 안전</h2>
-        <button class="btn btn-soft" style="margin-bottom:8px;min-height:46px;font-size:14.5px;background:var(--blue-soft);color:var(--blue);" id="accInstallPwa">홈 화면에 앱으로 설치하기</button>
-        <a class="btn btn-soft" style="margin-bottom:8px;min-height:46px;font-size:14.5px;" download="offday-backup.json" href="${backupUrl}">내 기록 백업 (JSON)</a>
-        <button class="btn btn-soft" style="margin-bottom:8px;min-height:46px;font-size:14.5px;" id="accSafety">커뮤니티 안전 약속</button>
-        <button class="btn btn-soft" style="min-height:46px;font-size:14.5px;color:#dc2626;" id="accReset">기기 기록 초기화</button>
+        <h2 style="font-size:16px;font-weight:800;margin-bottom:10px;">${tr("secData")}</h2>
+        <div style="margin-bottom:10px;">
+          <div style="font-size:12.5px;font-weight:700;color:var(--ink-2);margin-bottom:6px;">${tr("langTitle")}</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+            ${LANG_OPTS.map(o => `<button type="button" data-alang="${o.id}" style="min-height:38px;border-radius:12px;font-size:13px;font-weight:700;${getLang()===o.id?"background:var(--blue);color:#fff;":"background:var(--soft);color:var(--ink-2);"}">${o.label}</button>`).join("")}
+          </div>
+        </div>
+        <button class="btn btn-soft" style="margin-bottom:8px;min-height:46px;font-size:14.5px;background:var(--blue-soft);color:var(--blue);" id="accInstallPwa">${tr("pwaInstall")}</button>
+        <button class="btn btn-soft" style="margin-bottom:8px;min-height:46px;font-size:14.5px;" id="accClearPwa">${tr("pwaClear")}</button>
+        <a class="btn btn-soft" style="margin-bottom:8px;min-height:46px;font-size:14.5px;" download="offday-backup.json" href="${backupUrl}">${tr("btnBackup")}</a>
+        <button class="btn btn-soft" style="margin-bottom:8px;min-height:46px;font-size:14.5px;" id="accSafety">${tr("btnSafety")}</button>
+        <button class="btn btn-soft" style="min-height:46px;font-size:14.5px;color:#dc2626;" id="accReset">${tr("btnReset")}</button>
       </div>
     `;
+    document.querySelectorAll("[data-alang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.alang)));
     const goRn = () => openRenameModal();
-    const pwaBtn = document.getElementById("accInstallPwa");
-    if (pwaBtn) pwaBtn.addEventListener("click", () => {
-      if (window._deferredPwaPrompt) {
-        window._deferredPwaPrompt.prompt();
-        window._deferredPwaPrompt.userChoice.finally(() => { window._deferredPwaPrompt = null; });
-        return;
-      }
-      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-      openModal(`
-        <div class="modal-top"><strong style="font-size:18px;">OFFDAY 앱으로 설치하기</strong><button class="x-btn" id="xm">×</button></div>
-        <div style="text-align:center;margin:10px 0 14px;">
-          <img src="icon-192.png" alt="OFFDAY 아이콘" style="width:68px;height:68px;border-radius:18px;box-shadow:0 6px 16px rgba(37,99,235,0.2);" />
-        </div>
-        <div style="font-size:14px;color:var(--ink-2);line-height:1.65;background:var(--soft);padding:14px;border-radius:14px;">
-          ${isIOS
-            ? `<b>iPhone (Safari)</b><br/>1. Safari로 <b>offday-0035.onrender.com</b> 열기<br/>2. 하단 <b>공유(□↑)</b> 버튼 누르기<br/>3. <b>홈 화면에 추가</b> 선택 후 <b>추가</b>!`
-            : `<b>Android / PC (Chrome)</b><br/>1. 브라우저에서 <b>offday-0035.onrender.com</b> 열기<br/>2. 주소창 오른쪽 <b>앱 설치 아이콘</b> 또는 메뉴(⋮) → <b>홈 화면에 추가 / 앱 설치</b> 선택!`
-          }
-        </div>
-        <button class="btn btn-main" style="margin-top:14px;" id="okPwa">확인</button>
-      `);
-      document.getElementById("xm").addEventListener("click", closeModal);
-      document.getElementById("okPwa").addEventListener("click", closeModal);
+    const clrBtn = document.getElementById("accClearPwa");
+    if (clrBtn) clrBtn.addEventListener("click", async () => {
+      try {
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if ("serviceWorker" in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.unregister()));
+        }
+      } catch (_) {}
+      toast(tr("pwaClearDone"));
     });
+    const pwaBtn = document.getElementById("accInstallPwa");
+    if (pwaBtn) pwaBtn.addEventListener("click", openPwaInstallModal);
     const lgBtn = document.getElementById("accLogin");
     if (lgBtn) lgBtn.addEventListener("click", () => openAuthModal("login"));
     const sgBtn = document.getElementById("accSignup");
