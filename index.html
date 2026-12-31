@@ -3391,14 +3391,10 @@ h1, h2, h3, p { margin: 0; }
         <div class="walk-prog-bg"><div class="walk-prog-fill" id="wkBar" style="width:${Math.min(100, Math.round((steps / target) * 100))}%;"></div></div>
         <div id="wkMeta" style="font-size:13px;font-weight:700;color:var(--ink-2);">약 ${(steps * 0.0007).toFixed(2)} km · 00:00</div>
       </div>
-      <p id="wkHint" style="font-size:11.5px;color:var(--ink-3);text-align:center;margin-bottom:14px;line-height:1.45;">휴대폰 움직임 센서로 걸음을 세어요. 센서가 안 되는 환경에서는 아래 버튼으로 직접 더할 수 있어요.</p>
+      <p id="wkHint" style="font-size:11.5px;color:var(--ink-3);text-align:center;margin-bottom:14px;line-height:1.45;">휴대폰 움직임 센서로 실제 걸음만 자동으로 세어요. 시작을 누르고 폰을 든 채 걸어 보세요.</p>
       <div style="display:grid;gap:8px;">
         <button class="btn btn-main" id="wkToggle">실시간 측정 시작</button>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
-          <button class="btn btn-soft" style="min-height:42px;font-size:13px;" id="wkPlus100">+100보</button>
-          <button class="btn btn-soft" style="min-height:42px;font-size:13px;" id="wkPlus500">+500보</button>
-          <button class="btn btn-soft" style="min-height:42px;font-size:13px;" id="wkReset">초기화</button>
-        </div>
+        <button class="btn btn-soft" style="min-height:42px;font-size:13px;" id="wkReset">초기화</button>
         <button class="btn btn-soft" style="min-height:46px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;" id="wkDone">이 기록으로 인증하기</button>
       </div>
     `);
@@ -3407,12 +3403,19 @@ h1, h2, h3, p { margin: 0; }
     document.getElementById("xm").addEventListener("click", closeClean);
     document.getElementById("wkToggle").addEventListener("click", async () => {
       if (tracking) { stopTracking(); return; }
+      if (typeof DeviceMotionEvent === "undefined") {
+        const h = document.getElementById("wkHint");
+        if (h) h.textContent = "이 기기나 브라우저에서는 모션 센서를 지원하지 않아요. 휴대폰 브라우저로 열어 주세요.";
+        toast("모션 센서를 지원하지 않는 환경이에요.");
+        return;
+      }
       try {
-        if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+        if (typeof DeviceMotionEvent.requestPermission === "function") {
           const perm = await DeviceMotionEvent.requestPermission();
           if (perm !== "granted") {
             const h = document.getElementById("wkHint");
-            if (h) h.textContent = "모션 권한이 꺼져 있어요. 아래 +100보 / +500보 버튼으로 기록할 수 있어요.";
+            if (h) h.textContent = "모션 권한이 필요해요. 브라우저 설정에서 '동작 및 방향 접근'을 허용해 주세요.";
+            toast("모션 센서 권한을 허용해 주세요.");
             return;
           }
         }
@@ -3421,13 +3424,7 @@ h1, h2, h3, p { margin: 0; }
       window.addEventListener("devicemotion", onMotion);
       timerId = setInterval(() => { elapsedSec += 1; updateView(); }, 1000);
       updateView();
-      toast("걸음 측정을 시작했어요!");
-    });
-    document.getElementById("wkPlus100").addEventListener("click", () => {
-      steps += 100; localStorage.setItem(savedKey, String(steps)); updateView();
-    });
-    document.getElementById("wkPlus500").addEventListener("click", () => {
-      steps += 500; localStorage.setItem(savedKey, String(steps)); updateView();
+      toast("실시간 걸음 측정을 시작했어요!");
     });
     document.getElementById("wkReset").addEventListener("click", () => {
       steps = 0; elapsedSec = 0; localStorage.setItem(savedKey, "0"); updateView();
