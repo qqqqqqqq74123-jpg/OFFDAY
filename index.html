@@ -4148,35 +4148,10 @@ h1, h2, h3, p { margin: 0; }
   ];
   const bgm = {
     audio: null,
-    introAudio: null,
-    introDone: false,
-    introPlaying: false,
     playing: false,
     mood: (localStorage.getItem("dq_bgm_mood") === "rain") ? "rain" : "piano",
     vol: Math.max(0.05, Math.min(1, Number(localStorage.getItem("dq_bgm_vol") || "0.45")))
   };
-  function getIntroEl() {
-    if (!bgm.introAudio) {
-      const a = document.createElement("audio");
-      a.loop = false;
-      a.preload = "auto";
-      a.setAttribute("playsinline", "");
-      a.setAttribute("src", "bgm-intro.mp3");
-      a.addEventListener("play", () => { bgm.introPlaying = true; });
-      a.addEventListener("ended", () => {
-        bgm.introPlaying = false;
-        bgm.introDone = true;
-        if (!document.hidden) startMainBgm();
-      });
-      a.addEventListener("error", () => {
-        bgm.introPlaying = false;
-        bgm.introDone = true;
-        if (!document.hidden) startMainBgm();
-      });
-      bgm.introAudio = a;
-    }
-    return bgm.introAudio;
-  }
   function getAudioEl() {
     if (!bgm.audio) {
       const a = document.createElement("audio");
@@ -4190,16 +4165,12 @@ h1, h2, h3, p { margin: 0; }
     return bgm.audio;
   }
   function stopBgmNow() {
-    if (bgm.introAudio) {
-      try { bgm.introAudio.pause(); } catch (_) {}
-    }
-    bgm.introPlaying = false;
     if (bgm.audio) {
       try { bgm.audio.pause(); } catch (_) {}
     }
     bgm.playing = false;
   }
-  function startMainBgm() {
+  function startBgm() {
     if (document.hidden) return;
     const cur = BGM_MOODS.find(x => x.id === bgm.mood) || BGM_MOODS[0];
     const a = getAudioEl();
@@ -4213,26 +4184,8 @@ h1, h2, h3, p { margin: 0; }
       p.catch(() => {});
     }
   }
-  function startBgm() {
-    if (document.hidden) return;
-    if (!bgm.introDone) {
-      const ia = getIntroEl();
-      ia.volume = Math.min(1, bgm.vol + 0.12);
-      const p = ia.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => {});
-      }
-      return;
-    }
-    startMainBgm();
-  }
   const _unlockAudio = () => {
-    if (document.hidden) return;
-    if (!bgm.introDone && !bgm.introPlaying) {
-      startBgm();
-    } else if (bgm.introDone && !bgm.playing) {
-      startMainBgm();
-    }
+    if (!document.hidden && !bgm.playing) startBgm();
   };
   document.addEventListener("pointerdown", _unlockAudio, { passive: true });
   document.addEventListener("touchstart", _unlockAudio, { passive: true });
