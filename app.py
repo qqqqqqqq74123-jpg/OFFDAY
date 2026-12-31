@@ -84,8 +84,11 @@ DB_PATH = os.path.join(DATA_DIR, "haru_quest.db")
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 GEMINI_MODELS = [m.strip() for m in os.environ.get(
-    "GEMINI_MODEL", "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
+    "GEMINI_MODEL", "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash"
 ).split(",") if m.strip()]
+for _fb_model in ("gemini-2.5-flash", "gemini-2.0-flash"):
+    if _fb_model not in GEMINI_MODELS:
+        GEMINI_MODELS.append(_fb_model)
 USE_PG = bool(DATABASE_URL and DATABASE_URL.startswith(("postgres://", "postgresql://")))
 
 if USE_PG:
@@ -669,7 +672,7 @@ def _call_gemini_json(prompt_text, images=None, temperature=0.4, timeout_s=16):
         return None
     parts = [{"text": prompt_text}]
     if images:
-        for img in images[:3]:
+        for img in images[:6]:
             mime = img.get("mime_type", "image/jpeg")
             b64 = img.get("data", "")
             if mime in ("image/jpeg", "image/png", "image/webp", "image/gif") and b64:
@@ -690,9 +693,13 @@ def _call_gemini_json(prompt_text, images=None, temperature=0.4, timeout_s=16):
         try:
             with urllib.request.urlopen(req, timeout=timeout_s) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
-            txt = data["candidates"][0]["content"]["parts"][0]["text"]
+            txt = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+            if txt.startswith("```"):
+                txt = re.sub(r"^```(?:json)?\s*", "", txt)
+                txt = re.sub(r"\s*```$", "", txt)
             return json.loads(txt)
         except Exception as e:
+            print(f"[gemini] {model} failed: {type(e).__name__}: {e}", flush=True)
             last_err = e
     raise last_err
 
@@ -812,13 +819,21 @@ def ai_verify():
         res = _call_gemini_json(prompt, images=parsed_images, temperature=0.1, timeout_s=18)
         if not isinstance(res, dict) or "passed" not in res:
             raise ValueError("bad_verify_output")
+        def _to_bool(v):
+            if isinstance(v, bool):
+                return v
+            if isinstance(v, str):
+                return v.strip().lower() in ("true", "1", "yes")
+            return bool(v)
+
         try:
-            score = max(0, min(100, int(res.get("score", 0))))
+            score = max(0, min(100, int(float(res.get("score", 0)))))
         except (TypeError, ValueError):
             score = 0
-        matched = bool(res.get("matched", res.get("passed")))
+        raw_passed = _to_bool(res.get("passed"))
+        matched = _to_bool(res.get("matched", raw_passed))
         # Strictly enforce all three gates so borderline/unrelated submissions never slip through
-        passed = bool(res.get("passed")) and matched and score >= 70
+        passed = raw_passed and matched and score >= 70
         reason = str(res.get("reason", "")).strip()[:140]
         if not reason:
             reason = "미션 수행 내용을 확인했어요!" if passed else "올린 내용과 미션이 잘 맞지 않아요. 미션과 직접 관련된 사진이나 구체적인 기록을 올려 주세요."
@@ -831,7 +846,8 @@ def ai_verify():
             "observed": str(res.get("observed", "")).strip()[:120],
             "ai": True,
         })
-    except Exception:
+    except Exception as e:
+        print(f"[ai_verify] error: {type(e).__name__}: {e}", flush=True)
         # Fail closed! Never auto-pass unrelated submissions when AI errors or times out.
         return jsonify({
             "ok": True,
@@ -971,32 +987,24 @@ def ai_translate():
         target_lang = "ko"
     if not text and not mission_title:
         return jsonify({"ok": False, "error": "empty"}), 400
-    key = gemini_key()
-    if not key:
+    if not GEMINI_API_KEY:
         return jsonify({"ok": False, "error": "no_key"}), 503
     prompt = (
         f"Translate the JSON fields naturally into {lang_names[target_lang]}. "
         "Keep tone warm, casual, and concise. Return ONLY valid JSON with keys \"missionTitle\" and \"text\".\n"
         + json.dumps({"missionTitle": mission_title, "text": text}, ensure_ascii=False)
     )
-    payload = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"},
-    }
     try:
-        r = requests.post(
-            f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={key}",
-            json=payload,
-            timeout=15,
-        )
-        raw = r.json()["candidates"][0]["content"]["parts"][0]["text"]
-        data = json.loads(raw)
+        data = _call_gemini_json(prompt, temperature=0.1, timeout_s=15)
+        if not isinstance(data, dict):
+            raise ValueError("bad_translate_output")
         return jsonify({
             "ok": True,
             "missionTitle": str(data.get("missionTitle", mission_title)).strip(),
             "text": str(data.get("text", text)).strip(),
         })
-    except Exception:
+    except Exception as e:
+        print(f"[ai_translate] error: {type(e).__name__}: {e}", flush=True)
         return jsonify({"ok": False, "error": "ai_unavailable"}), 502
 
 

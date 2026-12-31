@@ -4309,6 +4309,10 @@ h1, h2, h3, p { margin: 0; }
               if (!st.upUrl) { st.upUrl = u; st.upDataUrl = rd.result; st.upMeta = meta; }
               pending -= 1; if (pending === 0) render();
             };
+            rd.onerror = () => {
+              toast("사진을 읽지 못했어요. JPG/PNG 사진으로 다시 올려 주세요.");
+              pending -= 1; if (pending === 0) render();
+            };
             rd.readAsDataURL(f);
           } else {
             st.upFiles.push({ url: u, dataUrl: null, isVideo: true, meta });
@@ -4316,6 +4320,7 @@ h1, h2, h3, p { margin: 0; }
             pending -= 1; if (pending === 0) render();
           }
         });
+        e.target.value = "";
         return;
       }
       const f = list[0];
@@ -4327,10 +4332,12 @@ h1, h2, h3, p { margin: 0; }
       if (!isVideo) {
         const rd = new FileReader();
         rd.onload = () => { st.upDataUrl = rd.result; st.upFiles[0].dataUrl = rd.result; render(); };
+        rd.onerror = () => { st.upDataUrl = null; st.upFiles = []; toast("사진을 읽지 못했어요. JPG/PNG 사진으로 다시 올려 주세요."); render(); };
         rd.readAsDataURL(f);
       } else {
         st.upDataUrl = null; render();
       }
+      e.target.value = "";
     });
     document.getElementById("noteIn").addEventListener("input", e => { st.note = e.target.value; });
     async function compressImgForAI(dataUrl) {
@@ -4432,8 +4439,10 @@ h1, h2, h3, p { margin: 0; }
       try {
         const needN = requiredPhotos(m);
         if (needN > 1 && rawImgs.length < needN && videoUrls.length === 0) {
+          const msg = `이 미션은 사진 ${needN}장이 필요해요! (현재 ${rawImgs.length}장)`;
+          st.verifyError = { score: 0, reason: msg };
           st.loading = false; render();
-          toast(`이 미션은 사진 ${needN}장이 필요해요! (현재 ${rawImgs.length}장)`);
+          toast(msg);
           return;
         }
         const compressed = [];
@@ -4444,6 +4453,13 @@ h1, h2, h3, p { margin: 0; }
           const need = Math.min(3, maxSend - compressed.length);
           const vFrames = await extractVideoFrames(videoUrls[0], need);
           vFrames.forEach(f => { if (f && compressed.length < maxSend) compressed.push(f); });
+        }
+        if (rawImgs.length > 0 && compressed.length === 0 && videoUrls.length === 0) {
+          const msg = "올린 사진 형식을 읽지 못했어요. JPG 또는 PNG 사진으로 다시 올려 주세요!";
+          st.verifyError = { score: 0, reason: msg };
+          st.loading = false; render();
+          toast(msg);
+          return;
         }
         const r = await apiFetch("api/ai/verify", {
           method: "POST",
@@ -4462,8 +4478,16 @@ h1, h2, h3, p { margin: 0; }
           st.loading = false; render();
           return;
         }
-        if (r.ok) {
-          verdict = await r.json();
+        let data = null;
+        try { data = await r.json(); } catch (_) {}
+        if (r.ok && data) {
+          verdict = data;
+        } else if (data && (data.reason || data.error)) {
+          verdict = {
+            passed: false,
+            score: 0,
+            reason: data.reason || data.error,
+          };
         }
       } catch (_) {}
 
