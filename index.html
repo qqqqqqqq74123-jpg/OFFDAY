@@ -5345,7 +5345,7 @@ h1, h2, h3, p { margin: 0; }
         <button class="x-btn" id="xm">×</button>
       </div>
       <div style="font-size:12.5px;color:var(--ink-2);margin:6px 0 12px;">
-        현재 <b style="color:${curLv.cur.color || "var(--blue)"};">${curLv.cur.name}</b> (${st.xp} pt)${curLv.next ? ` · 다음 <b>${curLv.next.name}</b>까지 <b>${Math.max(0, curLv.next.min - st.xp)} pt</b>` : " · 최고 등급 달성"}
+        현재 <b style="${nickStyle(curLv.cur)}">${curLv.cur.name}</b> (${st.xp} pt)${curLv.next ? ` · 다음 <b style="${nickStyle(curLv.next)}">${curLv.next.name}</b>까지 <b>${Math.max(0, curLv.next.min - st.xp)} pt</b>` : " · 최고 등급 달성"}
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;">
         ${LEVELS.map((l, i) => {
@@ -5356,7 +5356,7 @@ h1, h2, h3, p { margin: 0; }
               <div style="width:32px;height:32px;border-radius:10px;background:${l.bg};color:${l.color};display:grid;place-items:center;font-size:13px;font-weight:800;flex-shrink:0;">${i + 1}</div>
               <div style="flex:1;min-width:0;">
                 <div style="display:flex;align-items:baseline;gap:6px;">
-                  <b style="font-size:14.5px;color:${isCur ? l.color : "var(--ink)"};">${l.name}</b>
+                  <b style="font-size:14.5px;font-weight:800;${nickStyle(l)}">${l.name}</b>
                   <span style="font-size:11px;font-weight:700;color:var(--ink-3);letter-spacing:0.02em;">${l.en}</span>
                 </div>
                 <div style="font-size:11.5px;color:var(--ink-3);margin-top:1px;">${l.desc}</div>
