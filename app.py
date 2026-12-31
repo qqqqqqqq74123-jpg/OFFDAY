@@ -705,6 +705,10 @@ def ai_verify():
     cat = str(body.get("cat", "")).strip()[:20]
     note = str(body.get("note", "")).strip()[:500]
     is_video = bool(body.get("isVideo"))
+    lang = str(body.get("lang", "ko")).strip().lower()
+    if lang not in ("ko", "en", "ja", "zh"):
+        lang = "ko"
+    lang_name = {"ko": "자연스러운 한국어", "en": "natural English", "ja": "自然な日本語", "zh": "自然的简体中文"}[lang]
     raw_images = body.get("images") or []
     parsed_images = []
     if isinstance(raw_images, list):
@@ -770,7 +774,8 @@ def ai_verify():
 
     prompt = (
         f"당신은 하루 미션 인증의 엄격하고 공정한 심사관입니다. "
-        f"사용자가 아무 사진이나 아무 글로 통과하지 못하도록 **실제로 이 미션을 수행했는지** 정확히 판별하세요.\n\n"
+        f"사용자가 아무 사진이나 아무 글로 통과하지 못하도록 **실제로 이 미션을 수행했는지** 정확히 판별하세요.\n"
+        f"IMPORTANT OUTPUT LANGUAGE: Write the JSON fields `reason` and `observed` strictly in {lang_name}.\n\n"
         f"[미션 정보]\n"
         f"- 미션 제목: {title}\n"
         f"- 미션 설명: {desc}\n"
@@ -884,6 +889,11 @@ def ai_mission():
         age = None
     is_student = age is not None and 5 <= age <= 19
     exclude = [str(x)[:50] for x in (body.get("exclude") or [])][:20]
+    lang = str(body.get("lang", "ko")).strip().lower()
+    if lang not in ("ko", "en", "ja", "zh"):
+        lang = "ko"
+    lang_name = {"ko": "자연스러운 한국어", "en": "natural English", "ja": "自然な日本語", "zh": "自然的简体中文"}[lang]
+    time_unit = {"ko": "분", "en": " min", "ja": "分", "zh": "分钟"}[lang]
     extra_line = f"\n직접 입력한 관심 주제(꼭 반영하세요!): {custom_topic}" if custom_topic else ""
     age_line = (
         f"\n대상: {age}세 학생 (학습·일상·취미 중심. 특히 '공부' 카테고리일 때는 과목/단원 복습·단어 외우기 같은 실제 학생 공부 미션만 제안하고, 다른 엉뚱한 내용은 섞지 마세요.)"
@@ -896,8 +906,8 @@ def ai_mission():
         f"관심 분야: {', '.join(str(c) for c in cats)}{extra_line}\n선호 시간: {time_pref}\n"
         f"다음 미션과 겹치지 않게 만드세요: {', '.join(exclude) or '없음'}\n"
         f"반드시 JSON 객체 하나만 반환하세요: "
-        f'{{"title":"미션 제목(20자 내외)","desc":"한 줄 설명(40자 내외)","cat":"outdoor|creative|music|photo|cafe|study|social|room 중 하나","tier":"easy|normal|hard|legend 중 하나","time":"예: 15분","mins":15}}\n'
-        f"AI 티 없이 자연스럽고 담백한 한국어로 작성하세요."
+        f'{{"title":"mission title","desc":"short one-line description","cat":"outdoor|creative|music|photo|cafe|study|social|room 중 하나","tier":"easy|normal|hard|legend 중 하나","time":"e.g. 15{time_unit}","mins":15}}\n'
+        f"IMPORTANT OUTPUT LANGUAGE: Write `title`, `desc`, and `time` strictly in {lang_name}, natural and authentic (not robotic)."
     )
     unsafe_re = re.compile(r"새벽|심야|골목|낯선|모르는\s*사람|헌팅|번호\s*따|칼|가위|불\s*쓰|가스|끓|튀기|높은\s*곳|옥상|지붕|차도|횡단|술|담배|전자담배|도박|내기|위험|굶기|단식|뛰어내|혼자\s*멀리")
     try:

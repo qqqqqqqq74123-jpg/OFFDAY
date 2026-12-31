@@ -929,9 +929,12 @@ h1, h2, h3, p { margin: 0; }
   function wj(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
   function esc(s) { return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
   function todayStr() { const d = new Date(); return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}`; }
-  function catName(id) { return (CATS.find(c => c.id === id) || CATS[0]).name; }
+  function catName(id) {
+    const base = (CATS.find(c => c.id === id) || CATS[0]).name;
+    return translateStr(base);
+  }
   function toast(msg) {
-    const el = document.getElementById("toast"); el.textContent = msg; el.classList.add("on");
+    const el = document.getElementById("toast"); el.textContent = translateStr(msg); el.classList.add("on");
     clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("on"), 2400);
   }
   function getLevel(xp) {
@@ -1982,7 +1985,9 @@ h1, h2, h3, p { margin: 0; }
     render(); window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function openModal(html) {
-    document.getElementById("modalBox").innerHTML = html;
+    const box = document.getElementById("modalBox");
+    box.innerHTML = html;
+    applyI18nDOM(box);
     document.getElementById("modalBg").classList.remove("hidden");
   }
   function closeModal() { document.getElementById("modalBg").classList.add("hidden"); }
@@ -2151,6 +2156,355 @@ h1, h2, h3, p { margin: 0; }
     document.getElementById("okPwa").addEventListener("click", closeModal);
   }
 
+  /* Comprehensive full-app exact/phrase translator for en / ja / zh */
+  const PHRASE_MAP = {
+    en: [
+      ["실시간 걸음 수 측정기 열기", "Open Live Step Counter"],
+      ["실시간 걸음 수 측정기", "Live Step Counter"],
+      ["실시간 측정 시작", "Start Live Tracking"],
+      ["측정 멈춤", "Pause Tracking"],
+      ["이 기록으로 인증하기", "Verify with This Record"],
+      ["휴대폰 움직임 센서로 실제 걸음만 자동으로 세어요. 시작을 누르고 폰을 든 채 걸어 보세요.", "Counts real steps using your phone's motion sensor. Tap Start and walk with your phone."],
+      ["회원가입으로 시작하기", "Get Started · Sign Up"],
+      ["이미 계정이 있어요 · 로그인", "Already have an account · Log In"],
+      ["이미 계정이 있어요", "Already have an account"],
+      ["회원가입", "Sign Up"],
+      ["로그인", "Log In"],
+      ["로그아웃", "Log Out"],
+      ["닉네임", "Nickname"],
+      ["이메일", "Email"],
+      ["비밀번호", "Password"],
+      ["나이 (비공개 · 맞춤 미션용)", "Age (private · for tailored missions)"],
+      ["계정 만들기", "Create Account"],
+      ["취소", "Cancel"],
+      ["확인", "OK"],
+      ["닫기", "Close"],
+      ["저장", "Save"],
+      ["삭제", "Delete"],
+      ["초기화", "Reset"],
+      ["피드에 올리기", "Share to Feed"],
+      ["올린 사진·영상은 AI가 미션 인증 확인용으로만 봐요", "Photos & videos are used only for AI mission verification"],
+      ["사진이나 영상 올리기", "Upload Photo or Video"],
+      ["다른 파일로 바꾸기", "Replace File"],
+      ["인증 통과! 수료증 발급 완료", "Verified! Certificate Issued"],
+      ["수료증에 넣을 이미지 (선택 · 인증 파일과 별도)", "Certificate Image (Optional · Separate)"],
+      ["다른 이미지로 바꾸기", "Change Image"],
+      ["수료증 이미지 고르기", "Choose Image"],
+      ["사진 빼기", "Remove Photo"],
+      ["이미지로 저장하기", "Save Image"],
+      ["이번 달 리포트 카드 저장", "Save Monthly Report Card"],
+      ["이번 달 리포트 카드", "Monthly Report Card"],
+      ["랜덤 미션 룰렛", "Random Mission Roulette"],
+      ["내가 고르지 않은 새로운 분야 미션만 모았어요", "Only missions from categories you haven't picked"],
+      ["모든 분야를 선택해서 전체 미션에서 뽑아요", "Drawing from all categories"],
+      ["룰렛 돌리기", "Spin Roulette"],
+      ["이 미션으로 시작", "Start This Mission"],
+      ["나만의 특별 뱃지", "Custom Special Badge"],
+      ["특별 뱃지 만들기", "Craft Special Badge"],
+      ["수료증 스킨팩", "Certificate Skin Pack"],
+      ["한정 에디션 디자인", "Limited edition templates"],
+      ["연속 보호권", "Streak Shield"],
+      ["하루 쉬어도 연속 유지", "Protects your streak for 1 day"],
+      ["미션 리롤권", "Mission Reroll Ticket"],
+      ["리롤 버튼 1회 충전", "+1 Reroll ticket"],
+      ["토큰", "Token"],
+      ["등급표", "Ranks"],
+      ["공부 퀴즈", "Study Quiz"],
+      ["관심사 설정", "Interests"],
+      ["관심사", "Interests"],
+      ["보유 토큰", "Tokens"],
+      ["기록 뱃지", "Badges"],
+      ["완료 미션", "Completed"],
+      ["시크릿", "Secret"],
+      ["내가 올린 피드", "My Posts"],
+      ["내 글", "Mine"],
+      ["전체 보기", "View All"],
+      ["그룹 챌린지", "Group Challenges"],
+      ["그룹 만들기", "Create Group"],
+      ["그룹 주간 대결", "Weekly Group Battle"],
+      ["개인 랭킹", "Ranking"],
+      ["그룹 랭킹", "Group Ranking"],
+      ["랭킹", "Ranking"],
+      ["그룹", "Groups"],
+      ["피드", "Feed"],
+      ["인증", "Verify"],
+      ["보관함", "Vault"],
+      ["보관", "Vault"],
+      ["계정", "Account"],
+      ["오늘", "Today"],
+      ["가볍게", "Easy"],
+      ["보통", "Normal"],
+      ["도전", "Hard"],
+      ["어려움", "Legend"],
+      ["야외·산책", "Outdoor"],
+      ["산책·야외", "Outdoor"],
+      ["창작·그림", "Creative"],
+      ["음악·소리", "Music"],
+      ["사진·영상", "Photo"],
+      ["카페·음료", "Cafe"],
+      ["간식·음료", "Cafe"],
+      ["공부·독서", "Study"],
+      ["공부", "Study"],
+      ["관계·대화", "Social"],
+      ["정리·방", "Room"],
+      ["스파크", "Spark"],
+      ["드리프트", "Drift"],
+      ["플로우", "Flow"],
+      ["프리즘", "Prism"],
+      ["노바", "Nova"],
+      ["오르빗", "Orbit"],
+      ["이클립스", "Eclipse"],
+      ["매거진", "Magazine"],
+      ["영수증", "Receipt"],
+      ["블랙", "Mono"],
+      ["하늘", "Sky"],
+      ["노을", "Sunset"],
+      ["세이지", "Sage"],
+      ["보딩 티켓", "Ticket"],
+      ["팝 스티커", "Sticker"],
+      ["포토 액자", "Photo"],
+      ["폴라로이드", "Polaroid"],
+      ["오로라 스카이", "Aurora"],
+      ["골드 에디션", "Gold"],
+      ["미드나잇", "Midnight"],
+      ["에디토리얼", "Editorial"],
+      ["인증 통과!", "Verified!"],
+      ["인증하기", "Verify"],
+      ["리롤", "Reroll"],
+      ["행운", "Lucky"],
+      ["룰렛", "Roulette"],
+      ["직접 입력", "Custom"],
+      ["추천", "For You"],
+      ["시작", "Start"],
+      ["멈춤", "Pause"],
+      ["계속", "Resume"],
+      ["타이머", "Timer"],
+      ["메모", "Note"],
+      ["목표", "Goal"],
+      ["전체", "All"],
+      ["공감", "Like"],
+      ["댓글", "Comment"],
+      ["신고", "Report"],
+      ["연속", "Streak"],
+      ["보", " steps"],
+      ["개", ""]
+    ],
+    ja: [
+      ["실시간 걸음 수 측정기 열기", "リアルタイム歩数計を開く"],
+      ["실시간 걸음 수 측정기", "リアルタイム歩数計"],
+      ["실시간 측정 시작", "計測スタート"],
+      ["측정 멈춤", "計測ストップ"],
+      ["이 기록으로 인증하기", "この記録で認証する"],
+      ["회원가입으로 시작하기", "新規登録してはじめる"],
+      ["이미 계정이 있어요 · 로그인", "アカウントをお持ちの方・ログイン"],
+      ["회원가입", "新規登録"],
+      ["로그인", "ログイン"],
+      ["로그아웃", "ログアウト"],
+      ["닉네임", "ニックネーム"],
+      ["이메일", "メール"],
+      ["비밀번호", "パスワード"],
+      ["계정 만들기", "アカウント作成"],
+      ["취소", "キャンセル"],
+      ["확인", "OK"],
+      ["닫기", "閉じる"],
+      ["저장", "保存"],
+      ["삭제", "削除"],
+      ["초기화", "リセット"],
+      ["피드에 올리기", "フィードに投稿"],
+      ["사진이나 영상 올리기", "写真・動画をアップロード"],
+      ["다른 파일로 바꾸기", "ファイルを変更"],
+      ["인증 통과! 수료증 발급 완료", "認証完了！修了証を発行"],
+      ["다른 이미지로 바꾸기", "画像を変更"],
+      ["수료증 이미지 고르기", "画像を選ぶ"],
+      ["사진 빼기", "写真を外す"],
+      ["이미지로 저장하기", "画像として保存"],
+      ["이번 달 리포트 카드 저장", "今月のレポートカードを保存"],
+      ["이번 달 리포트 카드", "今月のレポートカード"],
+      ["랜덤 미션 룰렛", "ランダムミッションルーレット"],
+      ["룰렛 돌리기", "ルーレットを回す"],
+      ["이 미션으로 시작", "このミッションで開始"],
+      ["특별 뱃지 만들기", "特別バッジを作る"],
+      ["수료증 스킨팩", "修了証スキンパック"],
+      ["연속 보호권", "連続シールド"],
+      ["미션 리롤권", "リロール券"],
+      ["리롤 버튼 1회 충전", "リロール1回チャージ"],
+      ["토큰", "トークン"],
+      ["등급표", "ランク表"],
+      ["공부 퀴즈", "学習クイズ"],
+      ["관심사 설정", "興味の設定"],
+      ["관심사", "興味"],
+      ["보유 토큰", "保有トークン"],
+      ["기록 뱃지", "バッジ"],
+      ["완료 미션", "完了"],
+      ["시크릿", "シークレット"],
+      ["내가 올린 피드", "自分の投稿"],
+      ["내 글", "自分"],
+      ["전체 보기", "すべて表示"],
+      ["그룹 만들기", "グループ作成"],
+      ["랭킹", "ランキング"],
+      ["그룹", "グループ"],
+      ["피드", "フィード"],
+      ["인증", "認証"],
+      ["보관함", "保管庫"],
+      ["보관", "保管"],
+      ["계정", "設定"],
+      ["오늘", "今日"],
+      ["가볍게", "ライト"],
+      ["보통", "ふつう"],
+      ["도전", "チャレンジ"],
+      ["어려움", "ハード"],
+      ["공부", "学習"],
+      ["스파크", "Spark"],
+      ["드리프트", "Drift"],
+      ["플로우", "Flow"],
+      ["프리즘", "Prism"],
+      ["노바", "Nova"],
+      ["오르빗", "Orbit"],
+      ["이클립스", "Eclipse"],
+      ["매거진", "マガジン"],
+      ["영수증", "レシート"],
+      ["블랙", "ブラック"],
+      ["하늘", "スカイ"],
+      ["노을", "サンセット"],
+      ["세이지", "セージ"],
+      ["인증하기", "認証する"],
+      ["리롤", "リロール"],
+      ["행운", "ラッキー"],
+      ["룰렛", "ルーレット"],
+      ["직접 입력", "自分で入力"],
+      ["추천", "おすすめ"],
+      ["시작", "開始"],
+      ["멈춤", "停止"],
+      ["계속", "再開"],
+      ["타이머", "タイマー"],
+      ["메모", "メモ"],
+      ["목표", "目標"],
+      ["전체", "すべて"],
+      ["보", "歩"]
+    ],
+    zh: [
+      ["실시간 걸음 수 측정기 열기", "打开实时计步器"],
+      ["실시간 걸음 수 측정기", "实时计步器"],
+      ["실시간 측정 시작", "开始实时计步"],
+      ["측정 멈춤", "暂停计步"],
+      ["이 기록으로 인증하기", "使用此记录认证"],
+      ["회원가입으로 시작하기", "注册并开始使用"],
+      ["이미 계정이 있어요 · 로그인", "已有账号 · 登录"],
+      ["회원가입", "注册"],
+      ["로그인", "登录"],
+      ["로그아웃", "退出登录"],
+      ["닉네임", "昵称"],
+      ["이메일", "邮箱"],
+      ["비밀번호", "密码"],
+      ["계정 만들기", "创建账号"],
+      ["취소", "取消"],
+      ["확인", "确定"],
+      ["닫기", "关闭"],
+      ["저장", "保存"],
+      ["삭제", "删除"],
+      ["초기화", "重置"],
+      ["피드에 올리기", "发布到动态"],
+      ["사진이나 영상 올리기", "上传照片或视频"],
+      ["다른 파일로 바꾸기", "更换文件"],
+      ["인증 통과! 수료증 발급 완료", "认证通过！已生成结业证"],
+      ["다른 이미지로 바꾸기", "更换图片"],
+      ["수료증 이미지 고르기", "选择图片"],
+      ["사진 빼기", "移除图片"],
+      ["이미지로 저장하기", "保存图片"],
+      ["이번 달 리포트 카드 저장", "保存本月报告卡"],
+      ["이번 달 리포트 카드", "本月报告卡"],
+      ["랜덤 미션 룰렛", "随机任务转盘"],
+      ["룰렛 돌리기", "旋转转盘"],
+      ["이 미션으로 시작", "开始此任务"],
+      ["특별 뱃지 만들기", "制作专属徽章"],
+      ["수료증 스킨팩", "结业证皮肤包"],
+      ["연속 보호권", "连胜保护卡"],
+      ["미션 리롤권", "刷新券"],
+      ["리롤 버튼 1회 충전", "刷新次数 +1"],
+      ["토큰", "代币"],
+      ["등급표", "等级表"],
+      ["공부 퀴즈", "学习测验"],
+      ["관심사 설정", "兴趣设置"],
+      ["관심사", "兴趣"],
+      ["보유 토큰", "持有代币"],
+      ["기록 뱃지", "徽章"],
+      ["완료 미션", "已完成"],
+      ["시크릿", "隐藏"],
+      ["내가 올린 피드", "我的动态"],
+      ["내 글", "我的"],
+      ["전체 보기", "查看全部"],
+      ["그룹 만들기", "创建小组"],
+      ["랭킹", "排行"],
+      ["그룹", "小组"],
+      ["피드", "动态"],
+      ["인증", "认证"],
+      ["보관함", "收藏"],
+      ["보관", "收藏"],
+      ["계정", "账号"],
+      ["오늘", "今天"],
+      ["가볍게", "轻松"],
+      ["보통", "普通"],
+      ["도전", "挑战"],
+      ["어려움", "困难"],
+      ["공부", "学习"],
+      ["스파크", "Spark"],
+      ["드리프트", "Drift"],
+      ["플로우", "Flow"],
+      ["프리즘", "Prism"],
+      ["노바", "Nova"],
+      ["오르빗", "Orbit"],
+      ["이클립스", "Eclipse"],
+      ["매거진", "杂志"],
+      ["영수증", "小票"],
+      ["블랙", "暗黑"],
+      ["하늘", "晴空"],
+      ["노을", "晚霞"],
+      ["세이지", "鼠尾草"],
+      ["인증하기", "去认证"],
+      ["리롤", "刷新"],
+      ["행운", "幸运"],
+      ["룰렛", "转盘"],
+      ["직접 입력", "自定义"],
+      ["추천", "推荐"],
+      ["시작", "开始"],
+      ["멈춤", "暂停"],
+      ["계속", "继续"],
+      ["타이머", "计时器"],
+      ["메모", "备注"],
+      ["목표", "目标"],
+      ["전체", "全部"],
+      ["보", "步"]
+    ]
+  };
+  function translateStr(s) {
+    const l = getLang();
+    if (l === "ko" || !s || !PHRASE_MAP[l]) return s;
+    let out = String(s);
+    const pairs = PHRASE_MAP[l];
+    for (let i = 0; i < pairs.length; i++) {
+      if (out.includes(pairs[i][0])) out = out.split(pairs[i][0]).join(pairs[i][1]);
+    }
+    return out;
+  }
+  function applyI18nDOM(container) {
+    const l = getLang();
+    if (l === "ko" || !container) return;
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+      const parent = node.parentElement;
+      if (!parent || parent.tagName === "SCRIPT" || parent.tagName === "STYLE") continue;
+      const orig = node.nodeValue;
+      if (!orig || !/[가-힣]/.test(orig)) continue;
+      const trs = translateStr(orig);
+      if (trs !== orig) node.nodeValue = trs;
+    }
+    container.querySelectorAll("[placeholder]").forEach(el => {
+      const p = el.getAttribute("placeholder");
+      if (p && /[가-힣]/.test(p)) el.setAttribute("placeholder", translateStr(p));
+    });
+  }
+
   function render() {
     const has = !!st.profile;
     const hdr = document.getElementById("appHeader");
@@ -2167,12 +2521,13 @@ h1, h2, h3, p { margin: 0; }
       if (sp && navMap[b.dataset.t]) sp.textContent = tr(navMap[b.dataset.t]);
     });
     const root = document.getElementById("root");
-    if (!has) return renderStart(root);
-    if (st.tab === "today") return renderToday(root);
-    if (st.tab === "verify") return renderVerify(root);
-    if (st.tab === "comm") return renderComm(root);
-    if (st.tab === "account") return renderAccount(root);
-    return renderVault(root);
+    if (!has) { renderStart(root); applyI18nDOM(root); return; }
+    if (st.tab === "today") renderToday(root);
+    else if (st.tab === "verify") renderVerify(root);
+    else if (st.tab === "comm") renderComm(root);
+    else if (st.tab === "account") renderAccount(root);
+    else renderVault(root);
+    applyI18nDOM(root);
   }
 
   function compassIconSVG(size) {
@@ -2395,7 +2750,7 @@ h1, h2, h3, p { margin: 0; }
           const seenTitles = (st.completions || []).map(x => x.title).concat(queue.map(x => x.title)).slice(0, 20);
           const res = await apiFetch("api/ai/mission", {
             method: "POST",
-            body: JSON.stringify({ cats: st.profile.cats, time: st.profile.time, age: st.profile.age, customTopic: st.profile.customTopic || "", exclude: seenTitles })
+            body: JSON.stringify({ cats: st.profile.cats, time: st.profile.time, age: st.profile.age, customTopic: st.profile.customTopic || "", exclude: seenTitles, lang: getLang() })
           });
           if (res.ok) {
             const d = await res.json();
@@ -2763,6 +3118,7 @@ h1, h2, h3, p { margin: 0; }
           body: JSON.stringify({
             title: m.title,
             desc: m.desc || "",
+            lang: getLang(),
             cat: m.cat || "",
             note: noteText,
             images: compressed,
@@ -4344,7 +4700,7 @@ h1, h2, h3, p { margin: 0; }
           try {
             const res = await fetch("api/ai/mission", {
               method: "POST", headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ cats: st.profile.cats, time: st.profile.time, age: st.profile.age, customTopic: finalTopic, exclude: [] })
+              body: JSON.stringify({ cats: st.profile.cats, time: st.profile.time, age: st.profile.age, customTopic: finalTopic, exclude: [], lang: getLang() })
             });
             if (res.ok) {
               const d = await res.json();
