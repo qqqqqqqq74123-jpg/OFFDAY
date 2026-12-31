@@ -2414,7 +2414,11 @@ h1, h2, h3, p { margin: 0; }
         window._lastFeedSig = sig;
         st.posts = d.posts;
         st.leaders = d.leaders || [];
-        if (changed && st.tab === "comm") render();
+        if (changed && st.tab === "comm") {
+          const ae = document.activeElement;
+          const isTypingInFeed = ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA") && ae.closest && ae.closest("#view");
+          if (!isTypingInFeed) render();
+        }
       }
     } catch (_) {}
   }
@@ -6228,7 +6232,7 @@ h1, h2, h3, p { margin: 0; }
               <div class="cmt-area">
                 ${cmtCount ? (p.comments||[]).map(c => `<div class="cmt-line" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;"><div style="min-width:0;flex:1;"><b data-prof="${esc(c.who)}" style="cursor:pointer;">${esc(c.who)}</b><span>${esc(translateStr(c.text))}</span></div>${c.isMine ? `<button type="button" class="rep-btn" data-delc="${esc(c.id)}" style="color:#dc2626;flex-shrink:0;">삭제</button>` : ""}</div>`).join("") : `<div style="font-size:12px;color:var(--ink-3);padding:2px 0 4px;">첫 댓글을 남겨 보세요.</div>`}
                 <form class="cmt-form" data-f="${esc(p.id)}">
-                  <input type="text" maxlength="100" placeholder="댓글 남기기" />
+                  <input type="text" maxlength="100" placeholder="댓글 남기기" value="${esc((window._cmtDrafts && window._cmtDrafts[p.id]) || "")}" />
                   <button type="submit">등록</button>
                 </form>
               </div>
@@ -6339,16 +6343,25 @@ h1, h2, h3, p { margin: 0; }
       else window._openCmtPids.add(pid);
       render();
     }));
-    root.querySelectorAll("[data-f]").forEach(f => f.addEventListener("submit", async (e) => {
+    root.querySelectorAll("[data-f]").forEach(f => {
+      const pid = f.dataset.f;
+      const inpEl = f.querySelector("input");
+      if (inpEl) {
+        inpEl.addEventListener("input", (ev) => {
+          if (!window._cmtDrafts) window._cmtDrafts = {};
+          window._cmtDrafts[pid] = ev.target.value;
+        });
+      }
+      f.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (e.isComposing) return;
-      const pid = f.dataset.f;
       if (!window._cmtBusy) window._cmtBusy = new Set();
       if (window._cmtBusy.has(pid)) return;
       const inp = f.querySelector("input"), btn = f.querySelector("button[type='submit'], button"), text = inp.value.trim();
       if (!text) return;
       window._cmtBusy.add(pid);
       inp.value = "";
+      if (window._cmtDrafts) delete window._cmtDrafts[pid];
       if (btn) btn.disabled = true;
       const post = (st.posts || []).find(p => p.id === pid);
       if (post) {
@@ -6367,7 +6380,8 @@ h1, h2, h3, p { margin: 0; }
       finally {
         window._cmtBusy.delete(pid);
       }
-    }));
+    });
+    });
   }
 
   function bumpCheer() {
