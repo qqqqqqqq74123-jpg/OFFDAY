@@ -1389,6 +1389,45 @@ h1, h2, h3, p { margin: 0; }
   }
   const STUDENT_ONLY_IDS = new Set(["s3", "s4", "s5", "s6"]);
 
+  async function generateFreshAiMission(opts = {}) {
+    const profile = st.profile || { cats: ["outdoor", "creative"], time: 20, age: 16 };
+    const queue = st.missionQueue || [];
+    const seenTitles = (st.completions || []).map(x => x.title).concat(queue.map(x => x.title)).slice(0, 25);
+    const customTopic = opts.lucky
+      ? "짧고 색다르며 기분 전환되는 특별한 행운 미션 (5~15분, 2배 보상용)"
+      : (opts.customTopic !== undefined ? opts.customTopic : (profile.customTopic || ""));
+    try {
+      const res = await apiFetch("api/ai/mission", {
+        method: "POST",
+        body: JSON.stringify({
+          cats: opts.cats || profile.cats,
+          time: opts.lucky ? 15 : profile.time,
+          age: profile.age,
+          customTopic,
+          exclude: seenTitles,
+          lang: getLang()
+        })
+      });
+      if (res.ok) {
+        const d = await res.json();
+        if (d.mission && d.mission.title) {
+          return {
+            id: `${opts.lucky ? "ai_lucky" : "ai"}_${Date.now()}_${Math.floor(Math.random()*999)}`,
+            cat: d.mission.cat || (profile.cats && profile.cats[0]) || "outdoor",
+            tier: d.mission.tier || (opts.lucky ? "normal" : "easy"),
+            time: d.mission.time || (opts.lucky ? "10분" : `${profile.time || 20}분`),
+            mins: Number(d.mission.mins) || (opts.lucky ? 10 : Number(profile.time) || 20),
+            title: String(d.mission.title).trim(),
+            desc: String(d.mission.desc || "").trim(),
+            source: opts.lucky ? "surprise" : "ai",
+            lang: getLang()
+          };
+        }
+      }
+    } catch {}
+    return null;
+  }
+
   function pickMission(profile, excludeId) {
     const cats = (profile && profile.cats && profile.cats.length) ? profile.cats : ["outdoor", "creative"];
     const seen = getSeenMissions();
@@ -2946,22 +2985,28 @@ h1, h2, h3, p { margin: 0; }
       });
       const wkBtn = document.getElementById("walkTrackBtn");
       if (wkBtn) wkBtn.addEventListener("click", () => openWalkTrackerModal(m));
-      document.getElementById("luckyBtn").addEventListener("click", () => {
+      document.getElementById("luckyBtn").addEventListener("click", async () => {
         const curLucky = getLuckyState();
         if (curLucky.count >= LUCKY_DAILY_LIMIT) {
           toast(`행운 미션은 하루에 ${LUCKY_DAILY_LIMIT}개까지만 뽑을 수 있어요!`);
           return;
         }
-        const seen = getSeenMissions();
-        const qIds = new Set((st.missionQueue || []).map(x => x.id));
-        let spool = SURPRISE_MISSIONS.filter(x => !seen.has(x.id) && !qIds.has(x.id));
-        if (!spool.length) spool = SURPRISE_MISSIONS.filter(x => !qIds.has(x.id));
-        if (!spool.length) spool = SURPRISE_MISSIONS.filter(x => x.id !== m.id);
-        const pick = spool[Math.floor(Math.random() * spool.length)];
+        const luckyBtn = document.getElementById("luckyBtn");
+        if (luckyBtn) { luckyBtn.disabled = true; luckyBtn.textContent = "AI 생성 중…"; }
         const after = incLuckyState();
-        markMissionSeen(pick.id);
-        const uniqId = qIds.has(pick.id) ? `${pick.id}_${Date.now()}` : pick.id;
-        pushMission({ ...pick, id: uniqId, source: "surprise" }, true);
+        let nextLucky = await generateFreshAiMission({ lucky: true });
+        if (!nextLucky) {
+          const seen = getSeenMissions();
+          const qIds = new Set((st.missionQueue || []).map(x => x.id));
+          let spool = SURPRISE_MISSIONS.filter(x => !seen.has(x.id) && !qIds.has(x.id));
+          if (!spool.length) spool = SURPRISE_MISSIONS.filter(x => !qIds.has(x.id));
+          if (!spool.length) spool = SURPRISE_MISSIONS.filter(x => x.id !== m.id);
+          const pick = spool[Math.floor(Math.random() * spool.length)];
+          markMissionSeen(pick.id);
+          const uniqId = qIds.has(pick.id) ? `${pick.id}_${Date.now()}` : pick.id;
+          nextLucky = { ...pick, id: uniqId, source: "surprise" };
+        }
+        pushMission(nextLucky, true);
         toast(`행운 미션 추가! (오늘 ${after.count}/${LUCKY_DAILY_LIMIT})`);
         render();
       });
@@ -3370,6 +3415,14 @@ h1, h2, h3, p { margin: 0; }
       } else {
         st.mission = pickMission(st.profile, m.id);
         if (st.mission) st.missionQueue = [st.mission];
+        // Immediately replace fallback with a brand-new unique AI mission
+        generateFreshAiMission().then(aiM => {
+          if (aiM) {
+            st.missionQueue = (st.missionQueue || []).filter(x => !String(x.id).startsWith(String(st.mission && st.mission.id || "__none")));
+            pushMission(aiM, true);
+            render();
+          }
+        });
       }
       saveQueue();
       st.upUrl = null; st.upDataUrl = null; st.upMeta = null; st.upFiles = []; st.note = "";
