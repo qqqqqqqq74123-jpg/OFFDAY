@@ -1255,8 +1255,27 @@ h1, h2, h3, p { margin: 0; }
     return m.cat === "study" || /공부|단어|영어|국어|수학|과학|사회|복습|지문/.test(m.title || "");
   }
   function requiredPhotos(m) {
-    const match = (m && m.title || "").match(/(\d+)\s*장/);
-    return match ? Math.max(1, Math.min(20, Number(match[1]))) : 1;
+    if (!m) return 1;
+    const loc = (typeof locMission === "function") ? locMission(m) : m;
+    const txt = `${m.title || ""} ${m.desc || ""} ${loc.title || ""} ${loc.desc || ""}`;
+    // Explicit Korean/CJK/English photo counters
+    const patterns = [
+      /(?:사진|컷|샷|장면|인증샷|이미지)[^\d]{0,8}(\d+)\s*(?:장|개|컷|장면|곳|회)/i,
+      /(\d+)\s*(?:장|컷|枚|张|張)\s*(?:찍|올|업로드|남기|촬영|인증|사진|씩|の|를|을|으로|로|만)?/i,
+      /(\d+)\s*(?:photos?|pics?|pictures?|shots?|images?|snaps?)\b/i,
+    ];
+    for (const re of patterns) {
+      const mm = txt.match(re);
+      if (mm) return Math.max(1, Math.min(6, Number(mm[1])));
+    }
+    // Korean word counters when talking about photos
+    if (/(?:사진|컷|샷|장면|인증샷)/.test(txt)) {
+      if (/(다섯|5)\s*(장|개|컷|곳)/.test(txt)) return 5;
+      if (/(네|4)\s*(장|개|컷|곳)/.test(txt)) return 4;
+      if (/(세|석|3)\s*(장|개|컷|곳)/.test(txt)) return 3;
+      if (/(두|2)\s*(장|개|컷|곳)/.test(txt)) return 2;
+    }
+    return 1;
   }
 
   const QUIZ_BANK = {
@@ -4411,13 +4430,20 @@ h1, h2, h3, p { margin: 0; }
       st.loading = true; render();
       let verdict = null;
       try {
+        const needN = requiredPhotos(m);
+        if (needN > 1 && rawImgs.length < needN && videoUrls.length === 0) {
+          st.loading = false; render();
+          toast(`이 미션은 사진 ${needN}장이 필요해요! (현재 ${rawImgs.length}장)`);
+          return;
+        }
         const compressed = [];
-        const imgRes = await Promise.all(rawImgs.slice(0, 3).map(d => compressImgForAI(d)));
+        const maxSend = Math.max(3, Math.min(6, needN));
+        const imgRes = await Promise.all(rawImgs.slice(0, maxSend).map(d => compressImgForAI(d)));
         imgRes.forEach(out => { if (out) compressed.push(out); });
-        if (compressed.length < 3 && videoUrls.length) {
-          const need = 3 - compressed.length;
+        if (compressed.length < maxSend && videoUrls.length) {
+          const need = Math.min(3, maxSend - compressed.length);
           const vFrames = await extractVideoFrames(videoUrls[0], need);
-          vFrames.forEach(f => { if (f && compressed.length < 3) compressed.push(f); });
+          vFrames.forEach(f => { if (f && compressed.length < maxSend) compressed.push(f); });
         }
         const r = await apiFetch("api/ai/verify", {
           method: "POST",
@@ -4427,6 +4453,7 @@ h1, h2, h3, p { margin: 0; }
             lang: getLang(),
             cat: m.cat || "",
             note: noteText,
+            requiredPhotos: needN,
             images: compressed,
             isVideo: isVideo || videoUrls.length > 0,
           }),

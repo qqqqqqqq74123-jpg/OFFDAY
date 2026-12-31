@@ -714,10 +714,14 @@ def ai_verify():
     if lang not in ("ko", "en", "ja", "zh"):
         lang = "ko"
     lang_name = {"ko": "자연스러운 한국어", "en": "natural English", "ja": "自然な日本語", "zh": "自然的简体中文"}[lang]
+    try:
+        req_photos = max(1, min(6, int(body.get("requiredPhotos") or 1)))
+    except Exception:
+        req_photos = 1
     raw_images = body.get("images") or []
     parsed_images = []
     if isinstance(raw_images, list):
-        for item in raw_images[:3]:
+        for item in raw_images[:6]:
             if not isinstance(item, str) or not item.startswith("data:image/"):
                 continue
             try:
@@ -731,7 +735,15 @@ def ai_verify():
             except Exception:
                 continue
 
-    # Hard empty guard before calling AI
+    # Hard empty & multi-photo count guard before calling AI
+    if req_photos > 1 and len(parsed_images) < req_photos and not is_video:
+        return jsonify({
+            "ok": True,
+            "passed": False,
+            "score": 0,
+            "reason": f"이 미션은 사진 {req_photos}장을 올려야 해요! (현재 {len(parsed_images)}장 확인됨)",
+            "observed": "",
+        })
     if not parsed_images and len(note) < 8:
         msg = "영상 화면을 읽지 못했어요. 사진이나 구체적인 기록(8자 이상)을 함께 올려 주세요." if is_video else "미션 인증 사진·영상이나 구체적인 기록(8자 이상)을 먼저 남겨 주세요."
         return jsonify({
