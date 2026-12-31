@@ -3269,7 +3269,7 @@ h1, h2, h3, p { margin: 0; }
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <h2 style="font-size:18px;font-weight:800;">${now.getMonth()+1}월 잔디 캘린더</h2>
-          <span class="chip gray">${st.completions.length}회 완료</span>
+          <span class="chip gray">총 ${(st.completions || []).length}회 완료</span>
         </div>
         <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;">
           ${grassCells}
