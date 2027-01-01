@@ -714,6 +714,12 @@ h1, h2, h3, p { margin: 0; }
 .cmt-form { margin-top: 8px !important; }
 .comm-bar { margin-bottom: 8px !important; }
 .cat-strip { margin-bottom: 12px !important; }
+
+  .post.post-highlight { animation: postFocusPulse 1.6s ease-out; border-color: var(--blue) !important; }
+  @keyframes postFocusPulse {
+    0% { box-shadow: 0 0 0 4px rgba(37,99,235,0.28); background: #eff6ff; }
+    100% { box-shadow: 0 1px 2px rgba(15,23,42,0.04); background: #fff; }
+  }
 </style>
 </head>
 <body>
@@ -5737,25 +5743,38 @@ h1, h2, h3, p { margin: 0; }
     `);
     document.getElementById("xm").addEventListener("click", closeModal);
     document.getElementById("epCancel").addEventListener("click", closeModal);
-    document.getElementById("epSave").addEventListener("click", async () => {
+    document.getElementById("epSave").addEventListener("click", () => {
+      const prevBio = getMyBio();
       const bio = document.getElementById("epBio").value.trim().slice(0, 140);
       localStorage.setItem("dq_bio", bio);
-      if (localStorage.getItem("dq_session_token")) {
-        try {
-          const res = await fetch("api/profile", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              bio, bannerColor: "#2563eb", avatarUrl: getAvatarUrl(), badges: (st.badges || []).slice(0, 30)
-            })
-          });
-          const d = await res.json();
-          if (!res.ok) { toast(d.error || "소개글을 저장하지 못했어요."); return; }
-        } catch (_) {}
+      window._profileCache = window._profileCache || {};
+      const myName = (st.profile && st.profile.name) || "";
+      if (myName && window._profileCache[myName] && window._profileCache[myName].data) {
+        window._profileCache[myName].data.bio = bio;
+        window._profileCache[myName].ts = Date.now();
       }
       toast("프로필을 저장했어요!");
       closeModal();
       render();
+      if (localStorage.getItem("dq_session_token")) {
+        fetch("api/profile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            bio, bannerColor: "#2563eb", avatarUrl: getAvatarUrl(), badges: (st.badges || []).slice(0, 30)
+          })
+        }).then(async (res) => {
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            localStorage.setItem("dq_bio", prevBio);
+            if (myName && window._profileCache[myName] && window._profileCache[myName].data) {
+              window._profileCache[myName].data.bio = prevBio;
+            }
+            toast(d.error || "소개글을 저장하지 못했어요.");
+            render();
+          }
+        }).catch(() => {});
+      }
     });
   }
 
@@ -5764,7 +5783,9 @@ h1, h2, h3, p { margin: 0; }
     if (!targetName) return;
     const isMe = !!(st.profile && st.profile.name === targetName);
     let activeTab = "posts";
-    let profData = {
+    window._profileCache = window._profileCache || {};
+    const _cached = window._profileCache[targetName];
+    let profData = (_cached && _cached.data) ? { ..._cached.data } : {
       name: targetName,
       bio: isMe ? getMyBio() : "",
       bannerColor: isMe ? getMyBanner() : "#2563eb",
@@ -5776,6 +5797,12 @@ h1, h2, h3, p { margin: 0; }
       likesCount: 0,
       likedByMe: false
     };
+    if (isMe) {
+      profData.bio = getMyBio();
+      profData.avatarUrl = getAvatarUrl();
+      profData.xp = st.xp;
+      profData.badges = st.badges || [];
+    }
     const draw = () => {
       const lv = getLevel(profData.xp || 0).cur;
       const badgeObjs = (profData.badges || []).map(bid => BADGES.find(b => b.id === bid)).filter(Boolean);
@@ -5847,16 +5874,41 @@ h1, h2, h3, p { margin: 0; }
       if (em) em.addEventListener("click", () => openEditProfileModal());
       document.querySelectorAll("[data-vpost]").forEach(el => el.addEventListener("click", () => {
         const pid = el.dataset.vpost;
-        const p = (profData.posts || []).find(x => x.id === pid) || (st.posts || []).find(x => x.id === pid);
-        if (!p) return;
-        openModal(`
-          <div class="modal-top"><strong style="font-size:17px;">${esc(p.missionTitle || "게시물")}</strong><button class="x-btn" id="xm">×</button></div>
-          <div style="font-size:12px;color:var(--ink-3);margin-bottom:10px;">${esc(targetName)} · ${esc(fmtPostTime(p))}</div>
-          <p data-no-i18n="1" style="font-size:15px;line-height:1.6;color:var(--ink);white-space:pre-wrap;margin-bottom:14px;">${esc(p.caption || "")}</p>
-          <button type="button" class="btn btn-soft" id="vpBack" style="min-height:44px;">프로필로 돌아가기</button>
-        `);
-        document.getElementById("xm").addEventListener("click", closeModal);
-        document.getElementById("vpBack").addEventListener("click", () => openUserProfileModal(targetName));
+        if (!pid) return;
+        // Ensure the target post exists in st.posts so feed can render & accept comments/reactions
+        if (!(st.posts || []).some(x => x.id === pid)) {
+          const pp = (profData.posts || []).find(x => x.id === pid);
+          if (pp) {
+            st.posts = st.posts || [];
+            st.posts.unshift({
+              ...pp,
+              author: pp.author || targetName,
+              authorXp: pp.authorXp != null ? pp.authorXp : (profData.xp || 0),
+              likes: pp.likes || { clap: 0, cheer: 0, feel: 0 },
+              myLikes: pp.myLikes || [],
+              comments: pp.comments || [],
+              isMine: isMe
+            });
+          }
+        }
+        window._openCmtPids = window._openCmtPids || new Set();
+        window._openCmtPids.add(pid);
+        st.commSub = "feed";
+        if (typeof st.feedFilter !== "undefined" && st.feedFilter !== "all") st.feedFilter = "all";
+        closeModal();
+        st.tab = "comm";
+        try { sessionStorage.setItem("dq_tab", "comm"); } catch (_) {}
+        render();
+        setTimeout(() => {
+          const card = document.querySelector(`[data-post-id="${CSS.escape ? CSS.escape(pid) : pid}"]`);
+          if (card) {
+            card.scrollIntoView({ behavior: "smooth", block: "center" });
+            card.classList.remove("post-highlight");
+            void card.offsetWidth;
+            card.classList.add("post-highlight");
+            setTimeout(() => card.classList.remove("post-highlight"), 1800);
+          }
+        }, 60);
       }));
       document.querySelectorAll("[data-vcert]").forEach(el => el.addEventListener("click", async () => {
         const [title, tier, cat, score, tpl] = el.dataset.vcert.split("|");
@@ -5875,11 +5927,18 @@ h1, h2, h3, p { margin: 0; }
       }));
     };
     draw();
+    if (_cached && _cached.ts && (Date.now() - _cached.ts) < 15000) return;
+    const prevSig = JSON.stringify([profData.bio, profData.xp, profData.likesCount, profData.likedByMe, (profData.posts || []).length, (profData.badges || []).length]);
     try {
       const r = await fetch(`api/profile/${encodeURIComponent(targetName)}`, { cache: "no-store" });
       if (r.ok) {
         const d = await r.json();
-        if (d && d.ok && d.profile) { profData = { ...profData, ...d.profile }; draw(); }
+        if (d && d.ok && d.profile) {
+          profData = { ...profData, ...d.profile };
+          window._profileCache[targetName] = { data: { ...profData }, ts: Date.now() };
+          const nextSig = JSON.stringify([profData.bio, profData.xp, profData.likesCount, profData.likedByMe, (profData.posts || []).length, (profData.badges || []).length]);
+          if (nextSig !== prevSig && !document.getElementById("modalBg").classList.contains("hidden")) draw();
+        }
       }
     } catch (_) {}
   }
@@ -6431,7 +6490,7 @@ h1, h2, h3, p { margin: 0; }
         const openCmts = (window._openCmtPids && window._openCmtPids.has(p.id));
         const trState = _postTrCache[p.id + ":" + getLang()];
         return `
-          <article class="post">
+          <article class="post" data-post-id="${esc(p.id)}">
             <div class="post-top">
               <div class="who" data-prof="${esc(p.author)}" style="cursor:pointer;">
                 ${p.isMine ? renderAvatarHtml(p.author, 36, 12, true) : `<div class="ava" style="width:36px;height:36px;border-radius:12px;background:var(--blue-soft);color:var(--blue);font-weight:800;">${esc(p.author.slice(0,1))}</div>`}
