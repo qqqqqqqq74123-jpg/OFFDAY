@@ -5988,7 +5988,13 @@ h1, h2, h3, p { margin: 0; }
   }
 
   function applySnap(d) {
-    if (Array.isArray(d.posts)) st.posts = d.posts;
+    if (!d || typeof d !== "object") return;
+    if (Array.isArray(d.posts)) {
+      const delSet = window._deletedCmtIds;
+      st.posts = (delSet && delSet.size)
+        ? d.posts.map(p => (p && Array.isArray(p.comments)) ? { ...p, comments: p.comments.filter(c => c && !delSet.has(c.id)) } : p)
+        : d.posts;
+    }
     if (Array.isArray(d.leaders)) st.leaders = d.leaders;
     if (Array.isArray(d.groups)) st.groups = d.groups;
   }
@@ -6527,15 +6533,41 @@ h1, h2, h3, p { margin: 0; }
     root.querySelectorAll("[data-delc]").forEach(btn => btn.addEventListener("click", async (e) => {
       e.stopPropagation();
       const cid = btn.dataset.delc;
-      // 0ms optimistic removal so deletion feels instant
-      (st.posts || []).forEach(p => { if (Array.isArray(p.comments)) p.comments = p.comments.filter(c => c.id !== cid); });
+      if (!window._deletedCmtIds) window._deletedCmtIds = new Set();
+      if (!window._canceledTmpCmts) window._canceledTmpCmts = new Map();
+      let matchPid = "", matchText = "";
+      (st.posts || []).forEach(p => {
+        if (Array.isArray(p.comments)) {
+          const hit = p.comments.find(c => c.id === cid);
+          if (hit) { matchPid = p.id; matchText = hit.text; }
+          p.comments = p.comments.filter(c => c.id !== cid);
+        }
+      });
+      if (cid.startsWith("tmp_")) {
+        // Mark canceled so once POST /comment returns its real DB id, we immediately delete it server-side
+        if (matchPid && matchText) window._canceledTmpCmts.set(matchPid + "|" + matchText, Date.now());
+        render();
+        toast("삭제했어요.");
+        return;
+      }
+      window._deletedCmtIds.add(cid);
       render();
       toast("삭제했어요.");
       try {
         const res = await fetch(`api/comments/${encodeURIComponent(cid)}/delete`, { method: "POST" });
-        if (res.ok) { const d = await res.json(); applySnap(d); }
-        else { refreshFeed(true); toast("지우지 못했어요."); }
-      } catch (_) { refreshFeed(true); }
+        if (res.ok) {
+          const d = await res.json();
+          applySnap(d);
+          render();
+        } else {
+          window._deletedCmtIds.delete(cid);
+          refreshFeed(true);
+          toast("지우지 못했어요.");
+        }
+      } catch (_) {
+        window._deletedCmtIds.delete(cid);
+        refreshFeed(true);
+      }
     }));
     root.querySelectorAll("[data-l]").forEach(b => b.addEventListener("click", async () => {
       const pid = b.dataset.l, kind = b.dataset.k;
@@ -6600,7 +6632,32 @@ h1, h2, h3, p { margin: 0; }
         const res = await fetch(`api/posts/${encodeURIComponent(pid)}/comment`, {
           method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ who: st.profile.name, text })
         });
-        if (res.ok) { const d = await res.json(); applySnap(d); render(); }
+        if (res.ok) {
+          const d = await res.json();
+          const cancelKey = pid + "|" + text;
+          if (window._canceledTmpCmts && window._canceledTmpCmts.has(cancelKey)) {
+            window._canceledTmpCmts.delete(cancelKey);
+            const srvPost = Array.isArray(d.posts) ? d.posts.find(x => x.id === pid) : null;
+            const realCmt = srvPost && Array.isArray(srvPost.comments)
+              ? [...srvPost.comments].reverse().find(c => c.isMine && c.text === text)
+              : null;
+            if (realCmt && realCmt.id) {
+              if (!window._deletedCmtIds) window._deletedCmtIds = new Set();
+              window._deletedCmtIds.add(realCmt.id);
+              try {
+                const delRes = await fetch(`api/comments/${encodeURIComponent(realCmt.id)}/delete`, { method: "POST" });
+                if (delRes.ok) {
+                  const d2 = await delRes.json();
+                  applySnap(d2);
+                  render();
+                  return;
+                }
+              } catch (_) {}
+            }
+          }
+          applySnap(d);
+          render();
+        }
         else { refreshFeed(true); toast("등록하지 못했어요."); }
       } catch (_) { refreshFeed(true); }
       finally {
