@@ -1640,12 +1640,119 @@ h1, h2, h3, p { margin: 0; }
     return { ...chosen, source: "pick" };
   }
 
-  function drawCover(ctx, img, x, y, w, h) {
+  function drawCover(ctx, img, x, y, w, h, fx, fy) {
     const ir = img.width / img.height, tr = w / h;
+    const fpx = typeof fx === "number" ? Math.max(0.05, Math.min(0.95, fx)) : 0.5;
+    const fpy = typeof fy === "number" ? Math.max(0.05, Math.min(0.95, fy)) : 0.45;
     let sx=0, sy=0, sw=img.width, sh=img.height;
-    if (ir > tr) { sw = img.height * tr; sx = (img.width - sw) / 2; }
-    else { sh = img.width / tr; sy = (img.height - sh) / 2; }
+    if (ir > tr) {
+      sw = img.height * tr;
+      sx = Math.max(0, Math.min(img.width - sw, img.width * fpx - sw / 2));
+    } else {
+      sh = img.width / tr;
+      sy = Math.max(0, Math.min(img.height - sh, img.height * fpy - sh / 2));
+    }
     ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  }
+
+  function wrapCanvasLines(ctx, text, maxW, maxLines) {
+    const raw = String(text || "").trim();
+    if (!raw) return [""];
+    const words = raw.split(/\s+/);
+    const lines = [];
+    let cur = "";
+    for (const w of words) {
+      const test = cur ? (cur + " " + w) : w;
+      if (ctx.measureText(test).width <= maxW) {
+        cur = test;
+      } else {
+        if (cur) lines.push(cur);
+        if (ctx.measureText(w).width > maxW) {
+          let chunk = "";
+          for (const ch of w) {
+            if (ctx.measureText(chunk + ch).width > maxW && chunk) { lines.push(chunk); chunk = ch; }
+            else chunk += ch;
+          }
+          cur = chunk;
+        } else {
+          cur = w;
+        }
+      }
+      if (lines.length >= maxLines) break;
+    }
+    if (cur && lines.length < maxLines) lines.push(cur);
+    return lines.length ? lines : [raw];
+  }
+
+  async function saveImageDataUrl(dataUrl, filename) {
+    if (!dataUrl || typeof dataUrl !== "string") {
+      toast("저장할 이미지를 찾지 못했어요.");
+      return;
+    }
+    const fname = filename || "offday-image.png";
+    try {
+      const parts = dataUrl.split(",");
+      const mimeMatch = parts[0].match(/:(.*?);/);
+      const mime = mimeMatch ? mimeMatch[1] : "image/png";
+      const bin = atob(parts[1] || "");
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      const blob = new Blob([arr], { type: mime });
+      const file = (typeof File === "function") ? new File([blob], fname, { type: mime }) : null;
+
+      // Mobile / iOS Safari & PWA: native share sheet actually saves to Photos with zero flicker
+      const isTouch = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || "") || (navigator.maxTouchPoints > 1);
+      if (isTouch && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: fname });
+          toast("공유 창에서 '이미지 저장'을 눌러 저장해 보세요!");
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+
+      // Desktop / Android browser blob download (never navigates or flickers)
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = fname;
+      a.rel = "noopener";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        try { document.body.removeChild(a); URL.revokeObjectURL(blobUrl); } catch (_) {}
+      }, 2500);
+      toast(isTouch ? "저장이 안 되면 이미지를 길게 눌러 저장해 주세요!" : "이미지를 저장했어요!");
+    } catch (_) {
+      openModal(`
+        <div class="modal-top"><strong style="font-size:17px;">이미지 저장</strong><button class="x-btn" id="xm">×</button></div>
+        <img src="${dataUrl}" alt="" style="width:100%;border-radius:14px;display:block;border:1px solid var(--line);" />
+        <p style="font-size:13px;color:var(--ink-2);text-align:center;margin:10px 0 0;">이미지를 길게 눌러 '사진 앱에 저장'을 선택해 주세요.</p>
+      `);
+      const xm = document.getElementById("xm");
+      if (xm) xm.addEventListener("click", closeModal);
+    }
+  }
+
+  function shrinkDataUrlForAi(dataUrl, maxSide) {
+    return new Promise((resolve) => {
+      const im = new Image();
+      im.onload = () => {
+        const s = maxSide || 512;
+        const scale = Math.min(1, s / Math.max(im.width, im.height));
+        const cw = Math.max(1, Math.round(im.width * scale));
+        const ch = Math.max(1, Math.round(im.height * scale));
+        const cv = document.createElement("canvas");
+        cv.width = cw; cv.height = ch;
+        cv.getContext("2d").drawImage(im, 0, 0, cw, ch);
+        try { resolve(cv.toDataURL("image/jpeg", 0.78)); }
+        catch (_) { resolve(dataUrl); }
+      };
+      im.onerror = () => resolve(dataUrl);
+      im.src = dataUrl;
+    });
   }
 
   function certSerial(rec) {
@@ -1781,22 +1888,39 @@ h1, h2, h3, p { margin: 0; }
           x.fillText(`✦ ${badgeTxt}`, 128, 137);
           x.textAlign = "right"; x.fillStyle = "#94a3b8"; x.font = "700 15px 'Pretendard', sans-serif";
           x.fillText(`OFFDAY AI  ·  ${sn}`, 856, 137);
+          const _cf = (rec && rec.certFrame) || st.certPhotoFrame || {};
+          const _fx = typeof _cf.fx === "number" ? _cf.fx : 0.5;
+          const _fy = typeof _cf.fy === "number" ? _cf.fy : 0.45;
           const textW = imgObj ? 510 : 750;
           if (imgObj) {
             x.save(); x.beginPath(); x.roundRect(638, 184, 218, 218, 24); x.clip();
-            drawCover(x, imgObj, 638, 184, 218, 218); x.restore();
+            drawCover(x, imgObj, 638, 184, 218, 218, _fx, _fy); x.restore();
             x.strokeStyle = c1 + "44"; x.lineWidth = 3; x.beginPath(); x.roundRect(638, 184, 218, 218, 24); x.stroke();
           }
           x.textAlign = "left"; x.fillStyle = "#0f172a"; x.font = "900 44px 'Pretendard', sans-serif";
-          x.fillText(t.cert, 104, 224);
-          x.fillStyle = c1; x.font = "700 22px 'Pretendard', sans-serif";
-          x.fillText(tagTxt, 104, 266);
-          x.fillStyle = bgHex; x.beginPath(); x.roundRect(104, 304, textW, 104, 20); x.fill();
+          x.fillText(t.cert, 104, 218);
+          x.fillStyle = c1; x.font = "700 20px 'Pretendard', sans-serif";
+          const tagLines = wrapCanvasLines(x, String(th.tagline || "작은 실천이 오늘을 바꿨어요"), textW - 8, 2);
+          tagLines.forEach((ln, idx) => x.fillText(ln, 104, 256 + idx * 25));
+          const fullMission = String((rec && rec.title) || "").trim();
+          const boxY = tagLines.length > 1 ? 308 : 292;
+          const innerW = textW - 56;
+          x.font = "800 23px 'Pretendard', sans-serif";
+          let mLines = wrapCanvasLines(x, fullMission, innerW, 2);
+          let mFont = 23;
+          if (fullMission.length > 32 || (mLines.join("").length < fullMission.replace(/\s+/g, "").length - 2)) {
+            mFont = 19;
+            x.font = "800 19px 'Pretendard', sans-serif";
+            mLines = wrapCanvasLines(x, fullMission, innerW, 3);
+          }
+          const lineH = mFont + 8;
+          const boxH = Math.max(106, 56 + mLines.length * lineH);
+          x.fillStyle = bgHex; x.beginPath(); x.roundRect(104, boxY, textW, boxH, 20); x.fill();
           x.strokeStyle = c1 + "28"; x.lineWidth = 1.5; x.stroke();
           x.fillStyle = "#64748b"; x.font = "700 14px 'Pretendard', sans-serif";
-          x.fillText("COMPLETED MISSION", 132, 336);
-          x.fillStyle = "#1e293b"; x.font = "800 25px 'Pretendard', sans-serif";
-          x.fillText(imgObj ? titleShort.slice(0, 18) : titleShort, 132, 378);
+          x.fillText("COMPLETED MISSION", 132, boxY + 32);
+          x.fillStyle = "#1e293b"; x.font = `800 ${mFont}px 'Pretendard', sans-serif`;
+          mLines.forEach((ln, idx) => x.fillText(ln, 132, boxY + 66 + idx * lineH));
           x.fillStyle = "#334155"; x.font = "700 19px 'Pretendard', sans-serif";
           x.fillText(`${rec.name}  ·  ${rec.date}`, 104, 514);
           x.fillStyle = "#64748b"; x.font = "600 16px 'Pretendard', sans-serif";
@@ -1813,7 +1937,8 @@ h1, h2, h3, p { margin: 0; }
           x.font = "800 10px 'Pretendard', sans-serif"; x.fillText(sealTxt, 0, 24);
           x.restore();
         } else if (useTpl === "photo" && imgObj) {
-          drawCover(x, imgObj, 0, 0, 960, 680);
+          const _cf = (rec && rec.certFrame) || st.certPhotoFrame || {};
+          drawCover(x, imgObj, 0, 0, 960, 680, _cf.fx, _cf.fy);
           const g = x.createLinearGradient(0, 0, 0, 680);
           g.addColorStop(0, "rgba(15,23,42,0.18)");
           g.addColorStop(0.5, "rgba(15,23,42,0.30)");
@@ -1821,7 +1946,8 @@ h1, h2, h3, p { margin: 0; }
           x.fillStyle = g; x.fillRect(0, 0, 960, 680);
           drawCorners(x, 34, 34, 892, 612, 34, "rgba(255,255,255,0.82)", 3);
           // Top pill
-          x.fillStyle = t.color; x.beginPath(); x.roundRect(62, 62, 186, 44, 22); x.fill();
+          const _pAccent = (_cf.accent && /^#[0-9a-fA-F]{6}$/.test(_cf.accent)) ? _cf.accent : t.color;
+          x.fillStyle = _pAccent; x.beginPath(); x.roundRect(62, 62, 186, 44, 22); x.fill();
           x.fillStyle = "#fff"; x.textAlign = "center"; x.font = "800 18px 'Pretendard', sans-serif";
           x.fillText(`OFFDAY · ${t.name}`, 155, 90);
           // Frosted bottom panel
@@ -1831,8 +1957,10 @@ h1, h2, h3, p { margin: 0; }
           x.textAlign = "left";
           x.fillStyle = "#ffffff"; x.font = "800 40px 'Pretendard', sans-serif";
           x.fillText(t.cert, 90, 518);
-          x.fillStyle = "rgba(255,255,255,0.95)"; x.font = "700 24px 'Pretendard', sans-serif";
-          x.fillText(titleShort, 90, 562);
+          const _phFull = String((rec && rec.title) || "").trim();
+          x.fillStyle = "rgba(255,255,255,0.95)"; x.font = "700 22px 'Pretendard', sans-serif";
+          const _phLines = wrapCanvasLines(x, _phFull, 650, 2);
+          _phLines.forEach((ln, idx) => x.fillText(ln, 90, (_phLines.length > 1 ? 548 : 562) + idx * 26));
           x.fillStyle = "rgba(255,255,255,0.75)"; x.font = "600 17px 'Pretendard', sans-serif";
           x.fillText(`${rec.name}  ·  ${rec.date}  ·  ${sn}`, 90, 598);
           drawSeal(x, 822, 538, 54, "#fde68a", "rgba(15,23,42,0.78)", rec.score);
@@ -1865,7 +1993,7 @@ h1, h2, h3, p { margin: 0; }
           x.restore();
           // Photo area
           x.save(); x.beginPath(); x.roundRect(-308, -264, 616, 404, 12); x.clip();
-          drawCover(x, imgObj, -308, -264, 616, 404);
+          const _cfPol = (rec && rec.certFrame) || st.certPhotoFrame || {}; drawCover(x, imgObj, -308, -264, 616, 404, _cfPol.fx, _cfPol.fy);
           x.restore();
           // Caption
           x.textAlign = "left"; x.fillStyle = "#111827"; x.font = "800 28px 'Pretendard', sans-serif";
@@ -2553,7 +2681,7 @@ h1, h2, h3, p { margin: 0; }
     st.missionQueue = [newM, ...st.missionQueue.filter(x => x.id !== newM.id)];
     if (st.missionQueue.length > 25) st.missionQueue = st.missionQueue.slice(0, 25);
     if (makeActive) st.mission = newM;
-    st.result = null; st.certPhotoUrl = null; st.verifyError = null;
+    st.result = null; st.certPhotoUrl = null; st.certPhotoFrame = null; st.verifyError = null;
     st.upUrl = null; st.upDataUrl = null; st.upMeta = null; st.upFiles = []; st.note = "";
     stopTimer(); st.timerLeft = 0;
     saveQueue();
@@ -4970,10 +5098,9 @@ h1, h2, h3, p { margin: 0; }
             <span class="chip ${r.tier}">${TIERS[r.tier].name} 완료</span>
             <h2 style="font-size:23px;font-weight:800;margin-top:9px;">인증 통과! 맞춤 수료증이 나왔어요</h2>
           </div>
-          <div class="score-3">
+          <div class="score-3" style="grid-template-columns:1fr 1fr;">
             <div class="score-box"><b>${r.score}점</b><span>종합</span></div>
             <div class="score-box"><b>+${r.tokens || 0}</b><span>토큰</span></div>
-            <div class="score-box"><b>${st.tokens}/4</b><span>제작 게이지</span></div>
           </div>
           ${st.tokens >= 4 ? `<button class="btn btn-pink" style="margin-bottom:10px;min-height:46px;font-size:14.5px;" id="craftNow">토큰 4개로 나만의 뱃지 만들기</button>` : ""}
 
@@ -5004,28 +5131,58 @@ h1, h2, h3, p { margin: 0; }
           ` : ""}
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;">
-            <a class="btn btn-soft" download="offday-cert.png" href="${st.certUrl}" id="dlCert">사진 저장</a>
+            <button type="button" class="btn btn-soft" id="dlCert">사진 저장</button>
             <button class="btn btn-main" id="shareBtn">커뮤에 올리기</button>
           </div>
           <button class="btn btn-soft" style="margin-top:9px;" id="doneNext">다음 미션 보기</button>
         </div>
       `;
+      const dlCertBtn = document.getElementById("dlCert");
+      if (dlCertBtn) dlCertBtn.addEventListener("click", () => {
+        const pv = document.getElementById("certPreview");
+        saveImageDataUrl(st.certUrl || (pv && pv.src), "offday-cert.png");
+      });
       const cpi = document.getElementById("certPhotoIn");
       if (cpi) cpi.addEventListener("change", (e) => {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
         const rd = new FileReader();
         rd.onload = async () => {
-          st.certPhotoUrl = rd.result;
+          const pickedUrl = rd.result;
+          st.certPhotoUrl = pickedUrl;
+          st.certPhotoFrame = null;
           if (st.certTpl !== "photo" && st.certTpl !== "polaroid") st.certTpl = "photo";
-          st.certUrl = await makeCertAsync(r, st.certTpl, st.certPhotoUrl);
+          st.certUrl = await makeCertAsync(r, st.certTpl, pickedUrl);
           render();
+          toast("AI가 사진에 딱 맞게 구도 맞추는 중...");
+          try {
+            const smallImg = await shrinkDataUrlForAi(pickedUrl, 512);
+            const resp = await apiFetch("api/ai/frame", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ image: smallImg, missionTitle: (r && r.title) || "" })
+            });
+            const fd = await resp.json().catch(() => null);
+            if (fd && fd.ok && fd.frame && st.certPhotoUrl === pickedUrl) {
+              st.certPhotoFrame = fd.frame;
+              if (fd.frame.tpl === "photo" || fd.frame.tpl === "polaroid") {
+                st.certTpl = fd.frame.tpl;
+              }
+              const nextUrl = await makeCertAsync(r, st.certTpl, pickedUrl);
+              st.certUrl = nextUrl;
+              const pv = document.getElementById("certPreview");
+              if (pv) pv.src = nextUrl;
+              root.querySelectorAll("[data-tp]").forEach(btn => btn.classList.toggle("on", btn.dataset.tp === st.certTpl));
+              toast(fd.frame.note || "AI가 사진 구도와 색감을 맞춰 넣었어요!");
+            }
+          } catch (_) {}
         };
         rd.readAsDataURL(f);
       });
       const cprm = document.getElementById("certPhotoRm");
       if (cprm) cprm.addEventListener("click", async () => {
         st.certPhotoUrl = null;
+        st.certPhotoFrame = null;
         if (st.certTpl === "photo" || st.certTpl === "polaroid") st.certTpl = "sky";
         st.certUrl = await makeCertAsync(r, st.certTpl, null);
         render();
@@ -6884,13 +7041,14 @@ h1, h2, h3, p { margin: 0; }
       <p style="text-align:center;font-size:13.5px;color:var(--ink-2);margin-top:8px;">미션: ${esc(cb.missionTitle)}</p>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px;">
         <button class="btn btn-soft" style="min-height:46px;font-size:13.5px;" id="editCB">문구 편집</button>
-        <a class="btn btn-soft" style="min-height:46px;font-size:13.5px;" download="my-badge-${esc(cb.serial.slice(1))}.png" href="${cb.img}">저장</a>
+        <button type="button" class="btn btn-soft" style="min-height:46px;font-size:13.5px;" id="dlCB">저장</button>
         <button class="btn btn-main" style="min-height:46px;font-size:13.5px;" id="shareCB">공유</button>
       </div>
     `);
     document.getElementById("xm").addEventListener("click", closeModal);
     document.getElementById("editCB").addEventListener("click", () => openEditCustomBadgeModal(cb));
-    document.getElementById("shareCB").addEventListener("click", () => {
+        const dlCB = document.getElementById("dlCB"); if (dlCB) dlCB.addEventListener("click", () => saveImageDataUrl(cb.img, `my-badge-${cb.serial.slice(1)}.png`));
+document.getElementById("shareCB").addEventListener("click", () => {
       openShare({
         title: `특별 뱃지 획득: ${cb.name} ${cb.serial}`,
         cat: "creative",
@@ -7639,9 +7797,10 @@ h1, h2, h3, p { margin: 0; }
             ${REPORT_THEMES.map(t => `<button type="button" class="tpl-b ${curTheme===t.id?"on":""}" data-rth="${t.id}">${t.name}</button>`).join("")}
           </div>
           <img src="${url}" alt="월말 리포트" style="width:100%;border-radius:16px;margin-top:8px;display:block;border:1px solid var(--line);" />
-          <a class="btn btn-main" style="margin-top:12px;" download="offday-report-${curTheme}.png" href="${url}">이미지로 저장하기</a>
+          <button type="button" class="btn btn-main" style="margin-top:12px;" id="dlReportBtn">이미지로 저장하기</button>
         `);
         document.getElementById("xm").addEventListener("click", closeModal);
+        const _drb = document.getElementById("dlReportBtn"); if (_drb) _drb.addEventListener("click", () => saveImageDataUrl(url, `offday-report-${curTheme}.png`));
         document.querySelectorAll("[data-rth]").forEach(b => b.addEventListener("click", () => {
           curTheme = b.dataset.rth;
           showReportModal();
@@ -7694,11 +7853,12 @@ h1, h2, h3, p { margin: 0; }
           </div>
           <img class="cert-img" id="modalCertImg" src="${url}" alt="수료증" />
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
-            <a class="btn btn-soft" id="modalCertDl" download="offday-cert.png" href="${url}">저장</a>
+            <button type="button" class="btn btn-soft" id="modalCertDl">저장</button>
             <button class="btn btn-main" id="shV">올리기</button>
           </div>
         `);
         document.getElementById("xm").addEventListener("click", closeModal);
+        const _mcd = document.getElementById("modalCertDl"); if (_mcd) { _mcd.dataset.imgUrl = url; _mcd.addEventListener("click", () => { const im = document.getElementById("modalCertImg"); saveImageDataUrl((im && im.src) || _mcd.dataset.imgUrl || url, "offday-cert.png"); }); }
         document.getElementById("shV").addEventListener("click", () => openShare(rec));
         document.querySelectorAll("[data-mt]").forEach(el => el.addEventListener("click", async () => {
           const picked = CERT_TEMPLATES.find(x => x.id === el.dataset.mt);
@@ -7720,7 +7880,7 @@ h1, h2, h3, p { margin: 0; }
           const img = document.getElementById("modalCertImg");
           const dl = document.getElementById("modalCertDl");
           if (img) img.src = newUrl;
-          if (dl) dl.href = newUrl;
+          if (dl) dl.dataset.imgUrl = newUrl;
         }));
       };
       showCert(curTpl);

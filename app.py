@@ -1175,6 +1175,58 @@ def ai_mission():
         return jsonify({"ok": False, "error": "ai_unavailable"}), 502
 
 
+@app.post("/api/ai/frame")
+def ai_frame():
+    """Analyze a certificate photo and return smart focal crop (fx, fy), best template, and harmonious accent color."""
+    init_db()
+    if not _rate_ok("ai_frame", 30, 60):
+        return jsonify({"ok": False, "error": "rate_limit"}), 429
+    body = request.get_json(silent=True) or {}
+    raw_img = str(body.get("image", "")).strip()
+    mission_title = str(body.get("missionTitle", "")).strip()[:80]
+    m = re.match(r"^data:(image/(?:jpeg|png|webp|gif));base64,(.+)$", raw_img, re.S)
+    if not m:
+        return jsonify({"ok": False, "error": "invalid_image"}), 400
+    mime, b64 = m.group(1), m.group(2)
+    if len(b64) > 3_500_000:
+        return jsonify({"ok": False, "error": "image_too_large"}), 400
+
+    prompt = (
+        "You are a photo art director for a digital achievement certificate app. "
+        "Look closely at the attached image and decide the best framing so the main subject "
+        "(face, person, pet, food, object, or landmark) is NEVER cut off when cropped into a horizontal card (960x680) or square polaroid. "
+        f"Mission title: {mission_title or '(none)'}. "
+        "Return STRICT JSON only with these exact keys: "
+        '{"fx": 0.5, "fy": 0.45, "tpl": "photo", "accent": "#2563eb", "note": "short reason in Korean"}. '
+        "fx: horizontal focal point 0.0 (left) to 1.0 (right). "
+        "fy: vertical focal point 0.0 (top) to 1.0 (bottom). "
+        "tpl: 'photo' for wide scenic/dramatic shots, 'polaroid' for cozy/portrait/object/square-friendly shots. "
+        "accent: a rich, pleasant 6-digit hex color matching the photo's mood. "
+        "note: concise 10-25 char Korean description of what was aligned."
+    )
+    out = _call_gemini_json(prompt, images=[{"mime_type": mime, "data": b64}], temperature=0.2, timeout_s=14)
+    if not isinstance(out, dict):
+        return jsonify({"ok": True, "frame": {"fx": 0.5, "fy": 0.42, "tpl": "photo", "accent": "#2563eb", "note": "기본 중앙 구도로 맞췄어요"}, "fallback": True})
+
+    def _clamp01(v, default):
+        try:
+            f = float(v)
+            if f != f:
+                return default
+            return max(0.05, min(0.95, round(f, 3)))
+        except Exception:
+            return default
+
+    fx = _clamp01(out.get("fx"), 0.5)
+    fy = _clamp01(out.get("fy"), 0.42)
+    tpl = out.get("tpl") if out.get("tpl") in ("photo", "polaroid") else "photo"
+    accent = str(out.get("accent", "#2563eb")).strip()
+    if not re.match(r"^#[0-9a-fA-F]{6}$", accent):
+        accent = "#2563eb"
+    note = str(out.get("note", "AI가 사진 구도를 맞췄어요")).strip()[:40]
+    return jsonify({"ok": True, "frame": {"fx": fx, "fy": fy, "tpl": tpl, "accent": accent, "note": note}})
+
+
 @app.post("/api/ai/translate")
 def ai_translate():
     if not _rate_ok("ai_translate", 40, 60):
