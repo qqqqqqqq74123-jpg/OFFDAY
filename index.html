@@ -4743,6 +4743,11 @@ h1, h2, h3, p { margin: 0; }
   }
 
   function render() {
+    window._hScrollMem = window._hScrollMem || {};
+    document.querySelectorAll(".cat-strip, .tpl-row").forEach((el, idx) => {
+      const k = (el.dataset.scrollKey || el.className) + ":" + st.tab + ":" + (st.commSub || "") + ":" + idx;
+      window._hScrollMem[k] = el.scrollLeft;
+    });
     const has = !!st.profile;
     const hdr = document.getElementById("appHeader");
     if (hdr) hdr.classList.toggle("hidden", !has);
@@ -4767,6 +4772,14 @@ h1, h2, h3, p { margin: 0; }
     const hdrEl = document.getElementById("appHeader");
     if (hdrEl) applyI18nDOM(hdrEl);
     applyI18nDOM(root);
+    document.querySelectorAll(".cat-strip, .tpl-row").forEach((el, idx) => {
+      const k = (el.dataset.scrollKey || el.className) + ":" + st.tab + ":" + (st.commSub || "") + ":" + idx;
+      if (typeof window._hScrollMem[k] === "number") el.scrollLeft = window._hScrollMem[k];
+      if (!el._hMemBound) {
+        el._hMemBound = true;
+        el.addEventListener("scroll", () => { window._hScrollMem[k] = el.scrollLeft; }, { passive: true });
+      }
+    });
   }
 
   function compassIconSVG(size) {
