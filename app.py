@@ -420,7 +420,8 @@ def init_db():
                 clap INTEGER DEFAULT 0,
                 fire INTEGER DEFAULT 0,
                 spark INTEGER DEFAULT 0,
-                created_at INTEGER NOT NULL
+                created_at INTEGER NOT NULL,
+                cert_tpl TEXT DEFAULT ''
             );
             CREATE TABLE IF NOT EXISTS post_reactions (
                 post_id TEXT NOT NULL,
@@ -623,6 +624,7 @@ def build_snapshot(current_user=None):
                     "tier": p["tier"],
                     "missionTitle": p["mission_title"],
                     "score": p["score"],
+                    "certTpl": (p["cert_tpl"] if "cert_tpl" in p.keys() else "") or "sky",
                     "caption": p["caption"],
                     "time": _fmt_post_time(p["created_at"]),
                     "createdAt": p["created_at"],
@@ -1302,6 +1304,7 @@ def create_post():
     title = str(body.get("missionTitle", "")).strip()[:80]
     caption = str(body.get("caption", "")).strip()[:300]
     score = max(0, min(100, int(body.get("score", 85))))
+    cert_tpl = re.sub(r"[^a-zA-Z0-9_]", "", str(body.get("tpl", "") or "").strip())[:24] or "sky"
     if not title:
         return jsonify({"ok": False, "error": "미션 제목을 입력해 주세요."}), 400
     err = check_safety_ai(author, title, caption)
@@ -1311,9 +1314,9 @@ def create_post():
     with get_conn() as conn:
         conn.execute(
             """INSERT INTO posts
-               (id, user_id, author, cat, tier, mission_title, score, caption, label_time, clap, fire, spark, created_at)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (pid, uid, author, cat, tier, title, score, caption, "방금 전", 0, 0, 0, int(time.time())),
+               (id, user_id, author, cat, tier, mission_title, score, caption, label_time, clap, fire, spark, created_at, cert_tpl)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (pid, uid, author, cat, tier, title, score, caption, "방금 전", 0, 0, 0, int(time.time()), cert_tpl),
         )
         conn.commit()
     return jsonify({"ok": True, "id": pid, **build_snapshot(uid)})
@@ -1599,6 +1602,7 @@ def get_public_profile(name):
             "tier": r["tier"],
             "missionTitle": r["mission_title"],
             "score": int(r["score"] or 0),
+            "certTpl": (r["cert_tpl"] if "cert_tpl" in r.keys() else "") or "sky",
             "caption": r["caption"] or "",
             "clap": int(r["clap"] or 0),
             "fire": int(r["fire"] or 0),

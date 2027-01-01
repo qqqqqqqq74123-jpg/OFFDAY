@@ -715,6 +715,8 @@ h1, h2, h3, p { margin: 0; }
 .comm-bar { margin-bottom: 8px !important; }
 .cat-strip { margin-bottom: 12px !important; }
 
+  .feed-cert-wrap { margin: 8px 0 6px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #f8fafc; cursor: pointer; }
+  .feed-cert-img { width: 100%; display: block; aspect-ratio: 960 / 680; object-fit: cover; }
   .post.post-highlight { animation: postFocusPulse 1.6s ease-out; border-color: var(--blue) !important; }
   @keyframes postFocusPulse {
     0% { box-shadow: 0 0 0 4px rgba(37,99,235,0.28); background: #eff6ff; }
@@ -5204,6 +5206,11 @@ h1, h2, h3, p { margin: 0; }
         st.certTpl = b.dataset.tp;
         root.querySelectorAll("[data-tp]").forEach(btn => btn.classList.toggle("on", btn.dataset.tp === st.certTpl));
         st.certUrl = await makeCertAsync(r, st.certTpl, st.certPhotoUrl || null);
+        if (r) {
+          r.tpl = st.certTpl;
+          const _cRec = (st.completions || []).find(c => c.id === r.id);
+          if (_cRec) { _cRec.tpl = st.certTpl; try { save(); } catch (_) {} }
+        }
         const pv = document.getElementById("certPreview");
         if (pv) pv.src = st.certUrl;
       }));
@@ -5815,7 +5822,7 @@ h1, h2, h3, p { margin: 0; }
     document.getElementById("xm").addEventListener("click", closeModal);
     goBtn.addEventListener("click", async () => {
       const caption = capEl.value.trim() || "오늘 미션 끝냈어요!";
-      const body = { author: st.profile.name, cat: rec.cat, tier: rec.tier, missionTitle: rec.title, score: rec.score, caption };
+      const body = { author: st.profile.name, cat: rec.cat, tier: rec.tier, missionTitle: rec.title, score: rec.score, caption, tpl: rec.tpl || st.certTpl || "sky" };
       goBtn.disabled = true; goBtn.textContent = "안전 확인 중...";
       try {
         const res = await fetch("api/posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -6153,7 +6160,7 @@ h1, h2, h3, p { margin: 0; }
           const rec = done.find(r => r.id === selCertId) || done[0];
           if (!rec) return;
           const caption = document.getElementById("fpCertBody").value.trim() || rec.note || `${rec.title} 완료!`;
-          payload = { author: st.profile.name, cat: rec.cat, tier: rec.tier, missionTitle: rec.title, score: rec.score, caption };
+          payload = { author: st.profile.name, cat: rec.cat, tier: rec.tier, missionTitle: rec.title, score: rec.score, caption, tpl: rec.tpl || "sky" };
         }
         go.disabled = true; go.textContent = "게시 중...";
         try {
@@ -6667,6 +6674,7 @@ h1, h2, h3, p { margin: 0; }
             </div>
             <div class="post-mission">${iconSVG(p.tier, "star", 18)}<span>${esc((trState && trState.shown ? trState.missionTitle : p.missionTitle))}</span></div>
             <p class="post-text" data-no-i18n="1">${esc((trState && trState.shown ? trState.text : p.caption))}</p>
+            ${(p.missionTitle && (p.score || 0) > 0) ? `<div class="feed-cert-wrap" data-fcert-open="${esc(p.id)}"><img class="feed-cert-img" data-fcert="${esc(p.id)}" alt="수료증" src="${(window._feedCertCache && window._feedCertCache[p.id + ':' + (p.certTpl || 'sky')]) || ''}" style="${(window._feedCertCache && window._feedCertCache[p.id + ':' + (p.certTpl || 'sky')]) ? '' : 'opacity:0;min-height:140px;'}" /></div>` : ""}
             ${(!p.isMine && detectTextLang((p.missionTitle || "") + " " + (p.caption || "")) !== getLang()) ? `
               <button type="button" data-trp="${esc(p.id)}" style="display:inline-flex;align-items:center;gap:4px;margin:0 0 4px;padding:2px 0;background:none;border:none;color:var(--blue);font-size:12px;font-weight:700;cursor:pointer;">${trBtnLabel(!!(trState && trState.shown))}</button>
             ` : ""}
@@ -6739,6 +6747,47 @@ h1, h2, h3, p { margin: 0; }
     }));
     root.querySelectorAll("[data-rep]").forEach(b => b.addEventListener("click", () => {
       const [tt, tid] = b.dataset.rep.split("|"); openReportModal(tt, tid);
+    }));
+    window._feedCertCache = window._feedCertCache || {};
+    root.querySelectorAll("[data-fcert]").forEach(imgEl => {
+      const pid = imgEl.dataset.fcert;
+      const p = posts.find(x => x.id === pid);
+      if (!p) return;
+      const tplId = (p.certTpl || "sky");
+      const cKey = pid + ":" + tplId;
+      if (window._feedCertCache[cKey]) {
+        imgEl.src = window._feedCertCache[cKey];
+        imgEl.style.opacity = "1";
+        imgEl.style.minHeight = "";
+        return;
+      }
+      const dStr = p.createdAt ? new Date(p.createdAt * 1000).toISOString().slice(0, 10) : todayStr();
+      const fakeRec = { id: pid, name: p.author, title: p.missionTitle, tier: p.tier || "normal", cat: p.cat || "creative", score: p.score || 85, date: dStr, tpl: tplId };
+      makeCertAsync(fakeRec, tplId, null).then(url => {
+        window._feedCertCache[cKey] = url;
+        if (imgEl && imgEl.isConnected) {
+          imgEl.src = url;
+          imgEl.style.opacity = "1";
+          imgEl.style.minHeight = "";
+        }
+      }).catch(() => {});
+    });
+    root.querySelectorAll("[data-fcert-open]").forEach(wrap => wrap.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const pid = wrap.dataset.fcertOpen;
+      const p = posts.find(x => x.id === pid);
+      if (!p) return;
+      const tplId = p.certTpl || "sky";
+      const cKey = pid + ":" + tplId;
+      const dStr = p.createdAt ? new Date(p.createdAt * 1000).toISOString().slice(0, 10) : todayStr();
+      const url = (window._feedCertCache && window._feedCertCache[cKey]) || await makeCertAsync({ id: pid, name: p.author, title: p.missionTitle, tier: p.tier || "normal", cat: p.cat || "creative", score: p.score || 85, date: dStr, tpl: tplId }, tplId, null);
+      openModal(`
+        <div class="modal-top"><strong style="font-size:17px;">${esc(p.missionTitle || "수료증")}</strong><button class="x-btn" id="xm">×</button></div>
+        <img class="cert-img" src="${url}" alt="수료증" />
+        <button type="button" class="btn btn-soft" id="fcDlBtn" style="margin-top:12px;">사진 저장</button>
+      `);
+      const xm = document.getElementById("xm"); if (xm) xm.addEventListener("click", closeModal);
+      const fd = document.getElementById("fcDlBtn"); if (fd) fd.addEventListener("click", () => saveImageDataUrl(url, "offday-cert.png"));
     }));
     const gt = document.getElementById("goTodayC");
     if (gt) gt.addEventListener("click", () => openFreePostModal());
