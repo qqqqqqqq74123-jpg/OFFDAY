@@ -696,7 +696,7 @@ h1, h2, h3, p { margin: 0; }
   button, .b-item, .hero-card, .card { -webkit-tap-highlight-color: transparent; }
   button:active:not(:disabled) { transform: scale(0.97); transition: transform 0.08s ease; }
   :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
-  * { scroll-behavior: smooth; }
+  .cat-strip, .tpl-row { scroll-behavior: auto !important; }
 @keyframes coinGlow { 0% { box-shadow: 0 0 0 rgba(212,175,55,0); transform: scale(0.75) rotateY(90deg); } 65% { box-shadow: 0 0 42px rgba(212,175,55,0.55); transform: scale(1.04) rotateY(0deg); } 100% { box-shadow: 0 12px 32px rgba(15,23,42,0.24); transform: scale(1) rotateY(0deg); } }
 
 /* === CLEAN FEED DECLUTTER === */
@@ -4774,7 +4774,12 @@ h1, h2, h3, p { margin: 0; }
     applyI18nDOM(root);
     document.querySelectorAll(".cat-strip, .tpl-row").forEach((el, idx) => {
       const k = (el.dataset.scrollKey || el.className) + ":" + st.tab + ":" + (st.commSub || "") + ":" + idx;
-      if (typeof window._hScrollMem[k] === "number") el.scrollLeft = window._hScrollMem[k];
+      if (typeof window._hScrollMem[k] === "number") {
+        const prev = el.style.scrollBehavior;
+        el.style.scrollBehavior = "auto";
+        el.scrollLeft = window._hScrollMem[k];
+        el.style.scrollBehavior = prev;
+      }
       if (!el._hMemBound) {
         el._hMemBound = true;
         el.addEventListener("scroll", () => { window._hScrollMem[k] = el.scrollLeft; }, { passive: true });
