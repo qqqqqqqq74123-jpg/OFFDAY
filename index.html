@@ -6015,7 +6015,7 @@ h1, h2, h3, p { margin: 0; }
         <div style="max-height:280px;overflow-y:auto;">
           ${activeTab === "posts" ? (
             (profData.posts||[]).length
-              ? profData.posts.map(p => `<div style="padding:10px 12px;border-radius:14px;background:var(--soft);margin-bottom:8px;"><div style="font-size:13.5px;font-weight:800;color:var(--ink);" data-no-i18n="1">${esc(p.missionTitle||p.title||"기록")}</div>${p.caption||p.note ? `<div style="font-size:12.5px;color:var(--ink-2);margin-top:3px;" data-no-i18n="1">${esc(p.caption||p.note)}</div>` : ""}<div style="font-size:11.5px;color:var(--ink-3);margin-top:4px;">${esc(catName(p.cat))} · ${p.score||100}점</div></div>`).join("")
+              ? profData.posts.map(p => `<div data-vpost="${esc(p.id||"")}" style="padding:10px 12px;border-radius:14px;background:var(--soft);margin-bottom:8px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div style="min-width:0;flex:1;"><div style="font-size:13.5px;font-weight:800;color:var(--ink);" data-no-i18n="1">${esc(p.missionTitle||p.title||"기록")}</div>${p.caption||p.note ? `<div style="font-size:12.5px;color:var(--ink-2);margin-top:3px;" data-no-i18n="1">${esc(p.caption||p.note)}</div>` : ""}<div style="font-size:11.5px;color:var(--ink-3);margin-top:4px;">${esc(catName(p.cat))} · ${p.score||100}점</div></div><span style="color:var(--ink-3);font-size:18px;flex-shrink:0;">›</span></div>`).join("")
               : `<div style="text-align:center;color:var(--ink-3);font-size:13px;padding:24px 0;">아직 올린 게시물이 없어요.</div>`
           ) : activeTab === "badges" ? (
             badgeObjs.length
@@ -6076,7 +6076,7 @@ h1, h2, h3, p { margin: 0; }
         window._openCmtPids = window._openCmtPids || new Set();
         window._openCmtPids.add(pid);
         st.commSub = "feed";
-        if (typeof st.feedFilter !== "undefined" && st.feedFilter !== "all") st.feedFilter = "all";
+        st.commCat = "all"; st.commOnlyMine = false;
         closeModal();
         st.tab = "comm";
         try { sessionStorage.setItem("dq_tab", "comm"); } catch (_) {}
